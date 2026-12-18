@@ -398,6 +398,37 @@
       color: #fff;
       margin-bottom: 6px;
     }
+    .pour-grade-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      border: 1.5px solid transparent;
+    }
+    .pour-grade-badge.perfect {
+      background: rgba(46, 160, 96, 0.25);
+      color: #7dffb3;
+      border-color: #5ee69a;
+    }
+    .pour-grade-badge.good {
+      background: rgba(235, 175, 52, 0.22);
+      color: #ffd97d;
+      border-color: #f3c453;
+    }
+    .pour-grade-badge.bad {
+      background: rgba(224, 72, 62, 0.25);
+      color: #ff9c94;
+      border-color: #ff776e;
+    }
+    .pour-grade-badge.neutral {
+      background: rgba(255, 255, 255, 0.12);
+      color: #d7c7bb;
+      border-color: rgba(255, 255, 255, 0.2);
+    }
     .fs-current-meta {
       display: flex;
       justify-content: space-between;
@@ -532,16 +563,16 @@
         </div>
       </div>
       <div class="tabs">
-        <button class="tab-btn active" data-tab="grinder">1. 그라인더 분쇄도</button>
-        <button class="tab-btn" data-tab="timer">2. 브루잉 타이머 (저울)</button>
-        <button class="tab-btn" data-tab="recipes">3. 레시피 & 추출 노트</button>
+        <button class="tab-btn active" data-tab="recipes">1. 레시피</button>
+        <button class="tab-btn" data-tab="grinder">2. 그라인더 분쇄도</button>
+        <button class="tab-btn" data-tab="timer">3. 브루잉 타이머 (저울)</button>
       </div>
     </div>
   </header>
 
   <main class="wrap">
     <!-- TAB 1: GRINDER -->
-    <section id="tab-grinder">
+    <section id="tab-grinder" class="hidden">
       <div class="grid">
         <div class="card">
           <h2>양방향 분쇄도 예측기</h2>
@@ -628,6 +659,7 @@
               <div class="label">현재 무게 (g)</div>
               <div class="val" id="scaleWeight">0.0</div>
               <div class="muted" id="scaleTargetInfo" style="margin-top:4px;font-size:0.78rem;">차수 -g / 총 -g</div>
+              <div style="margin-top:6px;"><span id="scaleGradeBadge" class="pour-grade-badge neutral">-</span></div>
             </div>
             <div class="kpi">
               <div class="label">실시간 유속 (g/s)</div>
@@ -639,14 +671,18 @@
               <div class="muted" id="battDisplay">BLE 미연결</div>
             </div>
           </div>
-          <div class="row" style="margin-bottom:12px;">
-            <button id="startTimerBtn" class="primary">시작 (전체화면)</button>
+          <button id="startTimerBtn" class="primary" style="width:100%;padding:16px 14px;font-size:1.15rem;font-weight:800;margin-bottom:10px;border-radius:14px;">시작 (전체화면)</button>
+          <div class="row" style="margin-bottom:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
             <button id="pauseTimerBtn">일시정지</button>
             <button id="resetTimerBtn">초기화</button>
             <button id="nextStepBtn" class="warn">다음 단계</button>
           </div>
           <div class="row" style="margin-bottom:10px;justify-content:space-between;">
             <div class="row" style="gap:12px;">
+              <label class="row" style="gap:4px;font-size:0.86rem;cursor:pointer;">
+                <input id="voiceToggle" type="checkbox" checked />
+                <span>음성 가이드(TTS)</span>
+              </label>
               <label class="row" style="gap:4px;font-size:0.86rem;cursor:pointer;">
                 <input id="soundToggle" type="checkbox" checked />
                 <span>단계 전환 알림음</span>
@@ -656,7 +692,7 @@
                 <span>화면 꺼짐 방지</span>
               </label>
             </div>
-            <button id="testSoundBtn">소리 테스트</button>
+            <button id="testSoundBtn">음성/소리 테스트</button>
           </div>
           <div id="wakeStatus" class="muted" style="margin-bottom:8px;">화면 꺼짐 방지: 대기 중</div>
           <div id="activeRecipeBanner" class="muted" style="margin-bottom:8px;">선택된 레시피 없음</div>
@@ -671,7 +707,7 @@
     </section>
 
     <!-- TAB 3: RECIPES -->
-    <section id="tab-recipes" class="hidden">
+    <section id="tab-recipes">
       <div style="display:flex;flex-direction:column;gap:14px;margin-top:14px;">
         <div class="card">
           <h2>저장된 레시피</h2>
@@ -765,7 +801,10 @@
       <div class="fs-pour-panel">
         <div class="fs-section-tag">
           <span>현재 푸어 단계</span>
-          <span id="fsStepCounter">0 / 0</span>
+          <span class="row" style="gap:8px;">
+            <span id="fsGradeBadge" class="pour-grade-badge neutral">-</span>
+            <span id="fsStepCounter">0 / 0</span>
+          </span>
         </div>
         <div class="fs-stage-rail" id="fsStepList"></div>
         <div class="fs-pour-title" id="fsCurrentTitle">뜸 들이기</div>
@@ -904,6 +943,46 @@
       }
       return audioCtx;
     }
+    function formatKoreanTime(totalSec) {
+      const s = Math.max(0, parseInt(totalSec, 10) || 0);
+      const min = Math.floor(s / 60);
+      const sec = s % 60;
+      if (min > 0 && sec > 0) return `${min}분 ${sec}초`;
+      if (min > 0) return `${min}분`;
+      return `${sec}초`;
+    }
+    function speakText(text) {
+      if (!document.getElementById("voiceToggle")?.checked) return;
+      if (!("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "ko-KR";
+        utter.rate = 1.0;
+        utter.pitch = 1.0;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+    function speakStep(idx) {
+      if (!activeRecipe || !activeRecipe.steps || !activeRecipe.steps[idx]) return;
+      const st = activeRecipe.steps[idx];
+      const prevG = idx > 0 ? (activeRecipe.steps[idx - 1].targetG || 0) : 0;
+      const pourG = st.pourG != null ? st.pourG : Math.max(0, (st.targetG || 0) - prevG);
+      const isLast = idx === activeRecipe.steps.length - 1;
+      const label = (st.label || "푸어").replace(/\s*\(.*?\)/g, "").trim();
+      const timeStr = formatKoreanTime(st.sec);
+
+      let msg = "";
+      if (idx === 0) {
+        msg = `${label}, ${pourG}그램의 물을 붓고 ${timeStr}까지 기다립니다.`;
+      } else if (isLast) {
+        msg = `${label}, 마지막 ${pourG}그램의 물을 붓고 기다립니다.`;
+      } else {
+        msg = `${label}, ${pourG}그램의 물을 ${timeStr} 안에 붓고 기다립니다.`;
+      }
+      speakText(msg);
+    }
+
     function playStepSound(type = "next") {
       if (!document.getElementById("soundToggle")?.checked && type !== "test") return;
       const ctx = ensureAudioCtx();
@@ -1322,6 +1401,7 @@
       timerInterval = null;
       releaseWakeLock();
       playStepSound("finish");
+      speakText("추출을 종료합니다.");
       const banner = document.getElementById("fsFinishBanner");
       const textEl = document.getElementById("fsFinishText");
       if (textEl) textEl.textContent = `${reason} · 총 ${formatMinSec(timerSec)} (최대 ${peakWeightG.toFixed(0)}g)`;
@@ -1452,6 +1532,7 @@
     function resetBrewSession() {
       clearInterval(timerInterval);
       timerInterval = null;
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       timerSec = 0;
       stepIdx = 0;
       finishedNotified = false;
@@ -1514,6 +1595,9 @@
         if (fsTotalEmpty) fsTotalEmpty.textContent = "0";
         const mainTargetEmpty = document.getElementById("scaleTargetInfo");
         if (mainTargetEmpty) mainTargetEmpty.textContent = "차수 -g / 총 -g";
+        for (const el of [document.getElementById("scaleGradeBadge"), document.getElementById("fsGradeBadge")]) {
+          if (el) { el.className = "pour-grade-badge neutral"; el.textContent = "-"; }
+        }
         fsTitle.textContent = "레시피를 먼저 선택하세요";
         fsMeta.textContent = "-";
         fsFinishRule.textContent = "";
@@ -1538,6 +1622,31 @@
       const prevTargetG = stepIdx > 0 ? activeRecipe.steps[stepIdx - 1].targetG : 0;
       const stepPourG = Math.max(0, cur.targetG - prevTargetG);
       const stepCumG = cur.targetG;
+
+      function evaluatePourGrade() {
+        const diff = weightG - cur.targetG; // +면 초과, -면 부족
+        const absDiff = Math.abs(diff);
+        if (weightG <= 0.5 && stepIdx === 0) {
+          return { cls: "neutral", text: "대기" };
+        }
+        if (absDiff <= 2) {
+          return { cls: "perfect", text: `PERFECT (${diff >= 0 ? "+" : ""}${diff.toFixed(1)}g)` };
+        }
+        if (absDiff <= 7) {
+          return { cls: "good", text: `GOOD (${diff >= 0 ? "+" : ""}${diff.toFixed(1)}g)` };
+        }
+        const label = diff < 0 ? `BAD · ${Math.abs(diff).toFixed(1)}g 부족` : `BAD · +${diff.toFixed(1)}g 초과`;
+        return { cls: "bad", text: label };
+      }
+      const grade = evaluatePourGrade();
+      const scaleBadge = document.getElementById("scaleGradeBadge");
+      const fsBadge = document.getElementById("fsGradeBadge");
+      for (const el of [scaleBadge, fsBadge]) {
+        if (el) {
+          el.className = "pour-grade-badge " + grade.cls;
+          el.textContent = grade.text;
+        }
+      }
       fsStepCounter.textContent = `${stepIdx + 1} / ${totalSteps} 차수`;
       fsTargetWeight.textContent = String(stepPourG);
       const fsTotalEl = document.getElementById("fsTotalTargetWeight");
@@ -1588,6 +1697,9 @@
       document.getElementById("fsPauseBtn").textContent = "일시정지";
       if (timerInterval) return;
       sendCmd(0x02, "타이머시작(0x02)");
+      if (timerSec === 0) {
+        speakStep(stepIdx);
+      }
       timerInterval = setInterval(() => {
         timerSec++;
         renderTimer();
@@ -1597,6 +1709,7 @@
           if (!isLastStep && timerSec >= curStep.sec) {
             stepIdx++;
             playStepSound("next");
+            speakStep(stepIdx);
           }
         }
         renderSteps();
@@ -1625,14 +1738,16 @@
       if (stepIdx < activeRecipe.steps.length - 1) {
         stepIdx++;
         playStepSound("next");
+        speakStep(stepIdx);
       } else {
         finishedNotified = true;
         playStepSound("finish");
+        speakText("추출이 완료되었습니다.");
       }
       renderSteps();
     }
 
-    document.getElementById("testSoundBtn").addEventListener("click", () => playStepSound("test"));
+    document.getElementById("testSoundBtn").addEventListener("click", () => { playStepSound("test"); speakStep(stepIdx); });
     document.getElementById("startTimerBtn").addEventListener("click", startTimer);
     document.getElementById("pauseTimerBtn").addEventListener("click", pauseTimer);
     document.getElementById("resetTimerBtn").addEventListener("click", resetTimer);
@@ -1856,7 +1971,7 @@
             ${r.note ? `<div class="muted" style="margin-top:5px;">${r.note}</div>` : ""}
           </div>
           <div class="row" style="flex-direction:column;align-items:stretch;">
-            <button class="primary" onclick="startRecipe(${idx})">추출 시작</button>
+            <button class="primary" onclick="startRecipe(${idx})">따라내리기</button>
             <button onclick="editRecipe(${idx})">수정</button>
             <button class="danger" onclick="delRecipe(${idx})">삭제</button>
           </div>
