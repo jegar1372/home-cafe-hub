@@ -175,6 +175,48 @@
       background: var(--surface-soft);
       color: var(--accent);
     }
+    .spec-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 6px 0;
+    }
+    .spec-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--surface-soft);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+    .spec-pill.click { background: #fff4ec; color: #8c3d12; border-color: #ebc5ad; }
+    .spec-pill.temp { background: #eef5f9; color: #1d4e6b; border-color: #c2d9e6; }
+    .step-builder-row {
+      display: grid;
+      grid-template-columns: 1.35fr 0.85fr 0.9fr auto;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .step-builder-row input { width: 100%; min-width: 0; }
+    .step-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+    .step-chip {
+      font-size: 0.78rem;
+      padding: 2px 8px;
+      border-radius: 7px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
     .step-item {
       display: flex;
       justify-content: space-between;
@@ -488,19 +530,33 @@
     <section id="tab-recipes" class="hidden">
       <div class="grid">
         <div class="card">
-          <h2>새 브루잉 레시피 추가</h2>
-          <div class="row" style="margin-bottom:8px;">
-            <input id="recName" type="text" placeholder="레시피 이름 (예: 아이스 1:10)" style="flex:1;" />
-            <input id="recClicks" type="number" step="0.5" placeholder="클릭" value="32" />
-            <input id="recTemp" type="number" placeholder="온도℃" value="90" />
+          <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+            <h2 id="recipeFormTitle" style="margin:0;">새 브루잉 레시피 추가</h2>
+            <button type="button" id="newRecipeModeBtn" class="hidden">+ 신규 작성으로 전환</button>
           </div>
-          <div class="muted" style="margin-bottom:6px;">단계(이름, 목표시간초, 누적물양g) — 쉼표로 구분해 줄바꿈</div>
-          <textarea id="recSteps" rows="4" style="width:100%;margin-bottom:8px;">뜸 들이기,30,35
-1차 푸어,60,80
-2차 푸어,95,130
-3차 푸어,130,170</textarea>
-          <textarea id="recNote" rows="2" placeholder="맛 평가 / 추출 노트" style="width:100%;margin-bottom:8px;"></textarea>
-          <button id="saveRecipeBtn" class="primary">레시피 저장</button>
+          <div class="row" style="margin-bottom:8px;">
+            <input id="recName" type="text" placeholder="레시피 이름 (예: 아이스 1:10)" style="flex:1;min-width:160px;" />
+            <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
+              <span>클릭</span>
+              <input id="recClicks" type="number" step="0.5" value="32" style="width:82px;" />
+            </label>
+            <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
+              <span>물온도℃</span>
+              <input id="recTemp" type="number" value="90" style="width:82px;" />
+            </label>
+          </div>
+
+          <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+            <span class="muted">블루밍 · 푸어 단계별 입력 (단계명 / 목표시간초 / 누적물양g)</span>
+            <button type="button" id="addStepRowBtn">+ 푸어 단계 추가</button>
+          </div>
+          <div id="stepBuilderRows"></div>
+
+          <textarea id="recNote" rows="2" placeholder="맛 평가 / 추출 노트" style="width:100%;margin:8px 0;"></textarea>
+          <div class="row">
+            <button id="saveRecipeBtn" class="primary">레시피 저장</button>
+            <button type="button" id="cancelEditRecipeBtn" class="hidden">수정 취소</button>
+          </div>
         </div>
         <div class="card">
           <h2>저장된 레시피</h2>
@@ -750,6 +806,7 @@
           activeRecipe = state.recipes?.[0] || null;
           saveState();
           renderGrinderUI();
+          renderStepBuilder();
           renderRecipes();
           renderSteps();
           alert("백업 데이터를 성공적으로 복원했습니다.");
@@ -1063,7 +1120,29 @@
       renderSteps();
       renderTimer();
     }
+    function resetBrewSession() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerSec = 0;
+      stepIdx = 0;
+      finishedNotified = false;
+      weightG = 0;
+      prevWeightG = 0;
+      flowGps = 0;
+      releaseWakeLock();
+      document.getElementById("scaleWeight").textContent = "0.0";
+      document.getElementById("scaleFlow").textContent = "0.0";
+      document.getElementById("fsWeight").textContent = "0.0";
+      document.getElementById("fsFlow").textContent = "0.0";
+      const rng = document.getElementById("simWeightRange");
+      if (rng) rng.value = 0;
+      document.getElementById("fsPauseBtn").textContent = "일시정지";
+      renderTimer();
+      renderSteps();
+    }
+
     function closeBrewOverlay() {
+      resetBrewSession();
       document.getElementById("brewOverlay").classList.add("hidden");
       document.body.style.overflow = "";
       if (document.fullscreenElement && document.exitFullscreen) {
@@ -1175,15 +1254,7 @@
     }
 
     function resetTimer() {
-      clearInterval(timerInterval);
-      timerInterval = null;
-      timerSec = 0;
-      stepIdx = 0;
-      finishedNotified = false;
-      releaseWakeLock();
-      document.getElementById("fsPauseBtn").textContent = "일시정지";
-      renderTimer();
-      renderSteps();
+      resetBrewSession();
     }
 
     function nextStep() {
@@ -1206,6 +1277,12 @@
     document.getElementById("nextStepBtn").addEventListener("click", nextStep);
 
     document.getElementById("fsCloseBtn").addEventListener("click", closeBrewOverlay);
+    document.addEventListener("fullscreenchange", () => {
+      const ov = document.getElementById("brewOverlay");
+      if (!document.fullscreenElement && ov && !ov.classList.contains("hidden")) {
+        closeBrewOverlay();
+      }
+    });
     document.getElementById("fsPauseBtn").addEventListener("click", () => {
       if (timerInterval) pauseTimer();
       else startTimer();
@@ -1213,23 +1290,118 @@
     document.getElementById("fsNextBtn").addEventListener("click", nextStep);
     document.getElementById("fsResetBtn").addEventListener("click", resetTimer);
 
-    // Recipes
+    // Recipes (structured step rows + create/edit)
+    let editingRecipeId = null;
+    const defaultDraftSteps = [
+      { label: "블루밍 (뜸 들이기)", sec: 30, targetG: 35 },
+      { label: "1차 푸어", sec: 60, targetG: 80 },
+      { label: "2차 푸어", sec: 95, targetG: 130 },
+      { label: "3차 푸어", sec: 130, targetG: 170 }
+    ];
+    let draftSteps = structuredClone(defaultDraftSteps);
+
+    function renderStepBuilder() {
+      const box = document.getElementById("stepBuilderRows");
+      box.innerHTML = draftSteps.map((st, i) => `
+        <div class="step-builder-row">
+          <input type="text" value="${escapeAttr(st.label)}" placeholder="단계명 (예: 블루밍, 1차 푸어)" onchange="updateDraftStep(${i}, 'label', this.value)" />
+          <input type="number" min="1" step="1" value="${st.sec}" placeholder="목표초" onchange="updateDraftStep(${i}, 'sec', this.value)" />
+          <input type="number" min="0" step="1" value="${st.targetG}" placeholder="누적g" onchange="updateDraftStep(${i}, 'targetG', this.value)" />
+          <button type="button" class="danger" onclick="removeDraftStep(${i})" title="단계 삭제">×</button>
+        </div>
+      `).join("");
+    }
+    function escapeAttr(v) {
+      return String(v ?? "").replace(/"/g, "&quot;");
+    }
+    window.updateDraftStep = (i, key, val) => {
+      if (!draftSteps[i]) return;
+      if (key === "label") draftSteps[i].label = val.trim() || "푸어";
+      if (key === "sec") draftSteps[i].sec = Math.max(1, parseInt(val, 10) || 30);
+      if (key === "targetG") draftSteps[i].targetG = Math.max(0, parseFloat(val) || 0);
+    };
+    window.removeDraftStep = (i) => {
+      if (draftSteps.length <= 1) return alert("최소 1개 단계가 필요합니다.");
+      draftSteps.splice(i, 1);
+      renderStepBuilder();
+    };
+    document.getElementById("addStepRowBtn").addEventListener("click", () => {
+      const last = draftSteps[draftSteps.length - 1] || { sec: 0, targetG: 0 };
+      const nextNum = draftSteps.length;
+      draftSteps.push({
+        label: nextNum === 0 ? "블루밍 (뜸 들이기)" : `${nextNum}차 푸어`,
+        sec: (parseInt(last.sec, 10) || 0) + 35,
+        targetG: (parseFloat(last.targetG) || 0) + 45
+      });
+      renderStepBuilder();
+    });
+
+    function setRecipeFormMode(recipe = null) {
+      const titleEl = document.getElementById("recipeFormTitle");
+      const saveBtn = document.getElementById("saveRecipeBtn");
+      const cancelBtn = document.getElementById("cancelEditRecipeBtn");
+      const newModeBtn = document.getElementById("newRecipeModeBtn");
+
+      if (recipe) {
+        editingRecipeId = recipe.id;
+        titleEl.textContent = "기존 레시피 수정";
+        saveBtn.textContent = "수정 내용 저장";
+        cancelBtn.classList.remove("hidden");
+        newModeBtn.classList.remove("hidden");
+        document.getElementById("recName").value = recipe.name || "";
+        document.getElementById("recClicks").value = recipe.clicks ?? 32;
+        document.getElementById("recTemp").value = recipe.temp ?? 90;
+        document.getElementById("recNote").value = recipe.note || "";
+        draftSteps = (recipe.steps?.length ? recipe.steps : defaultDraftSteps).map(s => ({ ...s }));
+      } else {
+        editingRecipeId = null;
+        titleEl.textContent = "새 브루잉 레시피 추가";
+        saveBtn.textContent = "레시피 저장";
+        cancelBtn.classList.add("hidden");
+        newModeBtn.classList.add("hidden");
+        document.getElementById("recName").value = "";
+        document.getElementById("recClicks").value = 32;
+        document.getElementById("recTemp").value = 90;
+        document.getElementById("recNote").value = "";
+        draftSteps = structuredClone(defaultDraftSteps);
+      }
+      renderStepBuilder();
+    }
+
+    document.getElementById("cancelEditRecipeBtn").addEventListener("click", () => setRecipeFormMode(null));
+    document.getElementById("newRecipeModeBtn").addEventListener("click", () => setRecipeFormMode(null));
+
     function renderRecipes() {
       const box = document.getElementById("recipeList");
       box.innerHTML = state.recipes.map((r, idx) => {
         const pm = predictMicron(r.clicks, currentGrinder().measurements, "interp");
-        return `<div class="step-item">
-          <div>
+        const chips = (r.steps || []).map((st, i) =>
+          `<span class="step-chip">${i + 1}. ${st.label} · ${st.sec}s · ${st.targetG}g</span>`
+        ).join("");
+        return `<div class="step-item" style="align-items:flex-start;gap:10px;">
+          <div style="flex:1;min-width:0;">
             <strong>${r.name}</strong>
-            <div class="muted">${r.clicks}클릭 (${pm ? Math.round(pm) + "μm" : "-"}) · ${r.temp}℃ · ${r.note || ""}</div>
+            <div class="spec-pills">
+              <span class="spec-pill click">클릭 ${r.clicks} (${pm ? Math.round(pm) + "μm" : "-"})</span>
+              <span class="spec-pill temp">물온도 ${r.temp}℃</span>
+            </div>
+            <div class="step-chips">${chips}</div>
+            ${r.note ? `<div class="muted" style="margin-top:5px;">${r.note}</div>` : ""}
           </div>
-          <div class="row">
+          <div class="row" style="flex-direction:column;align-items:stretch;">
             <button class="primary" onclick="startRecipe(${idx})">추출 시작</button>
+            <button onclick="editRecipe(${idx})">수정</button>
             <button class="danger" onclick="delRecipe(${idx})">삭제</button>
           </div>
         </div>`;
       }).join("");
     }
+    window.editRecipe = (idx) => {
+      const r = state.recipes[idx];
+      if (!r) return;
+      setRecipeFormMode(r);
+      document.getElementById("recipeFormTitle").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
     window.startRecipe = (idx) => {
       activeRecipe = state.recipes[idx];
       timerSec = 0; stepIdx = 0; finishedNotified = false;
@@ -1237,7 +1409,10 @@
       document.querySelector('.tab-btn[data-tab="timer"]').click();
     };
     window.delRecipe = (idx) => {
+      const target = state.recipes[idx];
       state.recipes.splice(idx, 1);
+      if (editingRecipeId === target?.id) setRecipeFormMode(null);
+      if (activeRecipe?.id === target?.id) activeRecipe = state.recipes[0] || null;
       saveState(); renderRecipes();
     };
     document.getElementById("saveRecipeBtn").addEventListener("click", () => {
@@ -1245,21 +1420,39 @@
       const clicks = parseFloat(document.getElementById("recClicks").value) || 32;
       const temp = parseFloat(document.getElementById("recTemp").value) || 90;
       const note = document.getElementById("recNote").value.trim();
-      const steps = document.getElementById("recSteps").value.trim().split("\n").map(line => {
-        const [label, sec, targetG] = line.split(",").map(s => s.trim());
-        return { label: label || "푸어", sec: parseInt(sec, 10) || 60, targetG: parseFloat(targetG) || 100 };
-      });
-      state.recipes.unshift({ id: "r_" + Date.now(), name, clicks, temp, note, steps });
+      const steps = draftSteps
+        .map(s => ({
+          label: (s.label || "푸어").trim(),
+          sec: Math.max(1, parseInt(s.sec, 10) || 30),
+          targetG: Math.max(0, parseFloat(s.targetG) || 0)
+        }))
+        .filter(s => s.label);
+      if (!steps.length) return alert("최소 1개 이상의 단계를 입력하세요.");
+
+      if (editingRecipeId) {
+        const idx = state.recipes.findIndex(r => r.id === editingRecipeId);
+        if (idx !== -1) {
+          const updated = { ...state.recipes[idx], name, clicks, temp, note, steps };
+          state.recipes[idx] = updated;
+          if (activeRecipe?.id === editingRecipeId) activeRecipe = updated;
+        }
+        setRecipeFormMode(null);
+      } else {
+        const created = { id: "r_" + Date.now(), name, clicks, temp, note, steps };
+        state.recipes.unshift(created);
+        if (!activeRecipe) activeRecipe = created;
+        setRecipeFormMode(null);
+      }
       saveState();
-      document.getElementById("recName").value = "";
-      document.getElementById("recNote").value = "";
       renderRecipes();
+      renderSteps();
     });
 
     // Init
     renderGrinderUI();
     renderTimer();
     renderSteps();
+    renderStepBuilder();
     renderRecipes();
   </script>
 </body>
