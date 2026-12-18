@@ -1515,6 +1515,7 @@
           startMode = "auto";
           syncTimerStandaloneUI();
           openBrewOverlay();
+          document.getElementById("fsRecipeName").textContent = "타이머/저울";
           setOverlayPhaseUI();
           return;
         }
@@ -2096,7 +2097,7 @@
       const pm = rInfo.micron;
       const infoText = `${activeRecipe.name} · ${rInfo.grinder?.name || "-"} / ${rInfo.beanName} · ${activeRecipe.clicks}클릭(${pm != null ? Math.round(pm) + " ±" + (rInfo.errPlusMinus ?? 0).toFixed(1) + "μm" : "-"}) · ${activeRecipe.temp}℃`;
       banner.textContent = infoText;
-      fsRecipeName.textContent = infoText;
+      fsRecipeName.textContent = recipeMode ? infoText : "타이머/저울";
       fsScaleHint.textContent = bleWriteChar ? "BLE 연결됨" : "BLE 미연결";
 
       const totalSteps = activeRecipe.steps.length;
@@ -2445,6 +2446,7 @@
       resetBrewSession();
       brewPhase = "waiting_pour";
       startTimer(false);
+      document.getElementById("fsRecipeName").textContent = "타이머/저울";
     });
     document.getElementById("fsStartBtn").addEventListener("click", () => {
       overlayManualGo = true;
