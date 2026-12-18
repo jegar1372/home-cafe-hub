@@ -2171,7 +2171,7 @@
 
       const rInfo = getRecipeMicron(activeRecipe);
       const pm = rInfo.micron;
-      const infoText = `${activeRecipe.name} · ${rInfo.grinder?.name || "-"} / ${rInfo.beanName} · ${activeRecipe.clicks}클릭(${pm != null ? Math.round(pm) + " ±" + (rInfo.errPlusMinus ?? 0).toFixed(1) + "μm" : "-"}) · ${activeRecipe.temp}℃`;
+      const infoText = `${formatRecipeDisplayName(activeRecipe)} · ${rInfo.grinder?.name || "-"} / ${rInfo.beanName} · ${activeRecipe.clicks}클릭(${pm != null ? Math.round(pm) + " ±" + (rInfo.errPlusMinus ?? 0).toFixed(1) + "μm" : "-"}) · ${activeRecipe.temp}℃`;
       banner.textContent = infoText;
       fsRecipeName.textContent = recipeMode ? infoText : "타이머/저울";
       fsScaleHint.textContent = bleWriteChar ? "BLE 연결됨" : "BLE 미연결";
@@ -2762,16 +2762,40 @@
     });
     document.getElementById("recBeanSelect").addEventListener("change", updateRecipePreviewMicron);
     document.getElementById("recClicks").addEventListener("input", updateRecipePreviewMicron);
-    const expandedRecipeIds = new Set();
+    let expandedRecipeId = null;
     window.toggleRecipeAccordion = (recipeId) => {
-      if (expandedRecipeIds.has(recipeId)) expandedRecipeIds.delete(recipeId);
-      else expandedRecipeIds.add(recipeId);
+      expandedRecipeId = expandedRecipeId === recipeId ? null : recipeId;
       renderRecipes();
     };
+    function getRecipeTotalWaterG(recipe) {
+      const steps = recipe?.steps || [];
+      if (!steps.length) return 0;
+      const last = steps[steps.length - 1];
+      if (last.targetG != null) return Math.max(0, parseFloat(last.targetG) || 0);
+      return steps.reduce((acc, st) => acc + Math.max(0, parseFloat(st.pourG) || 0), 0);
+    }
+    function formatRecipeRatio(beanDoseG, totalWaterG) {
+      const dose = parseFloat(beanDoseG) || 0;
+      const water = parseFloat(totalWaterG) || 0;
+      if (dose <= 0 || water <= 0) return "";
+      const ratio = water / dose;
+      const rounded = Math.round(ratio * 10) / 10;
+      const ratioStr = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+      return `1:${ratioStr}`;
+    }
+    function formatRecipeDisplayName(recipe) {
+      const baseName = (recipe?.name || "새 레시피").trim();
+      const dose = parseFloat(recipe?.beanDoseG) || 0;
+      const totalWater = getRecipeTotalWaterG(recipe);
+      const ratioStr = formatRecipeRatio(dose, totalWater);
+      if (!ratioStr) return baseName;
+      if (baseName.includes(`(${ratioStr})`) || baseName.includes(ratioStr)) return baseName;
+      return `${baseName} (${ratioStr})`;
+    }
     function renderRecipes() {
       const box = document.getElementById("recipeList");
       box.innerHTML = state.recipes.map((r, idx) => {
-        const isOpen = expandedRecipeIds.has(r.id);
+        const isOpen = expandedRecipeId === r.id;
         const info = getRecipeMicron(r);
         const pm = info.micron;
         let prevG = 0;
@@ -2782,7 +2806,7 @@
         }).join("");
         return `<div class="recipe-accordion ${isOpen ? "open" : ""}">
           <button type="button" class="recipe-accordion-head" aria-expanded="${isOpen}" onclick="toggleRecipeAccordion('${escapeAttr(r.id)}')">
-            <span>${r.name}</span>
+            <span>${formatRecipeDisplayName(r)}</span>
             <span class="recipe-accordion-chevron">▼</span>
           </button>
           <div class="recipe-accordion-body">
@@ -2821,7 +2845,7 @@
       openBrewOverlay();
       setOverlayPhaseUI();
       startWeighMonitor();
-      speakText(`${activeRecipe.name}, 원두 ${activeRecipe.beanDoseG || 17}그램을 계량해 주세요.`);
+      speakText(`${formatRecipeDisplayName(activeRecipe)}, 원두 ${activeRecipe.beanDoseG || 17}그램을 계량해 주세요.`);
     };
     window.delRecipe = (idx) => {
       const target = state.recipes[idx];
