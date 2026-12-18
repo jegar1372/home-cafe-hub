@@ -871,6 +871,141 @@
       font-weight: 800;
       border-radius: 14px;
     }
+      .fs-countdown-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(12, 8, 6, 0.72);
+      backdrop-filter: blur(4px);
+      pointer-events: none;
+    }
+    .fs-countdown-box {
+      min-width: 220px;
+      padding: 28px 36px;
+      border-radius: 28px;
+      background: linear-gradient(145deg, #4b2d1f, #261610);
+      border: 3px solid #f3b58e;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      text-align: center;
+      color: #fff;
+    }
+    .fs-countdown-label {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #f3c4a5;
+      margin-bottom: 6px;
+    }
+    .fs-countdown-num {
+      font-size: clamp(4.2rem, 18vw, 6.8rem);
+      font-weight: 900;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+    }
+
+    .circle-water-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 6px 0;
+    }
+    .circle-water-stage {
+      position: relative;
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      border: 3px solid rgba(243, 181, 142, 0.72);
+      background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.14), rgba(0,0,0,0.58));
+      overflow: hidden;
+      box-shadow:
+        inset 0 0 28px rgba(0,0,0,0.6),
+        0 14px 32px rgba(0,0,0,0.38);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .circle-water-stage.sm {
+      width: 158px;
+      height: 158px;
+    }
+    .circle-water-fill {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 0%;
+      background: linear-gradient(180deg, rgba(125, 211, 252, 0.84) 0%, rgba(14, 165, 233, 0.94) 50%, rgba(3, 105, 161, 0.98) 100%);
+      transition: height 0.25s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
+      box-shadow: 0 -4px 18px rgba(56, 189, 248, 0.45);
+    }
+    .circle-water-fill.bean {
+      background: linear-gradient(180deg, rgba(196, 109, 59, 0.84) 0%, rgba(120, 66, 38, 0.95) 60%, rgba(69, 35, 20, 0.99) 100%);
+      box-shadow: 0 -4px 18px rgba(196, 109, 59, 0.45);
+    }
+    .circle-water-fill.perfect {
+      background: linear-gradient(180deg, rgba(110, 231, 183, 0.86) 0%, rgba(16, 185, 129, 0.95) 55%, rgba(4, 120, 87, 0.99) 100%);
+      box-shadow: 0 -4px 18px rgba(52, 211, 153, 0.48);
+    }
+    .circle-water-fill.over {
+      background: linear-gradient(180deg, rgba(253, 164, 175, 0.86) 0%, rgba(244, 63, 94, 0.95) 55%, rgba(190, 18, 60, 0.99) 100%);
+      box-shadow: 0 -4px 18px rgba(251, 113, 133, 0.48);
+    }
+    .circle-water-wave {
+      position: absolute;
+      top: -10px;
+      left: -50%;
+      width: 200%;
+      height: 20px;
+      border-radius: 44%;
+      background: rgba(255,255,255,0.42);
+      animation: waterWave 2.1s ease-in-out infinite;
+    }
+    .circle-water-center {
+      position: relative;
+      z-index: 6;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.88);
+    }
+    .circle-water-weight {
+      font-size: clamp(2rem, 7vw, 2.75rem);
+      font-weight: 900;
+      line-height: 1.02;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .circle-water-stage.sm .circle-water-weight {
+      font-size: 1.8rem;
+    }
+    .circle-water-flow {
+      margin-top: 6px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #fef08a;
+      background: rgba(0,0,0,0.42);
+      border: 1px solid rgba(255,255,255,0.18);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+    .circle-water-sub {
+      margin-top: 5px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #f0f9ff;
+      background: rgba(0,0,0,0.34);
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
+
   </style>
 </head>
 <body>
@@ -995,8 +1130,7 @@
               <div class="label" id="scaleWeightLabel">누적 무게 (g)</div>
               <div class="val" id="scaleWeight">0.0</div>
               <div class="muted hidden" id="scaleTargetInfo" style="margin-top:4px;font-size:0.78rem;">차수 -g / 총 -g</div>
-              <div id="scaleGradeWrap" class="hidden" style="margin-top:6px;"><span id="scaleGradeBadge" class="pour-grade-badge neutral">-</span></div>
-            </div>
+              </div>
             <div class="kpi">
               <div class="label">실시간 유속 (g/s)</div>
               <div class="val" id="scaleFlow">0.0</div>
@@ -1155,6 +1289,12 @@
   <!-- FULLSCREEN BREW FOCUS OVERLAY -->
   <div id="brewOverlay" class="brew-overlay hidden" role="dialog" aria-modal="true" aria-label="브루잉 전체화면">
     <div class="brew-overlay-inner">
+      <div id="fsCountdownModal" class="fs-countdown-modal hidden" aria-live="assertive">
+        <div class="fs-countdown-box">
+          <div class="fs-countdown-label" id="fsCountdownLabel">다음 푸어 단계까지</div>
+          <div class="fs-countdown-num" id="fsCountdownNum">5</div>
+        </div>
+      </div>
       <div class="fs-top">
         <div>
           <div class="fs-recipe-name" id="fsRecipeName">레시피</div>
@@ -1168,10 +1308,17 @@
           <span>준비 · 원두 계량</span>
           <span id="fsWeighStatus" style="color:#f3b58e;font-weight:700;">저울 무게 대기 중</span>
         </div>
-        <div class="weigh-meter">
-          <div class="weigh-meter-fill" id="fsWeighFill"></div>
-          <div class="weigh-meter-text"><span id="fsWeighCurrent">0.0</span>g</div>
-          <div class="weigh-meter-target">목표 <span id="fsWeighTarget">17</span>g</div>
+        <div class="circle-water-wrap">
+          <div class="circle-water-stage" aria-label="원두 계량 원형 게이지">
+            <div class="circle-water-fill bean" id="fsWeighFill">
+              <div class="circle-water-wave"></div>
+            </div>
+            <div class="circle-water-center">
+              <div class="circle-water-weight"><span id="fsWeighCurrent">0.0</span>g</div>
+              <div class="circle-water-flow">유속 <span id="fsWeighFlow">0.0</span> g/s</div>
+              <div class="circle-water-sub">목표 <span id="fsWeighTarget">17</span>g · <span id="fsWeighPct">0</span>%</div>
+            </div>
+          </div>
         </div>
         <div class="muted" id="fsWeighHint" style="color:#e8ddd3;">
           컵에 원두를 담으면 목표량만큼 색상이 채워집니다. 계량이 끝나면 [다음]을 눌러 푸어 단계로 넘어가세요.
@@ -1218,22 +1365,22 @@
         <div class="fs-section-tag">
           <span>현재 푸어 단계</span>
           <span class="row" style="gap:8px;">
-            <span id="fsGradeBadge" class="pour-grade-badge neutral">-</span>
             <span id="fsStepCounter">0 / 0</span>
           </span>
         </div>
         <div class="fs-stage-rail" id="fsStepList"></div>
         <div class="pour-water-layout">
-          <div class="carafe-stage" aria-label="물 채움 게이지">
-            <div class="pour-stream" id="fsPourStream"></div>
-            <div class="carafe-tank">
-              <div class="carafe-target-line"><span class="carafe-target-tag" id="fsTargetTag">목표 35g</span></div>
-              <div class="carafe-water" id="fsCarafeWater">
-                <div class="carafe-wave"></div>
+          <div class="circle-water-wrap">
+            <div class="circle-water-stage sm" aria-label="푸어 물 채움 원형 게이지">
+              <div class="pour-stream" id="fsPourStream"></div>
+              <div class="circle-water-fill" id="fsCarafeWater">
+                <div class="circle-water-wave"></div>
               </div>
-              <div class="carafe-label">
-                <div class="g"><span id="fsCarafePct">0</span>%</div>
-                <div class="sub" id="fsCarafeSub">0 / 35g</div>
+              <div class="circle-water-center">
+                <div class="circle-water-weight"><span id="fsCircleWeight">0.0</span>g</div>
+                <div class="circle-water-flow">유속 <span id="fsCircleFlow">0.0</span> g/s</div>
+                <div class="circle-water-sub" id="fsCircleTargetSub">목표 35g · 남은 35g</div>
+                <div class="circle-water-sub hidden" id="fsStopNotice" style="background:rgba(16,185,129,0.92);color:#fff;font-weight:900;margin-top:4px;">good.멈춰요</div>
               </div>
             </div>
           </div>
@@ -2085,6 +2232,43 @@
       renderSteps();
       renderTimer();
     }
+        let lastCountdownSec = 0;
+    function renderStepCountdown() {
+      const modal = document.getElementById("fsCountdownModal");
+      const numEl = document.getElementById("fsCountdownNum");
+      const lblEl = document.getElementById("fsCountdownLabel");
+      if (!modal || !numEl || !lblEl) return;
+
+      if (!recipeMode || brewPhase !== "pouring" || brewCompleted || !activeRecipe?.steps?.length) {
+        modal.classList.add("hidden");
+        lastCountdownSec = 0;
+        return;
+      }
+
+      const isLastStep = stepIdx === activeRecipe.steps.length - 1;
+      if (isLastStep) {
+        modal.classList.add("hidden");
+        lastCountdownSec = 0;
+        return;
+      }
+
+      const curStep = activeRecipe.steps[stepIdx];
+      const nextStepObj = activeRecipe.steps[stepIdx + 1];
+      const remain = (parseInt(curStep.sec, 10) || 0) - timerSec;
+
+      if (remain >= 1 && remain <= 5) {
+        modal.classList.remove("hidden");
+        numEl.textContent = String(remain);
+        lblEl.textContent = nextStepObj?.label ? `${nextStepObj.label} 전환까지` : "다음 푸어 단계까지";
+        if (lastCountdownSec !== remain) {
+          lastCountdownSec = remain;
+          playStepSound("test");
+        }
+      } else {
+        modal.classList.add("hidden");
+        lastCountdownSec = 0;
+      }
+    }
     function resetBrewSession() {
       stopWeighMonitor();
       clearInterval(timerInterval);
@@ -2096,6 +2280,8 @@
       brewCompleted = false;
       peakWeightG = 0;
       weighedBeanG = 0;
+      lastCountdownSec = 0;
+      document.getElementById("fsCountdownModal")?.classList.add("hidden");
       weightG = 0;
       prevWeightG = 0;
       flowGps = 0;
@@ -2186,30 +2372,9 @@
       const stepPourG = Math.max(0, cur.targetG - prevTargetG);
       const stepCumG = cur.targetG;
 
-      function evaluatePourGrade() {
-        const diff = weightG - cur.targetG; // +면 초과, -면 부족
-        const absDiff = Math.abs(diff);
-        if (weightG <= 0.5 && stepIdx === 0) {
-          return { cls: "neutral", text: "대기" };
-        }
-        if (absDiff <= 2) {
-          return { cls: "perfect", text: `PERFECT (${diff >= 0 ? "+" : ""}${diff.toFixed(1)}g)` };
-        }
-        if (absDiff <= 7) {
-          return { cls: "good", text: `GOOD (${diff >= 0 ? "+" : ""}${diff.toFixed(1)}g)` };
-        }
-        const label = diff < 0 ? `BAD · ${Math.abs(diff).toFixed(1)}g 부족` : `BAD · +${diff.toFixed(1)}g 초과`;
-        return { cls: "bad", text: label };
-      }
-      const grade = evaluatePourGrade();
-      const scaleBadge = document.getElementById("scaleGradeBadge");
-      const fsBadge = document.getElementById("fsGradeBadge");
-      for (const el of [scaleBadge, fsBadge]) {
-        if (el) {
-          el.className = "pour-grade-badge " + grade.cls;
-          el.textContent = grade.text;
-        }
-      }
+      const isNearTarget = Math.abs(weightG - cur.targetG) <= 2;
+      const stopNotice = document.getElementById("fsStopNotice");
+      if (stopNotice) stopNotice.classList.toggle("hidden", !isNearTarget);
       fsStepCounter.textContent = `${stepIdx + 1} / ${totalSteps} 차수`;
       fsTargetWeight.textContent = String(stepPourG);
       const fsTotalEl = document.getElementById("fsTotalTargetWeight");
@@ -2228,12 +2393,13 @@
       const carafeSub = document.getElementById("fsCarafeSub");
       const timerWaterFill = document.getElementById("timerWaterFill");
 
-      if (carafeWater) {
-        carafeWater.style.height = waterPct + "%";
-        carafeWater.classList.remove("perfect", "over");
-        if (weightG > cur.targetG + 2) carafeWater.classList.add("over");
-        else if (Math.abs(weightG - cur.targetG) <= 2) carafeWater.classList.add("perfect");
-      }
+      if (carafeWater) { carafeWater.style.height = waterPct + "%"; carafeWater.classList.remove("perfect", "over"); }
+      const circleW = document.getElementById("fsCircleWeight");
+      const circleF = document.getElementById("fsCircleFlow");
+      const circleSub = document.getElementById("fsCircleTargetSub");
+      if (circleW) circleW.textContent = weightG.toFixed(1);
+      if (circleF) circleF.textContent = flowGps.toFixed(1);
+      if (circleSub) circleSub.textContent = `목표 ${cur.targetG}g · 남은 ${remainG.toFixed(1)}g`;
       if (carafePct) carafePct.textContent = String(Math.round(waterPct));
       if (carafeSub) carafeSub.textContent = `${pouredInStep.toFixed(0)} / ${stepSpan}g`;
       const streamEl = document.getElementById("fsPourStream");
@@ -2376,16 +2542,23 @@
       const pct = Math.max(0, Math.min(100, (weightG / target) * 100));
       const fill = document.getElementById("fsWeighFill");
       const curEl = document.getElementById("fsWeighCurrent");
+      const flowEl = document.getElementById("fsWeighFlow");
+      const pctEl = document.getElementById("fsWeighPct");
       const tgtEl = document.getElementById("fsWeighTarget");
       const statusEl = document.getElementById("fsWeighStatus");
       const diff = weightG - target;
       if (curEl) curEl.textContent = weightG.toFixed(1);
+      if (flowEl) flowEl.textContent = flowGps.toFixed(1);
+      if (pctEl) pctEl.textContent = String(Math.round(pct));
       if (tgtEl) tgtEl.textContent = String(target);
+      const remEl = document.getElementById("fsWeighRemain");
+      const weighStopEl = document.getElementById("fsWeighStopNotice");
+      if (remEl) remEl.textContent = Math.max(0, target - weightG).toFixed(1);
+      if (weighStopEl) weighStopEl.classList.toggle("hidden", !(weightG > 0.5 && Math.abs(diff) <= 2));
       if (fill) {
-        fill.style.width = pct + "%";
+        fill.style.height = pct + "%";
         fill.classList.remove("done", "over");
-        if (diff >= 0.3) fill.classList.add("over");
-        else if (weightG > 0.5 && Math.abs(diff) < 0.3) fill.classList.add("done");
+        fill.classList.add("bean");
       }
       if (statusEl) {
         if (weightG <= 0.5) statusEl.textContent = "저울 무게 대기 중";
@@ -2432,6 +2605,7 @@
             speakStep(stepIdx);
           }
         }
+        renderStepCountdown();
         renderSteps();
       }, 1000);
     }
@@ -2845,7 +3019,7 @@
       openBrewOverlay();
       setOverlayPhaseUI();
       startWeighMonitor();
-      speakText(`${formatRecipeDisplayName(activeRecipe)}, 원두 ${activeRecipe.beanDoseG || 17}그램을 계량해 주세요.`);
+      speakText(`원두 ${activeRecipe.beanDoseG || 17}그램을 계량해 주세요.`);
     };
     window.delRecipe = (idx) => {
       const target = state.recipes[idx];
