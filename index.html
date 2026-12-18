@@ -1025,6 +1025,9 @@
               <span id="fsCurrentMeta">목표 0:30 · 남은 35g</span>
               <span id="fsCurrentFinishRule" style="color:#f3b58e;"></span>
             </div>
+            <div id="fsBeanCheckLine" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.14);font-size:0.86rem;color:#f3e6dc;">
+              드리퍼 원두 기준: <strong>17g</strong> · 현재 저울: <strong>0.0g</strong> (확인 대기)
+            </div>
           </div>
         </div>
         <div class="fs-progress-bar">
@@ -1766,6 +1769,7 @@
       finishedNotified = false;
       brewCompleted = false;
       peakWeightG = 0;
+      weighedBeanG = 0;
       weightG = 0;
       prevWeightG = 0;
       flowGps = 0;
@@ -1934,6 +1938,19 @@
         </div>`;
       }).join("");
 
+      const beanCheckEl = document.getElementById("fsBeanCheckLine");
+      if (beanCheckEl) {
+        const targetDose = parseFloat(activeRecipe.beanDoseG) || 17;
+        const refBean = weighedBeanG > 0.5 ? weighedBeanG : weightG;
+        const diff = refBean - targetDose;
+        const ok = Math.abs(diff) <= 1.0;
+        const statusText = refBean <= 0.2
+          ? "영점(Tare)됨 · 계량값 미기록"
+          : (ok ? `일치 (${diff >= 0 ? "+" : ""}${diff.toFixed(1)}g)` : `차이 ${diff >= 0 ? "+" : ""}${diff.toFixed(1)}g`);
+        beanCheckEl.innerHTML = `드리퍼 원두 기준: <strong>${targetDose}g</strong> · 계량/현재: <strong>${refBean.toFixed(1)}g</strong> (${statusText})`;
+        beanCheckEl.style.borderColor = refBean <= 0.2 ? "rgba(255,255,255,0.14)" : (ok ? "#5ee69a" : "#f3c453");
+      }
+
       fsList.innerHTML = activeRecipe.steps.map((st, i) => {
         const done = brewCompleted || i < stepIdx;
         const cls = i === stepIdx && !brewCompleted ? "fs-rail-pill active" : done ? "fs-rail-pill done" : "fs-rail-pill";
@@ -2003,7 +2020,9 @@
         renderSteps();
       }, 1000);
     }
+    let weighedBeanG = 0;
     function enterPourStageFromWeigh() {
+      weighedBeanG = Math.max(0, weightG);
       brewPhase = "waiting_pour";
       timerSec = 0;
       stepIdx = 0;
@@ -2013,7 +2032,12 @@
       setOverlayPhaseUI();
       renderTimer();
       renderSteps();
-      speakText("원두 계량이 완료되었습니다. 저울에 무게가 감지되면 타이머가 시작됩니다.");
+      const targetDose = parseFloat(activeRecipe?.beanDoseG) || 17;
+      const diff = weighedBeanG - targetDose;
+      const checkMsg = weighedBeanG > 0.5
+        ? `원두 ${weighedBeanG.toFixed(1)}g 확인 (목표 ${targetDose}g, ${diff >= 0 ? "+" : ""}${diff.toFixed(1)}g). 푸어 단계로 넘어갑니다.`
+        : "푸어 단계로 넘어갑니다. 저울에 무게가 감지되면 타이머가 시작됩니다.";
+      speakText(checkMsg);
     }
 
     function startTimer() {
