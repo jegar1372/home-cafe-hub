@@ -933,6 +933,13 @@
               <div class="muted" id="battDisplay">BLE 미연결</div>
             </div>
           </div>
+          <div class="row" style="margin-bottom:8px;justify-content:space-between;">
+            <span class="muted">진행 시작 방식:</span>
+            <div class="row" style="gap:6px;">
+              <button type="button" id="modeAutoBtn" class="primary" style="padding:5px 10px;font-size:0.8rem;">무게감지 자동</button>
+              <button type="button" id="modeManualBtn" style="padding:5px 10px;font-size:0.8rem;">시작버튼 수동</button>
+            </div>
+          </div>
           <button id="startTimerBtn" class="primary" style="width:100%;padding:16px 14px;font-size:1.15rem;font-weight:800;margin-bottom:10px;border-radius:14px;">시작 (전체화면)</button>
           <div class="row" style="margin-bottom:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
             <button id="pauseTimerBtn">일시정지</button>
@@ -1054,6 +1061,7 @@
           <button type="button" id="fsWeighTareBtn" style="background:#3a2c25;color:#fff;border-color:#5a463c;">영점 (Tare)</button>
           <button type="button" id="fsWeighNextBtn" class="primary">다음 (푸어 단계로)</button>
         </div>
+        <button type="button" id="fsWeighDirectStartBtn" class="warn" style="width:100%;padding:12px;border-radius:12px;">저울 없이 바로 타이머 시작</button>
       </div>
 
       <div id="fsBrewStageGroup" style="display:flex;flex-direction:column;gap:16px;">
@@ -1202,7 +1210,16 @@
     let finishedNotified = false;
     let brewCompleted = false;
     let peakWeightG = 0;
-    let brewPhase = "pouring"; // "weigh" | "waiting_pour" | "pouring" 
+    let brewPhase = "pouring"; // "weigh" | "waiting_pour" | "pouring"
+    let startMode = "auto"; // "auto" (무게감지 자동) | "manual" (시작버튼 수동)
+    function setStartMode(mode) {
+      startMode = mode === "manual" ? "manual" : "auto";
+      const autoBtn = document.getElementById("modeAutoBtn");
+      const manBtn = document.getElementById("modeManualBtn");
+      if (autoBtn) autoBtn.classList.toggle("primary", startMode === "auto");
+      if (manBtn) manBtn.classList.toggle("primary", startMode === "manual");
+      setOverlayPhaseUI();
+    }
 
     // Wake Lock API (화면 꺼짐 방지)
     let wakeLock = null;
@@ -2102,7 +2119,13 @@
       }
       const lbl = document.getElementById("fsTimerLabel");
       if (lbl) {
-        lbl.textContent = brewPhase === "waiting_pour" ? "무게 감지 대기 중 (붓기 시작 시 자동 진행)" : "타이머";
+        if (brewPhase === "waiting_pour") {
+          lbl.textContent = startMode === "manual"
+            ? "대기 중 · [일시정지/재개] 또는 [다음 단계]로 시작"
+            : "무게 감지 대기 중 (붓기 시작 시 자동 진행 · [재개]로 즉시 시작 가능)";
+        } else {
+          lbl.textContent = "타이머";
+        }
       }
     }
     function beginPourTimerInterval() {
@@ -2156,12 +2179,12 @@
         return;
       }
       if (timerInterval) return;
-      if (weightG >= 1.0) {
+      if (startMode === "manual" || weightG >= 1.0 || !bleWriteChar) {
         beginPourTimerInterval();
       } else {
         brewPhase = "waiting_pour";
         setOverlayPhaseUI();
-        speakText("무게가 감지되면 타이머가 시작됩니다.");
+        speakText("무게가 감지되면 타이머가 시작됩니다. 저울이 없으면 재개 버튼을 누르세요.");
       }
     }
 
@@ -2216,7 +2239,21 @@
     document.getElementById("fsNextBtn").addEventListener("click", nextStep);
     document.getElementById("fsResetBtn").addEventListener("click", resetTimer);
     document.getElementById("fsWeighTareBtn").addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
+    document.getElementById("modeAutoBtn").addEventListener("click", () => setStartMode("auto"));
+    document.getElementById("modeManualBtn").addEventListener("click", () => setStartMode("manual"));
     document.getElementById("fsWeighNextBtn").addEventListener("click", enterPourStageFromWeigh);
+    document.getElementById("fsWeighDirectStartBtn").addEventListener("click", () => {
+      brewPhase = "pouring";
+      timerSec = 0;
+      stepIdx = 0;
+      finishedNotified = false;
+      brewCompleted = false;
+      peakWeightG = 0;
+      setOverlayPhaseUI();
+      renderTimer();
+      renderSteps();
+      beginPourTimerInterval();
+    });
     document.getElementById("fsFinishBtn").addEventListener("click", () => finishBrew("추출종료 버튼"));
     document.getElementById("fsCloseAfterFinishBtn").addEventListener("click", closeBrewOverlay);
 
