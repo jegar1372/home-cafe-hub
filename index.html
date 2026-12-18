@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#3e2723" />
+  <title>홈카페 허브 — 분쇄도 · 타이머 · 레시피</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6f2ec;
+      --surface: #ffffff;
+      --surface-soft: #efe9e0;
+      --ink: #241914;
+      --muted: #6d5d54;
+      --accent: #5d3a28;
+      --accent-2: #c46d3b;
+      --border: #dfd5c8;
+      --ok: #2e6f4e;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(246, 242, 236, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .wrap {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 14px 16px;
+    }
+    .top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .card h2, .card h3 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    input, select, textarea {
+      border: 1px solid var(--border);
+      background: #fcfaf7;
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.92rem;
+    }
+    input[type="number"] { width: 105px; }
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    button.warn {
+      background: var(--accent-2);
+      color: #fff;
+      border-color: var(--accent-2);
+    }
+    button.danger {
+      background: #fff3f0;
+      color: #9e2a1c;
+      border-color: #f0c2b8;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 10px 0 14px;
+    }
+    .kpi {
+      background: var(--surface-soft);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .kpi .label { font-size: 0.78rem; color: var(--muted); }
+    .kpi .val { font-size: 1.55rem; font-weight: 800; color: var(--accent); margin-top: 2px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      margin-top: 8px;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 7px 6px;
+      text-align: left;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: var(--surface-soft);
+      color: var(--accent);
+    }
+    .step-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 8px;
+      background: #fcfaf7;
+    }
+    .step-item.active {
+      border-color: var(--accent-2);
+      background: #fff6ef;
+    }
+    .step-item.done {
+      opacity: 0.65;
+    }
+    .log-box {
+      background: #1b1512;
+      color: #e8ddd3;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem;
+      padding: 10px;
+      border-radius: 10px;
+      max-height: 140px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="top-row">
+        <div>
+          <h1>홈카페 허브</h1>
+          <div class="muted">분쇄도 예측 · 타임모어 닷(TES017) BLE 타이머 · 브루잉 레시피</div>
+        </div>
+        <div class="row">
+          <select id="grinderSelect" aria-label="그라인더 선택"></select>
+          <button id="addGrinderBtn">+ 그라인더</button>
+          <button id="delGrinderBtn" class="danger">삭제</button>
+        </div>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="grinder">1. 그라인더 분쇄도</button>
+        <button class="tab-btn" data-tab="timer">2. 브루잉 타이머 (저울)</button>
+        <button class="tab-btn" data-tab="recipes">3. 레시피 & 추출 노트</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- TAB 1: GRINDER -->
+    <section id="tab-grinder">
+      <div class="grid">
+        <div class="card">
+          <h2>양방향 분쇄도 예측기</h2>
+          <div class="row" style="margin-bottom:10px;">
+            <label class="muted">모델:</label>
+            <select id="calcMode">
+              <option value="interp">구간 선형 보간 (기본)</option>
+              <option value="reg">전체 선형 회귀 추세선</option>
+            </select>
+            <span id="brewBadge" class="badge">-</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="label">클릭 → 예상 마이크론</div>
+              <div class="val" id="predMicron">-</div>
+              <input id="clickInput" type="number" step="0.5" value="32" style="width:100%;margin-top:6px;" />
+            </div>
+            <div class="kpi">
+              <div class="label">목표 μm → 추천 클릭</div>
+              <div class="val" id="predClick">-</div>
+              <input id="micronInput" type="number" step="10" value="750" style="width:100%;margin-top:6px;" />
+            </div>
+            <div class="kpi">
+              <div class="label">회귀 R² / 기울기</div>
+              <div class="val" id="regInfo" style="font-size:1rem;">-</div>
+              <div class="muted" id="slopeInfo">-</div>
+            </div>
+          </div>
+          <canvas id="micronChart" height="190"></canvas>
+        </div>
+
+        <div class="card">
+          <h2>실측 데이터 (클릭 ↔ 마이크론)</h2>
+          <div class="row" style="margin-bottom:8px;">
+            <input id="mClick" type="number" step="0.5" placeholder="클릭 수" />
+            <input id="mValue" type="number" step="1" placeholder="마이크론(μm)" />
+            <input id="mNote" type="text" placeholder="메모 (선택)" style="flex:1;min-width:110px;" />
+            <button id="addMeasBtn" class="primary">추가</button>
+          </div>
+          <table>
+            <thead>
+              <tr><th>클릭</th><th>μm</th><th>메모</th><th></th></tr>
+            </thead>
+            <tbody id="measTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TIMER & SCALE -->
+    <section id="tab-timer" class="hidden">
+      <div class="grid">
+        <div class="card">
+          <h2>타임모어 닷(TES017) & 타이머</h2>
+          <div class="row" style="margin-bottom:10px;">
+            <button id="bleConnectBtn" class="primary">BLE 저울 연결</button>
+            <button id="bleDisconnectBtn" class="hidden">연결 해제</button>
+            <button id="simToggleBtn">가상 저울 시뮬레이션</button>
+            <button id="tareBtn">영점 (Tare)</button>
+            <button id="battBtn">배터리</button>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="label">현재 무게 (g)</div>
+              <div class="val" id="scaleWeight">0.0</div>
+            </div>
+            <div class="kpi">
+              <div class="label">실시간 유속 (g/s)</div>
+              <div class="val" id="scaleFlow">0.0</div>
+            </div>
+            <div class="kpi">
+              <div class="label">타이머 / 배터리</div>
+              <div class="val" id="timerDisplay">00:00</div>
+              <div class="muted" id="battDisplay">BLE 미연결</div>
+            </div>
+          </div>
+          <div class="row" style="margin-bottom:12px;">
+            <button id="startTimerBtn" class="primary">시작</button>
+            <button id="pauseTimerBtn">일시정지</button>
+            <button id="resetTimerBtn">초기화</button>
+            <button id="nextStepBtn" class="warn">다음 단계</button>
+          </div>
+          <div id="activeRecipeBanner" class="muted" style="margin-bottom:8px;">선택된 레시피 없음</div>
+          <div id="stepList"></div>
+        </div>
+
+        <div class="card">
+          <h2>가상 저울 테스트 & BLE 로그</h2>
+          <div class="row" style="margin-bottom:10px;">
+            <label class="muted">가상 무게(g):</label>
+            <input id="simWeightRange" type="range" min="0" max="400" step="1" value="0" style="flex:1;" />
+            <button id="simPourBtn">+35g 푸어</button>
+          </div>
+          <div class="log-box" id="bleLog">타임모어 닷(0xA55A) 프로토콜 대기 중...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: RECIPES -->
+    <section id="tab-recipes" class="hidden">
+      <div class="grid">
+        <div class="card">
+          <h2>새 브루잉 레시피 추가</h2>
+          <div class="row" style="margin-bottom:8px;">
+            <input id="recName" type="text" placeholder="레시피 이름 (예: 아이스 1:10)" style="flex:1;" />
+            <input id="recClicks" type="number" step="0.5" placeholder="클릭" value="32" />
+            <input id="recTemp" type="number" placeholder="온도℃" value="90" />
+          </div>
+          <div class="muted" style="margin-bottom:6px;">단계(이름, 목표시간초, 누적물양g) — 쉼표로 구분해 줄바꿈</div>
+          <textarea id="recSteps" rows="4" style="width:100%;margin-bottom:8px;">뜸 들이기,30,35
+1차 푸어,60,80
+2차 푸어,95,130
+3차 푸어,130,170</textarea>
+          <textarea id="recNote" rows="2" placeholder="맛 평가 / 추출 노트" style="width:100%;margin-bottom:8px;"></textarea>
+          <button id="saveRecipeBtn" class="primary">레시피 저장</button>
+        </div>
+        <div class="card">
+          <h2>저장된 레시피</h2>
+          <div id="recipeList"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "homecafe_hub_v1";
+    const defaultData = {
+      activeGrinderId: "g1",
+      grinders: [
+        {
+          id: "g1",
+          name: "핸드 그라인더 (샘플)",
+          measurements: [
+            { clicks: 20, microns: 420, note: "모카포트" },
+            { clicks: 28, microns: 610, note: "드립 세밀" },
+            { clicks: 32, microns: 740, note: "아이스 핸드드립" },
+            { clicks: 38, microns: 920, note: "핫 드립" },
+            { clicks: 45, microns: 1120, note: "프렌치프레스" }
+          ]
+        }
+      ],
+      recipes: [
+        {
+          id: "r1",
+          name: "아이스 1:10 (17g → 170g)",
+          grinderName: "핸드 그라인더 (샘플)",
+          clicks: 32,
+          temp: 89,
+          note: "깔끔한 과일향, 잔여 떫은맛 적음",
+          steps: [
+            { label: "뜸 들이기", sec: 30, targetG: 35 },
+            { label: "1차 푸어", sec: 60, targetG: 80 },
+            { label: "2차 푸어", sec: 95, targetG: 130 },
+            { label: "3차 푸어", sec: 130, targetG: 170 }
+          ]
+        }
+      ]
+    };
+
+    let state = loadState();
+    let chart = null;
+
+    // Timer & Scale state
+    let timerSec = 0;
+    let timerInterval = null;
+    let activeRecipe = state.recipes[0] || null;
+    let stepIdx = 0;
+    let weightG = 0;
+    let prevWeightG = 0;
+    let flowGps = 0;
+    let simMode = false;
+    let bleDevice = null;
+    let bleWriteChar = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultData);
+        const parsed = JSON.parse(raw);
+        if (!parsed.grinders?.length) return structuredClone(defaultData);
+        return parsed;
+      } catch {
+        return structuredClone(defaultData);
+      }
+    }
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+    function currentGrinder() {
+      return state.grinders.find(g => g.id === state.activeGrinderId) || state.grinders[0];
+    }
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        ["grinder", "timer", "recipes"].forEach(t => {
+          document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+        });
+        if (tab === "timer") renderSteps();
+        if (tab === "recipes") renderRecipes();
+      });
+    });
+
+    // Interpolation & Regression
+    function fitRegression(pts) {
+      if (pts.length < 2) return null;
+      const n = pts.length;
+      let sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0;
+      for (const p of pts) {
+        sx += p.clicks; sy += p.microns;
+        sxx += p.clicks * p.clicks; sxy += p.clicks * p.microns; syy += p.microns * p.microns;
+      }
+      const denom = n * sxx - sx * sx;
+      if (!denom) return null;
+      const slope = (n * sxy - sx * sy) / denom;
+      const intercept = (sy - slope * sx) / n;
+      const rDen = Math.sqrt((n * sxx - sx * sx) * (n * syy - sy * sy));
+      const r = rDen ? (n * sxy - sx * sy) / rDen : 0;
+      return { slope, intercept, r2: r * r };
+    }
+
+    function predictMicron(clicks, pts, mode) {
+      if (!pts.length) return null;
+      const sorted = [...pts].sort((a, b) => a.clicks - b.clicks);
+      const reg = fitRegression(sorted);
+      if (mode === "reg" && reg) return reg.slope * clicks + reg.intercept;
+      if (clicks <= sorted[0].clicks) {
+        return reg ? reg.slope * clicks + reg.intercept : sorted[0].microns;
+      }
+      if (clicks >= sorted[sorted.length - 1].clicks) {
+        return reg ? reg.slope * clicks + reg.intercept : sorted[sorted.length - 1].microns;
+      }
+      for (let i = 0; i < sorted.length - 1; i++) {
+        const a = sorted[i], b = sorted[i + 1];
+        if (clicks >= a.clicks && clicks <= b.clicks) {
+          const t = (clicks - a.clicks) / (b.clicks - a.clicks || 1);
+          return a.microns + t * (b.microns - a.microns);
+        }
+      }
+      return sorted[0].microns;
+    }
+
+    function predictClicks(targetM, pts, mode) {
+      if (!pts.length) return null;
+      const sorted = [...pts].sort((a, b) => a.clicks - b.clicks);
+      const reg = fitRegression(sorted);
+      if (mode === "reg" && reg && reg.slope) return (targetM - reg.intercept) / reg.slope;
+      for (let i = 0; i < sorted.length - 1; i++) {
+        const a = sorted[i], b = sorted[i + 1];
+        if ((targetM >= a.microns && targetM <= b.microns) || (targetM <= a.microns && targetM >= b.microns)) {
+          const t = (targetM - a.microns) / (b.microns - a.microns || 1);
+          return a.clicks + t * (b.clicks - a.clicks);
+        }
+      }
+      return reg && reg.slope ? (targetM - reg.intercept) / reg.slope : sorted[0].clicks;
+    }
+
+    function brewBadgeText(m) {
+      if (m == null) return "-";
+      if (m < 450) return "에스프레소·모카";
+      if (m < 850) return "핸드드립";
+      return "프렌치프레스";
+    }
+
+    function renderGrinderUI() {
+      const sel = document.getElementById("grinderSelect");
+      sel.innerHTML = state.grinders.map(g => `<option value="${g.id}">${g.name}</option>`).join("");
+      const g = currentGrinder();
+      sel.value = g.id;
+      g.measurements.sort((a, b) => a.clicks - b.clicks);
+
+      const tbody = document.getElementById("measTable");
+      tbody.innerHTML = g.measurements.map((m, idx) => `
+        <tr>
+          <td>${m.clicks}</td>
+          <td>${m.microns}</td>
+          <td>${m.note || ""}</td>
+          <td><button class="danger" onclick="delMeas(${idx})">×</button></td>
+        </tr>
+      `).join("");
+
+      const mode = document.getElementById("calcMode").value;
+      const clicks = parseFloat(document.getElementById("clickInput").value);
+      const microns = parseFloat(document.getElementById("micronInput").value);
+      const pm = predictMicron(clicks, g.measurements, mode);
+      const pc = predictClicks(microns, g.measurements, mode);
+      const reg = fitRegression(g.measurements);
+
+      document.getElementById("predMicron").textContent = pm != null ? Math.round(pm) + " μm" : "-";
+      document.getElementById("predClick").textContent = pc != null ? pc.toFixed(1) + "클릭" : "-";
+      document.getElementById("brewBadge").textContent = brewBadgeText(pm);
+      document.getElementById("regInfo").textContent = reg ? `R² ${reg.r2.toFixed(3)}` : "-";
+      document.getElementById("slopeInfo").textContent = reg ? `${reg.slope.toFixed(1)} μm/클릭` : "데이터 부족";
+
+      const ctx = document.getElementById("micronChart");
+      if (chart) chart.destroy();
+      const measData = g.measurements.map(p => ({ x: p.clicks, y: p.microns }));
+      const regLine = reg && g.measurements.length >= 2
+        ? [
+            { x: g.measurements[0].clicks, y: reg.slope * g.measurements[0].clicks + reg.intercept },
+            { x: g.measurements[g.measurements.length - 1].clicks, y: reg.slope * g.measurements[g.measurements.length - 1].clicks + reg.intercept }
+          ]
+        : [];
+      chart = new Chart(ctx, {
+        type: "line",
+        data: {
+          datasets: [
+            { label: "실측/보간", data: measData, borderColor: "#5d3a28", backgroundColor: "#5d3a28", tension: 0.15 },
+            { label: "회귀 추세", data: regLine, borderColor: "#c46d3b", borderDash: [5, 5], pointRadius: 0 },
+            ...(pm != null ? [{ label: "선택 클릭", data: [{ x: clicks, y: pm }], backgroundColor: "#e65100", pointRadius: 7, showLine: false }] : [])
+          ]
+        },
+        options: {
+          parsing: false,
+          scales: { x: { type: "linear", title: { display: true, text: "클릭" } }, y: { title: { display: true, text: "μm" } } }
+        }
+      });
+      saveState();
+    }
+
+    window.delMeas = (idx) => {
+      currentGrinder().measurements.splice(idx, 1);
+      renderGrinderUI();
+    };
+
+    document.getElementById("grinderSelect").addEventListener("change", e => {
+      state.activeGrinderId = e.target.value;
+      renderGrinderUI();
+    });
+    document.getElementById("addGrinderBtn").addEventListener("click", () => {
+      const name = prompt("새 그라인더 이름:");
+      if (!name) return;
+      const id = "g_" + Date.now();
+      state.grinders.push({ id, name: name.trim(), measurements: [] });
+      state.activeGrinderId = id;
+      renderGrinderUI();
+    });
+    document.getElementById("delGrinderBtn").addEventListener("click", () => {
+      if (state.grinders.length <= 1) return alert("최소 1대의 그라인더가 필요합니다.");
+      state.grinders = state.grinders.filter(g => g.id !== state.activeGrinderId);
+      state.activeGrinderId = state.grinders[0].id;
+      renderGrinderUI();
+    });
+    document.getElementById("addMeasBtn").addEventListener("click", () => {
+      const clicks = parseFloat(document.getElementById("mClick").value);
+      const microns = parseFloat(document.getElementById("mValue").value);
+      const note = document.getElementById("mNote").value.trim();
+      if (Number.isNaN(clicks) || Number.isNaN(microns)) return alert("클릭과 마이크론을 입력하세요.");
+      currentGrinder().measurements.push({ clicks, microns, note });
+      document.getElementById("mClick").value = "";
+      document.getElementById("mValue").value = "";
+      document.getElementById("mNote").value = "";
+      renderGrinderUI();
+    });
+    ["calcMode", "clickInput", "micronInput"].forEach(id =>
+      document.getElementById(id).addEventListener("input", renderGrinderUI)
+    );
+
+    // Timemore Dot (TES017) 0xA55A BLE protocol helpers
+    function logBle(msg) {
+      const el = document.getElementById("bleLog");
+      el.textContent = `[${new Date().toLocaleTimeString()}] ${msg}\n` + el.textContent;
+    }
+    function buildTimemoreCmd(cmdByte) {
+      const buf = new Uint8Array([0xA5, 0x5A, cmdByte, 0x00, 0x00, 0x00]);
+      let sum = 0;
+      for (let i = 0; i < buf.length - 1; i++) sum ^= buf[i];
+      buf[buf.length - 1] = sum;
+      return buf;
+    }
+    function updateWeight(newG) {
+      flowGps = Math.max(0, (newG - prevWeightG) / 0.25);
+      prevWeightG = newG;
+      weightG = newG;
+      document.getElementById("scaleWeight").textContent = weightG.toFixed(1);
+      document.getElementById("scaleFlow").textContent = flowGps.toFixed(1);
+      renderSteps();
+    }
+    function parseTimemoreNotify(dv) {
+      if (dv.byteLength < 8) return;
+      if (dv.getUint8(0) === 0xA5 && dv.getUint8(1) === 0x5A) {
+        const cmd = dv.getUint8(2);
+        if (cmd === 0x01 && dv.byteLength >= 10) {
+          const w = dv.getInt32(3, true) / 10;
+          const flow = dv.getInt16(7, true) / 10;
+          prevWeightG = weightG;
+          weightG = w;
+          flowGps = flow;
+          document.getElementById("scaleWeight").textContent = weightG.toFixed(1);
+          document.getElementById("scaleFlow").textContent = flowGps.toFixed(1);
+          renderSteps();
+        } else if (cmd === 0x05) {
+          const batt = dv.getUint8(3);
+          document.getElementById("battDisplay").textContent = `배터리 ${batt}%`;
+        }
+      }
+    }
+
+    document.getElementById("bleConnectBtn").addEventListener("click", async () => {
+      if (!navigator.bluetooth) {
+        return alert("이 브라우저는 Web Bluetooth를 지원하지 않습니다. 안드로이드/PC 크롬 또는 가상 시뮬레이션을 사용해 주세요.");
+      }
+      try {
+        bleDevice = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: [0x181D, "0000181d-0000-1000-8000-00805f9b34fb", "6e400001-b5a3-f393-e0a9-e50e24dcca9e"]
+        });
+        const server = await bleDevice.gatt.connect();
+        logBle("GATT 연결됨: " + (bleDevice.name || "BLE Scale"));
+        const services = await server.getPrimaryServices();
+        for (const svc of services) {
+          const chars = await svc.getCharacteristics();
+          for (const ch of chars) {
+            if (ch.properties.notify) {
+              await ch.startNotifications();
+              ch.addEventListener("characteristicvaluechanged", e => parseTimemoreNotify(e.target.value));
+              logBle("Notify 구독: " + ch.uuid);
+            }
+            if (ch.properties.write || ch.properties.writeWithoutResponse) {
+              bleWriteChar = ch;
+            }
+          }
+        }
+        document.getElementById("bleConnectBtn").classList.add("hidden");
+        document.getElementById("bleDisconnectBtn").classList.remove("hidden");
+        document.getElementById("battDisplay").textContent = "BLE 연결됨";
+      } catch (err) {
+        logBle("연결 오류: " + err.message);
+      }
+    });
+
+    document.getElementById("bleDisconnectBtn").addEventListener("click", () => {
+      bleDevice?.gatt?.disconnect();
+      bleWriteChar = null;
+      document.getElementById("bleConnectBtn").classList.remove("hidden");
+      document.getElementById("bleDisconnectBtn").classList.add("hidden");
+      document.getElementById("battDisplay").textContent = "BLE 미연결";
+      logBle("연결 해제됨");
+    });
+
+    async function sendCmd(cmdByte, label) {
+      if (bleWriteChar) {
+        try {
+          await bleWriteChar.writeValue(buildTimemoreCmd(cmdByte));
+          logBle(label + " 전송 완료");
+          return;
+        } catch (e) { logBle(label + " 실패: " + e.message); }
+      }
+      if (cmdByte === 0x0D) {
+        weightG = 0; prevWeightG = 0; flowGps = 0;
+        document.getElementById("scaleWeight").textContent = "0.0";
+        document.getElementById("scaleFlow").textContent = "0.0";
+        document.getElementById("simWeightRange").value = 0;
+        logBle("가상 영점(Tare) 완료");
+      }
+    }
+    document.getElementById("tareBtn").addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
+    document.getElementById("battBtn").addEventListener("click", () => sendCmd(0x05, "배터리(0x05)"));
+
+    // Simulation
+    document.getElementById("simToggleBtn").addEventListener("click", () => {
+      simMode = !simMode;
+      logBle("가상 저울 시뮬레이션: " + (simMode ? "ON" : "OFF"));
+    });
+    document.getElementById("simWeightRange").addEventListener("input", e => {
+      updateWeight(parseFloat(e.target.value));
+    });
+    document.getElementById("simPourBtn").addEventListener("click", () => {
+      const next = Math.min(400, weightG + 35);
+      document.getElementById("simWeightRange").value = next;
+      updateWeight(next);
+    });
+
+    // Timer
+    function renderTimer() {
+      const m = String(Math.floor(timerSec / 60)).padStart(2, "0");
+      const s = String(timerSec % 60).padStart(2, "0");
+      document.getElementById("timerDisplay").textContent = `${m}:${s}`;
+    }
+    function renderSteps() {
+      const banner = document.getElementById("activeRecipeBanner");
+      const box = document.getElementById("stepList");
+      if (!activeRecipe) {
+        banner.textContent = "선택된 레시피 없음";
+        box.innerHTML = "";
+        return;
+      }
+      const pm = predictMicron(activeRecipe.clicks, currentGrinder().measurements, "interp");
+      banner.textContent = `${activeRecipe.name} · ${activeRecipe.clicks}클릭(${pm ? Math.round(pm) + "μm" : "-"}) · ${activeRecipe.temp}℃`;
+      box.innerHTML = activeRecipe.steps.map((st, i) => {
+        const done = i < stepIdx || (timerSec >= st.sec && weightG >= st.targetG);
+        const cls = i === stepIdx ? "step-item active" : done ? "step-item done" : "step-item";
+        return `<div class="${cls}">
+          <div><strong>${i + 1}. ${st.label}</strong><div class="muted">목표 ${st.sec}초 · 누적 ${st.targetG}g</div></div>
+          <div>${weightG >= st.targetG ? "✓ 목표달성" : `남은 ${Math.max(0, st.targetG - weightG).toFixed(0)}g`}</div>
+        </div>`;
+      }).join("");
+    }
+    document.getElementById("startTimerBtn").addEventListener("click", () => {
+      if (timerInterval) return;
+      sendCmd(0x02, "타이머시작(0x02)");
+      timerInterval = setInterval(() => {
+        timerSec++;
+        renderTimer();
+        if (activeRecipe && activeRecipe.steps[stepIdx] && timerSec >= activeRecipe.steps[stepIdx].sec) {
+          stepIdx = Math.min(activeRecipe.steps.length - 1, stepIdx + 1);
+        }
+        renderSteps();
+      }, 1000);
+    });
+    document.getElementById("pauseTimerBtn").addEventListener("click", () => {
+      clearInterval(timerInterval); timerInterval = null;
+    });
+    document.getElementById("resetTimerBtn").addEventListener("click", () => {
+      clearInterval(timerInterval); timerInterval = null;
+      timerSec = 0; stepIdx = 0;
+      renderTimer(); renderSteps();
+    });
+    document.getElementById("nextStepBtn").addEventListener("click", () => {
+      if (!activeRecipe) return;
+      stepIdx = Math.min(activeRecipe.steps.length - 1, stepIdx + 1);
+      renderSteps();
+    });
+
+    // Recipes
+    function renderRecipes() {
+      const box = document.getElementById("recipeList");
+      box.innerHTML = state.recipes.map((r, idx) => {
+        const pm = predictMicron(r.clicks, currentGrinder().measurements, "interp");
+        return `<div class="step-item">
+          <div>
+            <strong>${r.name}</strong>
+            <div class="muted">${r.clicks}클릭 (${pm ? Math.round(pm) + "μm" : "-"}) · ${r.temp}℃ · ${r.note || ""}</div>
+          </div>
+          <div class="row">
+            <button class="primary" onclick="startRecipe(${idx})">추출 시작</button>
+            <button class="danger" onclick="delRecipe(${idx})">삭제</button>
+          </div>
+        </div>`;
+      }).join("");
+    }
+    window.startRecipe = (idx) => {
+      activeRecipe = state.recipes[idx];
+      timerSec = 0; stepIdx = 0;
+      renderTimer(); renderSteps();
+      document.querySelector('.tab-btn[data-tab="timer"]').click();
+    };
+    window.delRecipe = (idx) => {
+      state.recipes.splice(idx, 1);
+      saveState(); renderRecipes();
+    };
+    document.getElementById("saveRecipeBtn").addEventListener("click", () => {
+      const name = document.getElementById("recName").value.trim() || "새 레시피";
+      const clicks = parseFloat(document.getElementById("recClicks").value) || 32;
+      const temp = parseFloat(document.getElementById("recTemp").value) || 90;
+      const note = document.getElementById("recNote").value.trim();
+      const steps = document.getElementById("recSteps").value.trim().split("\n").map(line => {
+        const [label, sec, targetG] = line.split(",").map(s => s.trim());
+        return { label: label || "푸어", sec: parseInt(sec, 10) || 60, targetG: parseFloat(targetG) || 100 };
+      });
+      state.recipes.unshift({ id: "r_" + Date.now(), name, clicks, temp, note, steps });
+      saveState();
+      document.getElementById("recName").value = "";
+      document.getElementById("recNote").value = "";
+      renderRecipes();
+    });
+
+    // Init
+    renderGrinderUI();
+    renderTimer();
+    renderSteps();
+    renderRecipes();
+  </script>
+</body>
+</html>
