@@ -926,10 +926,10 @@
           </div>
           <div class="kpi-grid">
             <div class="kpi">
-              <div class="label">현재 무게 (g)</div>
+              <div class="label" id="scaleWeightLabel">누적 무게 (g)</div>
               <div class="val" id="scaleWeight">0.0</div>
-              <div class="muted" id="scaleTargetInfo" style="margin-top:4px;font-size:0.78rem;">차수 -g / 총 -g</div>
-              <div style="margin-top:6px;"><span id="scaleGradeBadge" class="pour-grade-badge neutral">-</span></div>
+              <div class="muted hidden" id="scaleTargetInfo" style="margin-top:4px;font-size:0.78rem;">차수 -g / 총 -g</div>
+              <div id="scaleGradeWrap" class="hidden" style="margin-top:6px;"><span id="scaleGradeBadge" class="pour-grade-badge neutral">-</span></div>
             </div>
             <div class="kpi">
               <div class="label">실시간 유속 (g/s)</div>
@@ -948,11 +948,14 @@
               <button type="button" id="modeManualBtn" style="padding:5px 10px;font-size:0.8rem;">시작버튼 수동</button>
             </div>
           </div>
-          <button id="startTimerBtn" class="primary" style="width:100%;padding:16px 14px;font-size:1.15rem;font-weight:800;margin-bottom:10px;border-radius:14px;">시작 (전체화면)</button>
-          <div class="row" style="margin-bottom:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+          <button id="startTimerBtn" class="primary" style="width:100%;padding:16px 14px;font-size:1.15rem;font-weight:800;margin-bottom:10px;border-radius:14px;">시작</button>
+          <div class="row" style="margin-bottom:8px;display:grid;grid-template-columns:repeat(2,1fr);gap:8px;">
             <button id="pauseTimerBtn">일시정지</button>
-            <button id="resetTimerBtn">초기화</button>
             <button id="nextStepBtn" class="warn">다음 단계</button>
+          </div>
+          <div class="row" style="margin-bottom:12px;display:grid;grid-template-columns:repeat(2,1fr);gap:8px;">
+            <button id="timerTareBtn" style="background:#efe9e0;">저울 영점 (Tare)</button>
+            <button id="resetTimerBtn">전체 초기화</button>
           </div>
 
           <div id="timerStandaloneNote" class="muted" style="margin-top:4px;">
@@ -1181,16 +1184,16 @@
         </div>
       </div>
 
+      <div class="row" style="justify-content:stretch;">
+        <button id="fsTareBtn" style="width:100%;background:#3a2c25;color:#fff;border-color:#5a463c;padding:11px 14px;border-radius:12px;">저울 영점 (Tare)</button>
+      </div>
       <div class="fs-controls" style="grid-template-columns:repeat(5,1fr);">
         <button id="fsStartBtn" style="background:#2563eb;color:#fff;border-color:#60a5fa;">시작</button>
         <button id="fsPauseBtn" class="primary">일시정지</button>
         <button id="fsNextBtn" class="warn">다음 단계</button>
         <button id="fsFinishBtn" style="background:#2e6f4e;color:#fff;border-color:#53a87d;">추출종료</button>
-        <button id="fsResetBtn" class="danger">초기화</button>
+        <button id="fsResetBtn" class="danger">전체 초기화</button>
       </div>
-      </div>
-      <div class="row" style="justify-content:flex-end;margin-top:-8px;">
-        <button id="fsTareBtn" style="background:#3a2c25;color:#fff;border-color:#5a463c;padding:8px 14px;">저울 영점 (Tare)</button>
       </div>
     </div>
   </div>
@@ -1448,7 +1451,8 @@
           renderStepBuilder();
           populateRecipeSelectors(currentGrinder().id, "만개 블랜드");
     renderRecipes();
-          renderSteps();
+          syncTimerStandaloneUI();
+    renderSteps();
           alert("백업 데이터를 성공적으로 복원했습니다.");
         } catch (err) {
           alert("복원 실패: " + err.message);
@@ -1467,7 +1471,7 @@
         ["grinder", "timer", "recipes", "settings"].forEach(t => {
           document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
         });
-        if (tab === "timer") renderSteps();
+        if (tab === "timer") { syncTimerStandaloneUI(); renderSteps(); }
         if (tab === "recipes") renderRecipes();
       });
     });
@@ -1912,16 +1916,41 @@
       }
     }
     document.getElementById("tareBtn").addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
+    document.getElementById("timerTareBtn").addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
     document.getElementById("fsTareBtn").addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
     document.getElementById("battBtn").addEventListener("click", () => sendCmd(0x05, "배터리(0x05)"));
 
     // Fullscreen Overlay Controls
+    function syncTimerStandaloneUI() {
+      const lbl = document.getElementById("scaleWeightLabel");
+      const tgt = document.getElementById("scaleTargetInfo");
+      const grd = document.getElementById("scaleGradeWrap");
+      const note = document.getElementById("timerStandaloneNote");
+      const banner = document.getElementById("activeRecipeBanner");
+      const bar = document.querySelector(".timer-water-bar");
+      const steps = document.getElementById("stepList");
+      if (lbl) lbl.textContent = recipeMode ? "현재 무게 (g)" : "누적 무게 (g)";
+      if (tgt) tgt.classList.toggle("hidden", !recipeMode);
+      if (grd) grd.classList.toggle("hidden", !recipeMode);
+      if (note) note.classList.toggle("hidden", recipeMode);
+      if (banner) banner.classList.toggle("hidden", !recipeMode);
+      if (bar) bar.classList.toggle("hidden", !recipeMode);
+      if (steps) steps.classList.toggle("hidden", !recipeMode);
+    }
     function openBrewOverlay() {
       const ov = document.getElementById("brewOverlay");
       const pourPanel = document.querySelector(".fs-pour-panel");
       const weighPanel = document.getElementById("fsWeighPanel");
+      const fsScaleGrid = document.querySelector(".fs-scale-grid");
       if (pourPanel) pourPanel.classList.toggle("hidden", !recipeMode);
       if (weighPanel && !recipeMode) weighPanel.classList.add("hidden");
+      if (fsScaleGrid) {
+        fsScaleGrid.querySelectorAll(".fs-scale-box").forEach((box, idx) => {
+          // 0: 현재무게, 1: 차수목표, 2: 총목표, 3: 유속
+          if (!recipeMode && (idx === 1 || idx === 2)) box.classList.add("hidden");
+          else box.classList.remove("hidden");
+        });
+      }
       ov.classList.remove("hidden");
       document.body.style.overflow = "hidden";
       if (document.documentElement.requestFullscreen) {
@@ -1931,6 +1960,7 @@
       renderTimer();
     }
     function resetBrewSession() {
+      stopWeighMonitor();
       clearInterval(timerInterval);
       timerInterval = null;
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
@@ -2138,6 +2168,75 @@
       }).join("");
     }
 
+    let weighMonitorInterval = null;
+    let weighUnderSince = null;
+    let weighOverSince = null;
+    let weighMatchSince = null;
+    let weighLastSpoken = "";
+    let weighAutoAdvancing = false;
+
+    function stopWeighMonitor() {
+      if (weighMonitorInterval) {
+        clearInterval(weighMonitorInterval);
+        weighMonitorInterval = null;
+      }
+      weighUnderSince = null;
+      weighOverSince = null;
+      weighMatchSince = null;
+      weighLastSpoken = "";
+      weighAutoAdvancing = false;
+    }
+
+    function startWeighMonitor() {
+      stopWeighMonitor();
+      weighMonitorInterval = setInterval(() => {
+        if (brewPhase !== "weigh" || weighAutoAdvancing) return;
+        const target = Math.max(0.1, parseFloat(activeRecipe?.beanDoseG) || 17);
+        const diff = weightG - target; // +초과, -부족
+        const absDiff = Math.abs(diff);
+        const now = Date.now();
+
+        // 원두량과 일치하거나 0.3g 미만 오차로 1초 이상 경과 시 자동 다음 단계
+        if (weightG > 0.5 && absDiff < 0.3) {
+          weighUnderSince = null;
+          weighOverSince = null;
+          if (!weighMatchSince) weighMatchSince = now;
+          if (now - weighMatchSince >= 1000) {
+            weighAutoAdvancing = true;
+            stopWeighMonitor();
+            enterPourStageFromWeigh();
+            return;
+          }
+        } else {
+          weighMatchSince = null;
+        }
+
+        // 목표량보다 부족한 상태로 3초 이상 경과 (무게가 올라온 뒤 멈췄거나 0.5g 이상 감지된 경우)
+        if (weightG > 0.5 && diff <= -0.3) {
+          if (!weighUnderSince) weighUnderSince = now;
+          if (now - weighUnderSince >= 3000 && weighLastSpoken !== "under") {
+            weighLastSpoken = "under";
+            speakText("원두가 부족합니다.");
+          }
+        } else {
+          weighUnderSince = null;
+          if (diff > -0.3 && weighLastSpoken === "under") weighLastSpoken = "";
+        }
+
+        // 0.3g 이상 초과된 상태로 3초 이상 경과
+        if (diff >= 0.3) {
+          if (!weighOverSince) weighOverSince = now;
+          if (now - weighOverSince >= 3000 && weighLastSpoken !== "over") {
+            weighLastSpoken = "over";
+            speakText("원두가 많습니다.");
+          }
+        } else {
+          weighOverSince = null;
+          if (diff < 0.3 && weighLastSpoken === "over") weighLastSpoken = "";
+        }
+      }, 250);
+    }
+
     function renderWeighPanel() {
       const panel = document.getElementById("fsWeighPanel");
       const brewGroup = document.getElementById("fsBrewStageGroup");
@@ -2148,19 +2247,20 @@
       const curEl = document.getElementById("fsWeighCurrent");
       const tgtEl = document.getElementById("fsWeighTarget");
       const statusEl = document.getElementById("fsWeighStatus");
+      const diff = weightG - target;
       if (curEl) curEl.textContent = weightG.toFixed(1);
       if (tgtEl) tgtEl.textContent = String(target);
       if (fill) {
         fill.style.width = pct + "%";
         fill.classList.remove("done", "over");
-        if (weightG > target + 1.5) fill.classList.add("over");
-        else if (weightG >= target - 0.5) fill.classList.add("done");
+        if (diff >= 0.3) fill.classList.add("over");
+        else if (weightG > 0.5 && Math.abs(diff) < 0.3) fill.classList.add("done");
       }
       if (statusEl) {
-        if (weightG <= 0.2) statusEl.textContent = "저울 무게 대기 중";
-        else if (Math.abs(weightG - target) <= 0.5) statusEl.textContent = "목표 도달! [다음]을 누르세요";
-        else if (weightG > target + 1.5) statusEl.textContent = `목표 초과 (+${(weightG - target).toFixed(1)}g)`;
-        else statusEl.textContent = `계량 중 (${pct.toFixed(0)}%)`;
+        if (weightG <= 0.5) statusEl.textContent = "저울 무게 대기 중";
+        else if (Math.abs(diff) < 0.3) statusEl.textContent = "목표 일치! 1초 후 자동 이동";
+        else if (diff >= 0.3) statusEl.textContent = `원두 초과 (+${diff.toFixed(1)}g)`;
+        else statusEl.textContent = `원두 부족 (${diff.toFixed(1)}g)`;
       }
     }
     function setOverlayPhaseUI() {
@@ -2208,6 +2308,7 @@
     }
     let weighedBeanG = 0;
     function enterPourStageFromWeigh() {
+      stopWeighMonitor();
       weighedBeanG = Math.max(0, weightG);
       brewPhase = "waiting_pour";
       timerSec = 0;
@@ -2326,6 +2427,7 @@
     document.getElementById("modeManualBtn").addEventListener("click", () => setStartMode("manual"));
     document.getElementById("fsWeighNextBtn").addEventListener("click", enterPourStageFromWeigh);
     document.getElementById("fsWeighDirectStartBtn").addEventListener("click", () => {
+      stopWeighMonitor();
       brewPhase = "pouring";
       timerSec = 0;
       stepIdx = 0;
@@ -2566,6 +2668,7 @@
       brewPhase = "weigh";
       openBrewOverlay();
       setOverlayPhaseUI();
+      startWeighMonitor();
       speakText(`${activeRecipe.name}, 원두 ${activeRecipe.beanDoseG || 17}그램을 계량해 주세요.`);
     };
     window.delRecipe = (idx) => {
