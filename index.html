@@ -505,7 +505,7 @@
           </div>
           <div class="kpi-grid">
             <div class="kpi">
-              <div class="label">클릭 → 예상 마이크론</div>
+              <div class="label">클릭 → 예상 μm (±오차)</div>
               <div class="val" id="predMicron">-</div>
               <input id="clickInput" type="number" step="0.5" value="32" style="width:100%;margin-top:6px;text-align:center;" />
               <div class="nudge-row">
@@ -532,14 +532,25 @@
         <div class="card">
           <h2>실측 데이터 (클릭 ↔ 마이크론)</h2>
           <div class="row" style="margin-bottom:8px;">
-            <input id="mClick" type="number" step="0.5" placeholder="클릭 수" />
-            <input id="mValue" type="number" step="1" placeholder="마이크론(μm)" />
-            <input id="mNote" type="text" placeholder="메모 (선택)" style="flex:1;min-width:110px;" />
+            <label class="muted">원두 필터:</label>
+            <select id="beanFilterSelect" style="flex:1;min-width:140px;"></select>
+            <button type="button" id="addBeanBtn">+ 원두</button>
+          </div>
+          <div class="muted" style="margin-bottom:6px;">
+            기준: 언스페셜티 분쇄도 가이드 · 동일 클릭 1차/2차 측정 시 평균 μm 및 ±오차 자동 산출
+          </div>
+          <div class="row" style="margin-bottom:8px;">
+            <input id="mBean" type="text" list="beanDatalist" placeholder="원두명 (예: 만개 블랜드)" style="flex:1;min-width:120px;" />
+            <datalist id="beanDatalist"></datalist>
+            <input id="mClick" type="number" step="0.5" placeholder="클릭" style="width:76px;" />
+            <input id="mVal1" type="number" step="1" placeholder="1차 μm" style="width:84px;" />
+            <input id="mVal2" type="number" step="1" placeholder="2차 μm (선택)" style="width:98px;" />
+            <input id="mNote" type="text" placeholder="메모 (선택)" style="flex:1;min-width:95px;" />
             <button id="addMeasBtn" class="primary">추가</button>
           </div>
           <table>
             <thead>
-              <tr><th>클릭</th><th>μm</th><th>메모</th><th></th></tr>
+              <tr><th>원두</th><th>클릭</th><th>1차/2차 μm</th><th>평균±오차</th><th>메모</th><th></th></tr>
             </thead>
             <tbody id="measTable"></tbody>
           </table>
@@ -622,6 +633,17 @@
               <span>물온도℃</span>
               <input id="recTemp" type="number" value="90" style="width:82px;" />
             </label>
+          </div>
+          <div class="row" style="margin-bottom:8px;">
+            <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);flex:1;min-width:140px;">
+              <span>그라인더</span>
+              <select id="recGrinderSelect" style="flex:1;"></select>
+            </label>
+            <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);flex:1;min-width:140px;">
+              <span>원두</span>
+              <select id="recBeanSelect" style="flex:1;"></select>
+            </label>
+            <span id="recPreviewMicron" class="badge">예상 - μm</span>
           </div>
 
           <div class="row" style="justify-content:space-between;margin-bottom:6px;">
@@ -723,11 +745,11 @@
           id: "g1",
           name: "핸드 그라인더 (샘플)",
           measurements: [
-            { clicks: 20, microns: 420, note: "모카포트" },
-            { clicks: 28, microns: 610, note: "드립 세밀" },
-            { clicks: 32, microns: 740, note: "아이스 핸드드립" },
-            { clicks: 38, microns: 920, note: "핫 드립" },
-            { clicks: 45, microns: 1120, note: "프렌치프레스" }
+            { bean: "기본 블랜드", clicks: 20, microns1: 410, microns2: 430, microns: 420, errPlusMinus: 10, note: "모카포트" },
+            { bean: "기본 블랜드", clicks: 28, microns1: 600, microns2: 620, microns: 610, errPlusMinus: 10, note: "드립 세밀" },
+            { bean: "만개 블랜드", clicks: 32, microns1: 730, microns2: 750, microns: 740, errPlusMinus: 10, note: "아이스 핸드드립" },
+            { bean: "기본 블랜드", clicks: 38, microns1: 910, microns2: 930, microns: 920, errPlusMinus: 10, note: "핫 드립" },
+            { bean: "기본 블랜드", clicks: 45, microns1: 1110, microns2: 1130, microns: 1120, errPlusMinus: 10, note: "프렌치프레스" }
           ]
         }
       ],
@@ -735,7 +757,9 @@
         {
           id: "r1",
           name: "아이스 1:10 (17g → 170g)",
+          grinderId: "g1",
           grinderName: "핸드 그라인더 (샘플)",
+          beanName: "만개 블랜드",
           clicks: 32,
           temp: 89,
           note: "깔끔한 과일향, 잔여 떫은맛 적음",
@@ -910,7 +934,8 @@
           saveState();
           renderGrinderUI();
           renderStepBuilder();
-          renderRecipes();
+          populateRecipeSelectors(currentGrinder().id, "만개 블랜드");
+    renderRecipes();
           renderSteps();
           alert("백업 데이터를 성공적으로 복원했습니다.");
         } catch (err) {
@@ -936,13 +961,37 @@
     });
 
     // Interpolation & Regression
+    function normalizeMeas(m) {
+      const m1 = m.microns1 != null ? parseFloat(m.microns1) : (m.microns != null ? parseFloat(m.microns) : null);
+      const m2 = m.microns2 != null && m.microns2 !== "" ? parseFloat(m.microns2) : null;
+      const avg = (m1 != null && m2 != null) ? (m1 + m2) / 2 : (m1 != null ? m1 : (m.microns ?? 0));
+      const err = (m1 != null && m2 != null)
+        ? Math.abs(m1 - m2) / 2
+        : (m.errPlusMinus != null ? parseFloat(m.errPlusMinus) : 0);
+      return { m1, m2, avg, err };
+    }
+    function predictError(clicks, pts) {
+      if (!pts?.length) return null;
+      const items = pts.map(p => ({ clicks: p.clicks, ...normalizeMeas(p) })).sort((a, b) => a.clicks - b.clicks);
+      if (clicks <= items[0].clicks) return items[0].err;
+      if (clicks >= items[items.length - 1].clicks) return items[items.length - 1].err;
+      for (let i = 0; i < items.length - 1; i++) {
+        const a = items[i], b = items[i + 1];
+        if (clicks >= a.clicks && clicks <= b.clicks) {
+          const t = (clicks - a.clicks) / (b.clicks - a.clicks || 1);
+          return a.err + t * (b.err - a.err);
+        }
+      }
+      return items[0].err;
+    }
     function fitRegression(pts) {
       if (pts.length < 2) return null;
       const n = pts.length;
       let sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0;
       for (const p of pts) {
-        sx += p.clicks; sy += p.microns;
-        sxx += p.clicks * p.clicks; sxy += p.clicks * p.microns; syy += p.microns * p.microns;
+        const y = normalizeMeas(p).avg;
+        sx += p.clicks; sy += y;
+        sxx += p.clicks * p.clicks; sxy += p.clicks * y; syy += y * y;
       }
       const denom = n * sxx - sx * sx;
       if (!denom) return null;
@@ -959,19 +1008,20 @@
       const reg = fitRegression(sorted);
       if (mode === "reg" && reg) return reg.slope * clicks + reg.intercept;
       if (clicks <= sorted[0].clicks) {
-        return reg ? reg.slope * clicks + reg.intercept : sorted[0].microns;
+        return reg ? reg.slope * clicks + reg.intercept : normalizeMeas(sorted[0]).avg;
       }
       if (clicks >= sorted[sorted.length - 1].clicks) {
-        return reg ? reg.slope * clicks + reg.intercept : sorted[sorted.length - 1].microns;
+        return reg ? reg.slope * clicks + reg.intercept : normalizeMeas(sorted[sorted.length - 1]).avg;
       }
       for (let i = 0; i < sorted.length - 1; i++) {
         const a = sorted[i], b = sorted[i + 1];
         if (clicks >= a.clicks && clicks <= b.clicks) {
+          const ya = normalizeMeas(a).avg, yb = normalizeMeas(b).avg;
           const t = (clicks - a.clicks) / (b.clicks - a.clicks || 1);
-          return a.microns + t * (b.microns - a.microns);
+          return ya + t * (yb - ya);
         }
       }
-      return sorted[0].microns;
+      return normalizeMeas(sorted[0]).avg;
     }
 
     function predictClicks(targetM, pts, mode) {
@@ -981,8 +1031,9 @@
       if (mode === "reg" && reg && reg.slope) return (targetM - reg.intercept) / reg.slope;
       for (let i = 0; i < sorted.length - 1; i++) {
         const a = sorted[i], b = sorted[i + 1];
-        if ((targetM >= a.microns && targetM <= b.microns) || (targetM <= a.microns && targetM >= b.microns)) {
-          const t = (targetM - a.microns) / (b.microns - a.microns || 1);
+        const ya = normalizeMeas(a).avg, yb = normalizeMeas(b).avg;
+        if ((targetM >= ya && targetM <= yb) || (targetM <= ya && targetM >= yb)) {
+          const t = (targetM - ya) / (yb - ya || 1);
           return a.clicks + t * (b.clicks - a.clicks);
         }
       }
@@ -996,6 +1047,39 @@
       return "프렌치프레스";
     }
 
+    let activeBeanFilter = "ALL";
+    function getGrinderBeans(grinder) {
+      const set = new Set(["기본 블랜드"]);
+      for (const m of (grinder?.measurements || [])) {
+        if (m.bean && m.bean.trim()) set.add(m.bean.trim());
+      }
+      for (const r of (state.recipes || [])) {
+        if (r.beanName && r.beanName.trim()) set.add(r.beanName.trim());
+      }
+      return Array.from(set);
+    }
+    function getMeasurementsForBean(grinder, beanName) {
+      const all = grinder?.measurements || [];
+      if (!beanName || beanName === "ALL") return all;
+      const matched = all.filter(m => (m.bean || "기본 블랜드") === beanName);
+      return matched.length ? matched : all;
+    }
+    function getRecipeMicron(recipe) {
+      const g = state.grinders.find(x => x.id === recipe.grinderId)
+        || state.grinders.find(x => x.name === recipe.grinderName)
+        || currentGrinder();
+      const beanName = recipe.beanName || "ALL";
+      const all = g?.measurements || [];
+      const exact = all.filter(m => (m.bean || "기본 블랜드") === beanName);
+      const pool = exact.length ? exact : all;
+      return {
+        grinder: g,
+        beanName,
+        hasExactBean: exact.length > 0,
+        micron: predictMicron(recipe.clicks, pool, "interp"),
+        errPlusMinus: predictError(recipe.clicks, pool)
+      };
+    }
     function renderGrinderUI() {
       const sel = document.getElementById("grinderSelect");
       sel.innerHTML = state.grinders.map(g => `<option value="${g.id}">${g.name}</option>`).join("");
@@ -1003,24 +1087,51 @@
       sel.value = g.id;
       g.measurements.sort((a, b) => a.clicks - b.clicks);
 
+      const beans = getGrinderBeans(g);
+      const filterSel = document.getElementById("beanFilterSelect");
+      if (activeBeanFilter !== "ALL" && !beans.includes(activeBeanFilter)) {
+        activeBeanFilter = "ALL";
+      }
+      filterSel.innerHTML = `<option value="ALL">전체 원두 (${g.measurements.length})</option>` +
+        beans.map(b => `<option value="${escapeAttr(b)}">${b}</option>`).join("");
+      filterSel.value = activeBeanFilter;
+
+      const dl = document.getElementById("beanDatalist");
+      if (dl) dl.innerHTML = beans.map(b => `<option value="${escapeAttr(b)}"></option>`).join("");
+
+      const visibleRows = activeBeanFilter === "ALL"
+        ? g.measurements.map((m, idx) => ({ m, idx }))
+        : g.measurements.map((m, idx) => ({ m, idx })).filter(({ m }) => (m.bean || "기본 블랜드") === activeBeanFilter);
+
       const tbody = document.getElementById("measTable");
-      tbody.innerHTML = g.measurements.map((m, idx) => `
+      tbody.innerHTML = visibleRows.map(({ m, idx }) => {
+        const st = normalizeMeas(m);
+        const pairText = st.m2 != null ? `${Math.round(st.m1)} / ${Math.round(st.m2)}` : `${Math.round(st.m1)} / -`;
+        const avgErrText = `${Math.round(st.avg)} ±${st.err.toFixed(1)}`;
+        return `
         <tr>
+          <td><span class="badge">${m.bean || "기본 블랜드"}</span></td>
           <td>${m.clicks}</td>
-          <td>${m.microns}</td>
+          <td>${pairText}</td>
+          <td><strong>${avgErrText}</strong></td>
           <td>${m.note || ""}</td>
           <td><button class="danger" onclick="delMeas(${idx})">×</button></td>
         </tr>
-      `).join("");
+      `;
+      }).join("") || `<tr><td colspan="6" class="muted">해당 원두의 실측 데이터가 없습니다.</td></tr>`;
 
+      const calcPool = getMeasurementsForBean(g, activeBeanFilter);
       const mode = document.getElementById("calcMode").value;
       const clicks = parseFloat(document.getElementById("clickInput").value);
       const microns = parseFloat(document.getElementById("micronInput").value);
-      const pm = predictMicron(clicks, g.measurements, mode);
-      const pc = predictClicks(microns, g.measurements, mode);
-      const reg = fitRegression(g.measurements);
+      const pm = predictMicron(clicks, calcPool, mode);
+      const pc = predictClicks(microns, calcPool, mode);
+      const reg = fitRegression(calcPool);
 
-      document.getElementById("predMicron").textContent = pm != null ? Math.round(pm) + " μm" : "-";
+      const pe = predictError(clicks, calcPool);
+      document.getElementById("predMicron").innerHTML = pm != null
+        ? `${Math.round(pm)}<span style="font-size:0.85rem;font-weight:700;display:block;color:var(--muted);">±${(pe ?? 0).toFixed(1)} μm</span>`
+        : "-";
       document.getElementById("predClick").textContent = pc != null ? pc.toFixed(1) + "클릭" : "-";
       document.getElementById("brewBadge").textContent = brewBadgeText(pm);
       document.getElementById("regInfo").textContent = reg ? `R² ${reg.r2.toFixed(3)}` : "-";
@@ -1028,7 +1139,7 @@
 
       const ctx = document.getElementById("micronChart");
       if (chart) chart.destroy();
-      const measData = g.measurements.map(p => ({ x: p.clicks, y: p.microns }));
+      const measData = g.measurements.map(p => ({ x: p.clicks, y: normalizeMeas(p).avg }));
       const regLine = reg && g.measurements.length >= 2
         ? [
             { x: g.measurements[0].clicks, y: reg.slope * g.measurements[0].clicks + reg.intercept },
@@ -1075,16 +1186,38 @@
       state.activeGrinderId = state.grinders[0].id;
       renderGrinderUI();
     });
+    document.getElementById("beanFilterSelect").addEventListener("change", e => {
+      activeBeanFilter = e.target.value;
+      renderGrinderUI();
+    });
+    document.getElementById("addBeanBtn").addEventListener("click", () => {
+      const name = prompt("등록할 원두 이름:");
+      if (!name || !name.trim()) return;
+      const bean = name.trim();
+      activeBeanFilter = bean;
+      document.getElementById("mBean").value = bean;
+      renderGrinderUI();
+    });
     document.getElementById("addMeasBtn").addEventListener("click", () => {
+      const beanInput = document.getElementById("mBean").value.trim();
+      const bean = beanInput || (activeBeanFilter !== "ALL" ? activeBeanFilter : "기본 블랜드");
       const clicks = parseFloat(document.getElementById("mClick").value);
-      const microns = parseFloat(document.getElementById("mValue").value);
+      const m1 = parseFloat(document.getElementById("mVal1").value);
+      const m2Raw = document.getElementById("mVal2").value.trim();
+      const m2 = m2Raw === "" ? null : parseFloat(m2Raw);
       const note = document.getElementById("mNote").value.trim();
-      if (Number.isNaN(clicks) || Number.isNaN(microns)) return alert("클릭과 마이크론을 입력하세요.");
-      currentGrinder().measurements.push({ clicks, microns, note });
+      if (Number.isNaN(clicks) || Number.isNaN(m1)) return alert("클릭과 1차 마이크론(μm)을 입력하세요.");
+      if (m2 !== null && Number.isNaN(m2)) return alert("2차 마이크론 값을 확인하세요.");
+      const avg = m2 != null ? (m1 + m2) / 2 : m1;
+      const errPlusMinus = m2 != null ? Math.abs(m1 - m2) / 2 : 0;
+      currentGrinder().measurements.push({ bean, clicks, microns1: m1, microns2: m2, microns: avg, errPlusMinus, note });
+      activeBeanFilter = bean;
       document.getElementById("mClick").value = "";
-      document.getElementById("mValue").value = "";
+      document.getElementById("mVal1").value = "";
+      document.getElementById("mVal2").value = "";
       document.getElementById("mNote").value = "";
       renderGrinderUI();
+      populateRecipeSelectors();
     });
     ["calcMode", "clickInput", "micronInput"].forEach(id =>
       document.getElementById(id).addEventListener("input", renderGrinderUI)
@@ -1307,8 +1440,9 @@
         return;
       }
 
-      const pm = predictMicron(activeRecipe.clicks, currentGrinder().measurements, "interp");
-      const infoText = `${activeRecipe.name} · ${activeRecipe.clicks}클릭(${pm ? Math.round(pm) + "μm" : "-"}) · ${activeRecipe.temp}℃`;
+      const rInfo = getRecipeMicron(activeRecipe);
+      const pm = rInfo.micron;
+      const infoText = `${activeRecipe.name} · ${rInfo.grinder?.name || "-"} / ${rInfo.beanName} · ${activeRecipe.clicks}클릭(${pm != null ? Math.round(pm) + " ±" + (rInfo.errPlusMinus ?? 0).toFixed(1) + "μm" : "-"}) · ${activeRecipe.temp}℃`;
       banner.textContent = infoText;
       fsRecipeName.textContent = infoText;
       fsScaleHint.textContent = bleWriteChar ? "BLE 연결됨" : "BLE 미연결";
@@ -1520,6 +1654,10 @@
         document.getElementById("recClicks").value = recipe.clicks ?? 32;
         document.getElementById("recTemp").value = recipe.temp ?? 90;
         document.getElementById("recNote").value = recipe.note || "";
+        populateRecipeSelectors(
+          recipe.grinderId || state.grinders.find(x => x.name === recipe.grinderName)?.id || currentGrinder().id,
+          recipe.beanName || "기본 블랜드"
+        );
         draftSteps = (recipe.steps?.length ? recipe.steps : defaultDraftSteps).map(s => ({ ...s }));
       } else {
         editingRecipeId = null;
@@ -1531,18 +1669,60 @@
         document.getElementById("recClicks").value = 32;
         document.getElementById("recTemp").value = 90;
         document.getElementById("recNote").value = "";
+        populateRecipeSelectors(currentGrinder().id, activeBeanFilter !== "ALL" ? activeBeanFilter : "기본 블랜드");
         draftSteps = structuredClone(defaultDraftSteps);
       }
+      updateRecipePreviewMicron();
       renderStepBuilder();
     }
 
     document.getElementById("cancelEditRecipeBtn").addEventListener("click", () => setRecipeFormMode(null));
     document.getElementById("newRecipeModeBtn").addEventListener("click", () => setRecipeFormMode(null));
 
+    function populateRecipeSelectors(selectedGrinderId = null, selectedBeanName = null) {
+      const gSel = document.getElementById("recGrinderSelect");
+      const bSel = document.getElementById("recBeanSelect");
+      if (!gSel || !bSel) return;
+      gSel.innerHTML = state.grinders.map(g => `<option value="${g.id}">${g.name}</option>`).join("");
+      const targetG = state.grinders.find(g => g.id === selectedGrinderId) || currentGrinder();
+      gSel.value = targetG.id;
+
+      const beans = getGrinderBeans(targetG);
+      bSel.innerHTML = beans.map(b => `<option value="${escapeAttr(b)}">${b}</option>`).join("");
+      if (selectedBeanName && beans.includes(selectedBeanName)) {
+        bSel.value = selectedBeanName;
+      } else {
+        bSel.value = beans[0] || "기본 블랜드";
+      }
+      updateRecipePreviewMicron();
+    }
+    function updateRecipePreviewMicron() {
+      const gSel = document.getElementById("recGrinderSelect");
+      const bSel = document.getElementById("recBeanSelect");
+      const badge = document.getElementById("recPreviewMicron");
+      if (!gSel || !bSel || !badge) return;
+      const g = state.grinders.find(x => x.id === gSel.value) || currentGrinder();
+      const beanName = bSel.value || "기본 블랜드";
+      const clicks = parseFloat(document.getElementById("recClicks").value) || 32;
+      const pool = getMeasurementsForBean(g, beanName);
+      const pm = predictMicron(clicks, pool, "interp");
+      const pe = predictError(clicks, pool);
+      badge.textContent = pm != null ? `예상 ${Math.round(pm)} ±${(pe ?? 0).toFixed(1)} μm` : "예상 - μm";
+    }
+    document.getElementById("recGrinderSelect").addEventListener("change", () => {
+      const g = state.grinders.find(x => x.id === document.getElementById("recGrinderSelect").value) || currentGrinder();
+      const beans = getGrinderBeans(g);
+      const bSel = document.getElementById("recBeanSelect");
+      bSel.innerHTML = beans.map(b => `<option value="${escapeAttr(b)}">${b}</option>`).join("");
+      updateRecipePreviewMicron();
+    });
+    document.getElementById("recBeanSelect").addEventListener("change", updateRecipePreviewMicron);
+    document.getElementById("recClicks").addEventListener("input", updateRecipePreviewMicron);
     function renderRecipes() {
       const box = document.getElementById("recipeList");
       box.innerHTML = state.recipes.map((r, idx) => {
-        const pm = predictMicron(r.clicks, currentGrinder().measurements, "interp");
+        const info = getRecipeMicron(r);
+        const pm = info.micron;
         const chips = (r.steps || []).map((st, i) =>
           `<span class="step-chip">${i + 1}. ${st.label} · ${formatMinSec(st.sec)} · ${st.targetG}g</span>`
         ).join("");
@@ -1550,7 +1730,8 @@
           <div style="flex:1;min-width:0;">
             <strong>${r.name}</strong>
             <div class="spec-pills">
-              <span class="spec-pill click">클릭 ${r.clicks} (${pm ? Math.round(pm) + "μm" : "-"})</span>
+              <span class="spec-pill">${info.grinder?.name || "-"} · ${info.beanName}</span>
+              <span class="spec-pill click">클릭 ${r.clicks} · ${pm != null ? Math.round(pm) + " ±" + (info.errPlusMinus ?? 0).toFixed(1) + "μm" : "-"}</span>
               <span class="spec-pill temp">물온도 ${r.temp}℃</span>
             </div>
             <div class="step-chips">${chips}</div>
@@ -1587,6 +1768,9 @@
       const name = document.getElementById("recName").value.trim() || "새 레시피";
       const clicks = parseFloat(document.getElementById("recClicks").value) || 32;
       const temp = parseFloat(document.getElementById("recTemp").value) || 90;
+      const grinderId = document.getElementById("recGrinderSelect").value || currentGrinder().id;
+      const grinderObj = state.grinders.find(g => g.id === grinderId) || currentGrinder();
+      const beanName = document.getElementById("recBeanSelect").value || "기본 블랜드";
       const note = document.getElementById("recNote").value.trim();
       const steps = draftSteps
         .map(s => ({
@@ -1600,13 +1784,13 @@
       if (editingRecipeId) {
         const idx = state.recipes.findIndex(r => r.id === editingRecipeId);
         if (idx !== -1) {
-          const updated = { ...state.recipes[idx], name, clicks, temp, note, steps };
+          const updated = { ...state.recipes[idx], name, grinderId, grinderName: grinderObj.name, beanName, clicks, temp, note, steps };
           state.recipes[idx] = updated;
           if (activeRecipe?.id === editingRecipeId) activeRecipe = updated;
         }
         setRecipeFormMode(null);
       } else {
-        const created = { id: "r_" + Date.now(), name, clicks, temp, note, steps };
+        const created = { id: "r_" + Date.now(), name, grinderId, grinderName: grinderObj.name, beanName, clicks, temp, note, steps };
         state.recipes.unshift(created);
         if (!activeRecipe) activeRecipe = created;
         setRecipeFormMode(null);
