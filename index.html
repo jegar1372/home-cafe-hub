@@ -941,13 +941,7 @@
               <div class="muted" id="battDisplay">BLE 미연결</div>
             </div>
           </div>
-          <div class="row" style="margin-bottom:8px;justify-content:space-between;">
-            <span class="muted">진행 시작 방식:</span>
-            <div class="row" style="gap:6px;">
-              <button type="button" id="modeAutoBtn" class="primary" style="padding:5px 10px;font-size:0.8rem;">무게감지 자동</button>
-              <button type="button" id="modeManualBtn" style="padding:5px 10px;font-size:0.8rem;">시작버튼 수동</button>
-            </div>
-          </div>
+
           <button id="startTimerBtn" class="primary" style="width:100%;padding:16px 14px;font-size:1.15rem;font-weight:800;margin-bottom:10px;border-radius:14px;">시작</button>
           <div class="row" style="margin-bottom:8px;display:grid;grid-template-columns:repeat(2,1fr);gap:8px;">
             <button id="pauseTimerBtn">일시정지</button>
@@ -1062,8 +1056,16 @@
 
         <div class="card">
           <h2>음성 · 소리 테스트</h2>
-          <div class="muted" style="margin-bottom:12px;">
-            현재 설정된 TTS 음성과 단계 전환 알림음을 각각 단독으로 테스트합니다.
+          <div class="muted" style="margin-bottom:10px;">
+            3단계 레벨로 소리 크기를 조절하고, TTS 음성과 단계 전환 알림음을 각각 단독으로 테스트합니다.
+          </div>
+          <div class="row" style="justify-content:space-between;margin-bottom:12px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#fcfaf7;">
+            <strong>소리 크기 (3단계)</strong>
+            <div class="row" style="gap:6px;" role="group" aria-label="소리 크기 3단계">
+              <button type="button" class="vol-level-btn" data-vol="low" data-gain="0.08" data-tts="0.35">1단계 (작게)</button>
+              <button type="button" class="vol-level-btn primary" data-vol="mid" data-gain="0.25" data-tts="0.72">2단계 (보통)</button>
+              <button type="button" class="vol-level-btn" data-vol="high" data-gain="0.55" data-tts="1.0">3단계 (크게)</button>
+            </div>
           </div>
           <div class="row" style="gap:10px;">
             <button type="button" id="testVoiceBtn" class="primary" style="flex:1;padding:12px;">음성 테스트</button>
@@ -1329,8 +1331,38 @@
       if (min > 0) return `${min}분`;
       return `${sec}초`;
     }
-    function speakText(text) {
-      if (!document.getElementById("voiceToggle")?.checked) return;
+    const VOLUME_KEY = "homecafe_audio_level_v1";
+    const VOLUME_PRESETS = {
+      low:  { label: "1단계 (작게)", gain: 0.08, tts: 0.35 },
+      mid:  { label: "2단계 (보통)", gain: 0.25, tts: 0.72 },
+      high: { label: "3단계 (크게)", gain: 0.55, tts: 1.0 }
+    };
+    let audioLevel = localStorage.getItem(VOLUME_KEY) || "mid";
+    if (!VOLUME_PRESETS[audioLevel]) audioLevel = "mid";
+
+    function getVolumePreset() {
+      return VOLUME_PRESETS[audioLevel] || VOLUME_PRESETS.mid;
+    }
+    function syncVolumeButtons() {
+      document.querySelectorAll(".vol-level-btn").forEach(btn => {
+        btn.classList.toggle("primary", btn.dataset.vol === audioLevel);
+      });
+    }
+    function setAudioLevel(level) {
+      if (!VOLUME_PRESETS[level]) return;
+      audioLevel = level;
+      try { localStorage.setItem(VOLUME_KEY, audioLevel); } catch {}
+      syncVolumeButtons();
+    }
+    document.querySelectorAll(".vol-level-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        setAudioLevel(btn.dataset.vol);
+        playStepSound("test");
+      });
+    });
+    syncVolumeButtons();
+    function speakText(text, force = false) {
+      if (!force && !document.getElementById("voiceToggle")?.checked) return;
       if (!("speechSynthesis" in window)) return;
       try {
         window.speechSynthesis.cancel();
@@ -1338,6 +1370,7 @@
         utter.lang = "ko-KR";
         utter.rate = 1.0;
         utter.pitch = 1.0;
+        utter.volume = getVolumePreset().tts;
         window.speechSynthesis.speak(utter);
       } catch (e) {}
     }
@@ -1367,13 +1400,15 @@
       if (!ctx) return;
 
       const now = ctx.currentTime;
-      const beep = (freq, startOffset, duration, gainVal = 0.25) => {
+      const baseGain = getVolumePreset().gain;
+      const beep = (freq, startOffset, duration, scale = 1.0) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
+        const peak = Math.max(0.01, Math.min(0.95, baseGain * scale));
         osc.type = "sine";
         osc.frequency.setValueAtTime(freq, now + startOffset);
         gain.gain.setValueAtTime(0.001, now + startOffset);
-        gain.gain.exponentialRampToValueAtTime(gainVal, now + startOffset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(peak, now + startOffset + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
         osc.connect(gain);
         gain.connect(ctx.destination);
@@ -1382,12 +1417,12 @@
       };
 
       if (type === "finish") {
-        beep(659.25, 0, 0.16, 0.25);
-        beep(880.0, 0.18, 0.16, 0.25);
-        beep(1046.5, 0.36, 0.35, 0.28);
+        beep(659.25, 0, 0.16, 1.0);
+        beep(880.0, 0.18, 0.16, 1.0);
+        beep(1046.5, 0.36, 1.12, 0.35);
       } else {
-        beep(880.0, 0, 0.12, 0.25);
-        beep(1174.66, 0.14, 0.22, 0.25);
+        beep(880.0, 0, 0.12, 1.0);
+        beep(1174.66, 0.14, 0.22, 1.0);
       }
     }
 
@@ -1468,10 +1503,20 @@
         document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         const tab = btn.dataset.tab;
+        if (tab === "timer") {
+          recipeMode = false;
+          overlayManualGo = false;
+          resetBrewSession();
+          brewPhase = "waiting_pour";
+          startMode = "auto";
+          syncTimerStandaloneUI();
+          openBrewOverlay();
+          setOverlayPhaseUI();
+          return;
+        }
         ["grinder", "timer", "recipes", "settings"].forEach(t => {
           document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
         });
-        if (tab === "timer") { syncTimerStandaloneUI(); renderSteps(); }
         if (tab === "recipes") renderRecipes();
       });
     });
@@ -1992,6 +2037,11 @@
       if (document.fullscreenElement && document.exitFullscreen) {
         document.exitFullscreen().catch(() => {});
       }
+      const activeTab = document.querySelector(".tab-btn.active");
+      if (activeTab && activeTab.dataset.tab === "timer") {
+        const recBtn = document.querySelector('.tab-btn[data-tab="recipes"]');
+        if (recBtn) recBtn.click();
+      }
     }
 
     // Timer
@@ -2277,9 +2327,7 @@
       const lbl = document.getElementById("fsTimerLabel");
       if (lbl) {
         if (brewPhase === "waiting_pour") {
-          lbl.textContent = startMode === "manual"
-            ? "대기 중 · [일시정지/재개] 또는 [다음 단계]로 시작"
-            : "무게 감지 대기 중 (붓기 시작 시 자동 진행 · [재개]로 즉시 시작 가능)";
+          lbl.textContent = "무게 감지 대기 중 · [시작]으로 바로 진행 가능";
         } else {
           lbl.textContent = "타이머";
         }
@@ -2337,7 +2385,7 @@
         return;
       }
       if (timerInterval) return;
-      if (fromOverlayButton || overlayManualGo || startMode === "manual" || weightG >= 1.0) {
+      if (fromOverlayButton || overlayManualGo || weightG >= 1.0) {
         overlayManualGo = true;
         beginPourTimerInterval();
       } else {
@@ -2383,14 +2431,8 @@
       const st = activeRecipe?.steps?.[stepIdx];
       const label = (st?.label || "1차 푸어").replace(/\s*\(.*?\)/g, "").trim();
       const timeStr = formatKoreanTime(st?.sec || 30);
-      try {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(`${label}, ${timeStr} 음성 가이드 테스트입니다.`);
-        utter.lang = "ko-KR";
-        utter.rate = 1.0;
-        utter.pitch = 1.0;
-        window.speechSynthesis.speak(utter);
-      } catch (e) {}
+      const preset = getVolumePreset();
+      speakText(`${label}, ${timeStr} ${preset.label} 음성 가이드 테스트입니다.`, true);
     });
     document.getElementById("testSoundBtn").addEventListener("click", () => { playStepSound("test"); });
     document.getElementById("startTimerBtn").addEventListener("click", () => {
