@@ -208,6 +208,9 @@
           <select id="grinderSelect" aria-label="그라인더 선택"></select>
           <button id="addGrinderBtn">+ 그라인더</button>
           <button id="delGrinderBtn" class="danger">삭제</button>
+          <button id="exportBtn" title="데이터 백업">백업</button>
+          <button id="importBtn" title="데이터 복원">복원</button>
+          <input id="importFile" type="file" accept=".json" class="hidden" />
         </div>
       </div>
       <div class="tabs">
@@ -302,6 +305,11 @@
             <button id="pauseTimerBtn">일시정지</button>
             <button id="resetTimerBtn">초기화</button>
             <button id="nextStepBtn" class="warn">다음 단계</button>
+            <label class="row" style="gap:4px;font-size:0.86rem;cursor:pointer;margin-left:auto;">
+              <input id="soundToggle" type="checkbox" checked />
+              <span>단계 전환 알림음</span>
+            </label>
+            <button id="testSoundBtn">소리 테스트</button>
           </div>
           <div id="activeRecipeBanner" class="muted" style="margin-bottom:8px;">선택된 레시피 없음</div>
           <div id="stepList"></div>
@@ -395,6 +403,51 @@
     let bleDevice = null;
     let bleWriteChar = null;
 
+    // Web Audio API notification sound
+    let audioCtx = null;
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playStepSound(type = "next") {
+      if (!document.getElementById("soundToggle")?.checked && type !== "test") return;
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const beep = (freq, startOffset, duration, gainVal = 0.25) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + startOffset);
+        gain.gain.setValueAtTime(0.001, now + startOffset);
+        gain.gain.exponentialRampToValueAtTime(gainVal, now + startOffset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + startOffset);
+        osc.stop(now + startOffset + duration + 0.02);
+      };
+
+      if (type === "finish") {
+        // 추출 완료: 높은 3연음
+        beep(659.25, 0, 0.16, 0.25);
+        beep(880.0, 0.18, 0.16, 0.25);
+        beep(1046.5, 0.36, 0.35, 0.28);
+      } else {
+        // 단계 전환 / 테스트: 맑은 2연음
+        beep(880.0, 0, 0.12, 0.25);
+        beep(1174.66, 0.14, 0.22, 0.25);
+      }
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -407,11 +460,52 @@
       }
     }
     function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        return true;
+      } catch (err) {
+        alert("브라우저 저장소(localStorage)에 저장하지 못했습니다: " + err.message);
+        return false;
+      }
     }
     function currentGrinder() {
       return state.grinders.find(g => g.id === state.activeGrinderId) || state.grinders[0];
     }
+
+    // Backup & Restore
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "homecafe_backup.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+    document.getElementById("importBtn").addEventListener("click", () => {
+      document.getElementById("importFile").click();
+    });
+    document.getElementById("importFile").addEventListener("change", e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed.grinders?.length) throw new Error("올바른 백업 파일이 아닙니다.");
+          state = parsed;
+          activeRecipe = state.recipes?.[0] || null;
+          saveState();
+          renderGrinderUI();
+          renderRecipes();
+          renderSteps();
+          alert("백업 데이터를 성공적으로 복원했습니다.");
+        } catch (err) {
+          alert("복원 실패: " + err.message);
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
 
     // Tabs
     document.querySelectorAll(".tab-btn").forEach(btn => {
@@ -698,6 +792,7 @@
     });
 
     // Timer
+    let finishedNotified = false;
     function renderTimer() {
       const m = String(Math.floor(timerSec / 60)).padStart(2, "0");
       const s = String(timerSec % 60).padStart(2, "0");
@@ -722,14 +817,27 @@
         </div>`;
       }).join("");
     }
+    document.getElementById("testSoundBtn").addEventListener("click", () => {
+      playStepSound("test");
+    });
     document.getElementById("startTimerBtn").addEventListener("click", () => {
+      ensureAudioCtx();
       if (timerInterval) return;
       sendCmd(0x02, "타이머시작(0x02)");
       timerInterval = setInterval(() => {
         timerSec++;
         renderTimer();
-        if (activeRecipe && activeRecipe.steps[stepIdx] && timerSec >= activeRecipe.steps[stepIdx].sec) {
-          stepIdx = Math.min(activeRecipe.steps.length - 1, stepIdx + 1);
+        if (activeRecipe && activeRecipe.steps[stepIdx]) {
+          const curStep = activeRecipe.steps[stepIdx];
+          if (timerSec >= curStep.sec) {
+            if (stepIdx < activeRecipe.steps.length - 1) {
+              stepIdx++;
+              playStepSound("next");
+            } else if (!finishedNotified) {
+              finishedNotified = true;
+              playStepSound("finish");
+            }
+          }
         }
         renderSteps();
       }, 1000);
@@ -739,12 +847,18 @@
     });
     document.getElementById("resetTimerBtn").addEventListener("click", () => {
       clearInterval(timerInterval); timerInterval = null;
-      timerSec = 0; stepIdx = 0;
+      timerSec = 0; stepIdx = 0; finishedNotified = false;
       renderTimer(); renderSteps();
     });
     document.getElementById("nextStepBtn").addEventListener("click", () => {
+      ensureAudioCtx();
       if (!activeRecipe) return;
-      stepIdx = Math.min(activeRecipe.steps.length - 1, stepIdx + 1);
+      if (stepIdx < activeRecipe.steps.length - 1) {
+        stepIdx++;
+        playStepSound("next");
+      } else {
+        playStepSound("finish");
+      }
       renderSteps();
     });
 
@@ -767,7 +881,7 @@
     }
     window.startRecipe = (idx) => {
       activeRecipe = state.recipes[idx];
-      timerSec = 0; stepIdx = 0;
+      timerSec = 0; stepIdx = 0; finishedNotified = false;
       renderTimer(); renderSteps();
       document.querySelector('.tab-btn[data-tab="timer"]').click();
     };
