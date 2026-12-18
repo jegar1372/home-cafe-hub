@@ -424,6 +424,40 @@
       gap: 10px;
       font-weight: 700;
     }
+    .fs-stage-rail {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 4px 2px 6px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .fs-stage-rail::-webkit-scrollbar { display: none; }
+    .fs-rail-pill {
+      flex: 1 0 auto;
+      min-width: 68px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-align: center;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.16);
+      color: #d7c7bb;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .fs-rail-pill.active {
+      background: #c46d3b;
+      border-color: #f3b58e;
+      color: #fff;
+      box-shadow: 0 0 0 2px rgba(243, 181, 142, 0.28);
+    }
+    .fs-rail-pill.done {
+      background: rgba(46, 111, 78, 0.35);
+      border-color: #6fd19c;
+      color: #dffae9;
+    }
     .fs-steps-vertical {
       display: flex;
       flex-direction: column;
@@ -722,6 +756,7 @@
           <span>현재 푸어 단계</span>
           <span id="fsStepCounter">0 / 0</span>
         </div>
+        <div class="fs-stage-rail" id="fsStepList"></div>
         <div class="fs-pour-title" id="fsCurrentTitle">뜸 들이기</div>
         <div class="fs-current-meta">
           <span id="fsCurrentMeta">목표 0:30 · 남은 35g</span>
@@ -745,8 +780,6 @@
       <div class="row" style="justify-content:flex-end;margin-top:-8px;">
         <button id="fsTareBtn" style="background:#3a2c25;color:#fff;border-color:#5a463c;padding:8px 14px;">저울 영점 (Tare)</button>
       </div>
-
-      <div class="fs-steps-vertical" id="fsStepList"></div>
     </div>
   </div>
 
@@ -1500,7 +1533,7 @@
       if (mainTargetEl) mainTargetEl.textContent = `차수 ${cur.targetG}g / 총 ${totalTargetG}g`;
       fsTitle.textContent = brewCompleted
         ? `추출 완료 · ${cur.label}`
-        : `${stepIdx + 1}차 · ${cur.label}`;
+        : cur.label;
 
       if (isLastStep) {
         const gPct = cur.targetG > 0 ? Math.min(100, Math.round((weightG / cur.targetG) * 100)) : 100;
@@ -1523,24 +1556,15 @@
         const cls = i === stepIdx && !brewCompleted ? "step-item active" : done ? "step-item done" : "step-item";
         const timeLabel = last ? "목표 시간 없음 (분리/종료)" : `목표 ${formatMinSec(st.sec)}`;
         return `<div class="${cls}">
-          <div><strong>${i + 1}. ${st.label}</strong><div class="muted">${timeLabel} · 누적 ${st.targetG}g</div></div>
+          <div><strong>${st.label}</strong><div class="muted">${timeLabel} · 누적 ${st.targetG}g</div></div>
           <div>${weightG >= st.targetG ? "✓ 목표달성" : `남은 ${Math.max(0, st.targetG - weightG).toFixed(0)}g`}</div>
         </div>`;
       }).join("");
 
       fsList.innerHTML = activeRecipe.steps.map((st, i) => {
-        const last = i === totalSteps - 1;
         const done = brewCompleted || i < stepIdx;
-        const cls = i === stepIdx && !brewCompleted ? "fs-step-row active" : done ? "fs-step-row done" : "fs-step-row";
-        const timeStr = last ? "종료 대기" : formatMinSec(st.sec);
-        const statusBadge = i === stepIdx && !brewCompleted ? "진행 중" : done ? "완료" : "대기";
-        return `<div class="${cls}">
-          <div><strong>${i + 1}차 · ${st.label}</strong> <span style="color:#c8b7ab;font-size:0.84rem;">(${timeStr})</span></div>
-          <div class="row" style="gap:8px;">
-            <strong>${st.targetG}g</strong>
-            <span class="fs-step-badge">${statusBadge}</span>
-          </div>
-        </div>`;
+        const cls = i === stepIdx && !brewCompleted ? "fs-rail-pill active" : done ? "fs-rail-pill done" : "fs-rail-pill";
+        return `<button type="button" class="${cls}" onclick="jumpToStep(${i})">${st.label}</button>`;
       }).join("");
     }
 
@@ -1577,6 +1601,11 @@
       resetBrewSession();
     }
 
+    window.jumpToStep = (idx) => {
+      if (!activeRecipe || !activeRecipe.steps?.length) return;
+      stepIdx = Math.max(0, Math.min(activeRecipe.steps.length - 1, idx));
+      renderSteps();
+    };
     function nextStep() {
       ensureAudioCtx();
       if (!activeRecipe) return;
