@@ -258,6 +258,72 @@
     .step-item.done {
       opacity: 0.65;
     }
+    .recipe-accordion {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 8px;
+      background: #fcfaf7;
+      overflow: hidden;
+    }
+    .recipe-accordion-head {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      text-align: left;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .recipe-accordion-head:hover {
+      background: var(--surface-soft);
+    }
+    .recipe-accordion-chevron {
+      font-size: 0.85rem;
+      color: var(--muted);
+      transition: transform 0.2s ease;
+    }
+    .recipe-accordion.open .recipe-accordion-chevron {
+      transform: rotate(180deg);
+    }
+    .recipe-accordion-body {
+      display: none;
+      padding: 12px 14px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .recipe-accordion.open .recipe-accordion-body {
+      display: block;
+    }
+    .recipe-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 950;
+      background: rgba(24, 17, 13, 0.65);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .recipe-modal-card {
+      width: 100%;
+      max-width: 720px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
     .log-box {
       background: #1b1512;
       color: #e8ddd3;
@@ -973,55 +1039,65 @@
     <section id="tab-recipes">
       <div style="display:flex;flex-direction:column;gap:14px;margin-top:14px;">
         <div class="card">
-          <h2>저장된 레시피</h2>
-          <div id="recipeList"></div>
-        </div>
-        <div class="card">
           <div class="row" style="justify-content:space-between;margin-bottom:10px;">
-            <h2 id="recipeFormTitle" style="margin:0;">새 브루잉 레시피 추가</h2>
-            <button type="button" id="newRecipeModeBtn" class="hidden">+ 신규 작성으로 전환</button>
+            <h2 style="margin:0;">저장된 레시피</h2>
+            <button type="button" id="openRecipeModalBtn" class="primary">+ 레시피 추가</button>
           </div>
-          <div class="row" style="margin-bottom:8px;">
-            <input id="recName" type="text" placeholder="레시피 이름 (예: 아이스 1:10)" style="flex:1;min-width:160px;" />
-            <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
-              <span>클릭</span>
-              <input id="recClicks" type="number" step="0.5" value="32" style="width:82px;" />
-            </label>
-            <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
-              <span>원두량g</span>
-              <input id="recBeanDose" type="number" step="0.5" value="17" style="width:82px;" />
-            </label>
-            <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
-              <span>물온도℃</span>
-              <input id="recTemp" type="number" value="90" style="width:82px;" />
-            </label>
-          </div>
-          <div class="row" style="margin-bottom:8px;">
-            <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);flex:1;min-width:140px;">
-              <span>그라인더</span>
-              <select id="recGrinderSelect" style="flex:1;"></select>
-            </label>
-            <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);flex:1;min-width:140px;">
-              <span>원두</span>
-              <select id="recBeanSelect" style="flex:1;"></select>
-            </label>
-            <span id="recPreviewMicron" class="badge">예상 - μm</span>
-          </div>
-
-          <div class="row" style="justify-content:space-between;margin-bottom:6px;">
-            <span class="muted">블루밍 · 푸어 단계별 입력 (단계명 / 목표 분·초 / 푸어양g → 누적 자동합산)</span>
-            <button type="button" id="addStepRowBtn">+ 푸어 단계 추가</button>
-          </div>
-          <div id="stepBuilderRows"></div>
-
-          <textarea id="recNote" rows="2" placeholder="맛 평가 / 추출 노트" style="width:100%;margin:8px 0;"></textarea>
-          <div class="row">
-            <button id="saveRecipeBtn" class="primary">레시피 저장</button>
-            <button type="button" id="cancelEditRecipeBtn" class="hidden">수정 취소</button>
-          </div>
+          <div id="recipeList"></div>
         </div>
       </div>
     </section>
+
+    <!-- RECIPE EDITOR MODAL -->
+    <div id="recipeModal" class="recipe-modal hidden" role="dialog" aria-modal="true" aria-label="브루잉 레시피 편집">
+      <div class="recipe-modal-card">
+        <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+          <h2 id="recipeFormTitle" style="margin:0;">새 브루잉 레시피 추가</h2>
+          <div class="row" style="gap:6px;">
+            <button type="button" id="newRecipeModeBtn" class="hidden">+ 신규 작성</button>
+            <button type="button" id="closeRecipeModalBtn">닫기</button>
+          </div>
+        </div>
+        <div class="row" style="margin-bottom:8px;">
+          <input id="recName" type="text" placeholder="레시피 이름 (예: 아이스 1:10)" style="flex:1;min-width:160px;" />
+          <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
+            <span>클릭</span>
+            <input id="recClicks" type="number" step="0.5" value="32" style="width:82px;" />
+          </label>
+          <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
+            <span>원두량g</span>
+            <input id="recBeanDose" type="number" step="0.5" value="17" style="width:82px;" />
+          </label>
+          <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
+            <span>물온도℃</span>
+            <input id="recTemp" type="number" value="90" style="width:82px;" />
+          </label>
+        </div>
+        <div class="row" style="margin-bottom:8px;">
+          <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);flex:1;min-width:140px;">
+            <span>그라인더</span>
+            <select id="recGrinderSelect" style="flex:1;"></select>
+          </label>
+          <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);flex:1;min-width:140px;">
+            <span>원두</span>
+            <select id="recBeanSelect" style="flex:1;"></select>
+          </label>
+          <span id="recPreviewMicron" class="badge">예상 - μm</span>
+        </div>
+
+        <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+          <span class="muted">블루밍 · 푸어 단계별 입력 (단계명 / 목표 분·초 / 푸어양g → 누적 자동합산)</span>
+          <button type="button" id="addStepRowBtn">+ 푸어 단계 추가</button>
+        </div>
+        <div id="stepBuilderRows"></div>
+
+        <textarea id="recNote" rows="2" placeholder="맛 평가 / 추출 노트" style="width:100%;margin:8px 0;"></textarea>
+        <div class="row" style="justify-content:flex-end;">
+          <button type="button" id="cancelEditRecipeBtn">취소</button>
+          <button id="saveRecipeBtn" class="primary">레시피 저장</button>
+        </div>
+      </div>
+    </div>
 
     <!-- TAB 4: SETTINGS -->
     <section id="tab-settings" class="hidden">
@@ -2629,8 +2705,23 @@
       renderStepBuilder();
     }
 
-    document.getElementById("cancelEditRecipeBtn").addEventListener("click", () => setRecipeFormMode(null));
+    function openRecipeModal(recipe = null) {
+      setRecipeFormMode(recipe);
+      const modal = document.getElementById("recipeModal");
+      if (modal) modal.classList.remove("hidden");
+    }
+    function closeRecipeModal() {
+      const modal = document.getElementById("recipeModal");
+      if (modal) modal.classList.add("hidden");
+      editingRecipeId = null;
+    }
+    document.getElementById("openRecipeModalBtn").addEventListener("click", () => openRecipeModal(null));
+    document.getElementById("closeRecipeModalBtn").addEventListener("click", closeRecipeModal);
+    document.getElementById("cancelEditRecipeBtn").addEventListener("click", closeRecipeModal);
     document.getElementById("newRecipeModeBtn").addEventListener("click", () => setRecipeFormMode(null));
+    document.getElementById("recipeModal").addEventListener("click", (e) => {
+      if (e.target.id === "recipeModal") closeRecipeModal();
+    });
 
     function populateRecipeSelectors(selectedGrinderId = null, selectedBeanName = null) {
       const gSel = document.getElementById("recGrinderSelect");
@@ -2671,9 +2762,16 @@
     });
     document.getElementById("recBeanSelect").addEventListener("change", updateRecipePreviewMicron);
     document.getElementById("recClicks").addEventListener("input", updateRecipePreviewMicron);
+    const expandedRecipeIds = new Set();
+    window.toggleRecipeAccordion = (recipeId) => {
+      if (expandedRecipeIds.has(recipeId)) expandedRecipeIds.delete(recipeId);
+      else expandedRecipeIds.add(recipeId);
+      renderRecipes();
+    };
     function renderRecipes() {
       const box = document.getElementById("recipeList");
       box.innerHTML = state.recipes.map((r, idx) => {
+        const isOpen = expandedRecipeIds.has(r.id);
         const info = getRecipeMicron(r);
         const pm = info.micron;
         let prevG = 0;
@@ -2682,22 +2780,29 @@
           prevG = st.targetG || prevG + pG;
           return `<span class="step-chip">${st.label} · ${formatMinSec(st.sec)} · ${pG}g (누적 ${st.targetG}g)</span>`;
         }).join("");
-        return `<div class="step-item" style="align-items:flex-start;gap:10px;">
-          <div style="flex:1;min-width:0;">
-            <strong>${r.name}</strong>
-            <div class="spec-pills">
-              <span class="spec-pill">${info.grinder?.name || "-"} · ${info.beanName}</span>
-              <span class="spec-pill click">클릭 ${r.clicks} · ${pm != null ? Math.round(pm) + " ±" + (info.errPlusMinus ?? 0).toFixed(1) + "μm" : "-"}</span>
-              <span class="spec-pill">원두 ${r.beanDoseG ?? 17}g</span>
-              <span class="spec-pill temp">물온도 ${r.temp}℃</span>
+        return `<div class="recipe-accordion ${isOpen ? "open" : ""}">
+          <button type="button" class="recipe-accordion-head" aria-expanded="${isOpen}" onclick="toggleRecipeAccordion('${escapeAttr(r.id)}')">
+            <span>${r.name}</span>
+            <span class="recipe-accordion-chevron">▼</span>
+          </button>
+          <div class="recipe-accordion-body">
+            <div style="display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+              <div style="flex:1;min-width:220px;">
+                <div class="spec-pills">
+                  <span class="spec-pill">${info.grinder?.name || "-"} · ${info.beanName}</span>
+                  <span class="spec-pill click">클릭 ${r.clicks} · ${pm != null ? Math.round(pm) + " ±" + (info.errPlusMinus ?? 0).toFixed(1) + "μm" : "-"}</span>
+                  <span class="spec-pill">원두 ${r.beanDoseG ?? 17}g</span>
+                  <span class="spec-pill temp">물온도 ${r.temp}℃</span>
+                </div>
+                <div class="step-chips">${chips}</div>
+                ${r.note ? `<div class="muted" style="margin-top:6px;">${r.note}</div>` : ""}
+              </div>
+              <div class="row" style="flex-direction:column;align-items:stretch;">
+                <button class="primary" onclick="startRecipe(${idx})">따라내리기</button>
+                <button onclick="editRecipe(${idx})">수정</button>
+                <button class="danger" onclick="delRecipe(${idx})">삭제</button>
+              </div>
             </div>
-            <div class="step-chips">${chips}</div>
-            ${r.note ? `<div class="muted" style="margin-top:5px;">${r.note}</div>` : ""}
-          </div>
-          <div class="row" style="flex-direction:column;align-items:stretch;">
-            <button class="primary" onclick="startRecipe(${idx})">따라내리기</button>
-            <button onclick="editRecipe(${idx})">수정</button>
-            <button class="danger" onclick="delRecipe(${idx})">삭제</button>
           </div>
         </div>`;
       }).join("");
@@ -2705,8 +2810,7 @@
     window.editRecipe = (idx) => {
       const r = state.recipes[idx];
       if (!r) return;
-      setRecipeFormMode(r);
-      document.getElementById("recipeFormTitle").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      openRecipeModal(r);
     };
     window.startRecipe = (idx) => {
       activeRecipe = state.recipes[idx];
@@ -2753,6 +2857,7 @@
         setRecipeFormMode(null);
       }
       saveState();
+      closeRecipeModal();
       renderRecipes();
       renderSteps();
     });
