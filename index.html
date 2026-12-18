@@ -130,6 +130,17 @@
       color: #9e2a1c;
       border-color: #f0c2b8;
     }
+    .nudge-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .nudge-btn {
+      padding: 6px 4px;
+      font-size: 0.78rem;
+      border-radius: 8px;
+    }
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -194,6 +205,137 @@
     }
     .muted { color: var(--muted); font-size: 0.84rem; }
     .hidden { display: none !important; }
+
+    /* Fullscreen Focus Brew Overlay */
+    .brew-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: #1c1512;
+      color: #f6f2ec;
+      display: flex;
+      flex-direction: column;
+      padding: 18px 18px 24px;
+      overflow-y: auto;
+    }
+    .brew-overlay-inner {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 100%;
+    }
+    .fs-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .fs-recipe-name {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #e8ddd3;
+    }
+    .fs-wake-pill {
+      display: inline-block;
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+      color: #d7c7bb;
+    }
+    .fs-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      text-align: center;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 16px;
+      padding: 16px 10px;
+    }
+    .fs-metric .label {
+      font-size: 0.78rem;
+      color: #b8a89d;
+    }
+    .fs-metric .big {
+      font-size: clamp(2rem, 8vw, 3.2rem);
+      font-weight: 800;
+      line-height: 1.1;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+    }
+    .fs-current-card {
+      background: linear-gradient(135deg, #4b2d1f, #2e1d15);
+      border: 2px solid #c46d3b;
+      border-radius: 16px;
+      padding: 18px;
+    }
+    .fs-current-label {
+      font-size: 0.85rem;
+      color: #f3b58e;
+      font-weight: 700;
+    }
+    .fs-current-title {
+      font-size: 1.55rem;
+      font-weight: 800;
+      margin: 4px 0 8px;
+      color: #fff;
+    }
+    .fs-current-meta {
+      font-size: 1.05rem;
+      color: #f6ede6;
+    }
+    .fs-progress-bar {
+      width: 100%;
+      height: 10px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 12px;
+    }
+    .fs-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #c46d3b;
+      transition: width 0.25s ease;
+    }
+    .fs-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .fs-step-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+      font-size: 0.96rem;
+    }
+    .fs-step-row.active {
+      background: rgba(196, 109, 59, 0.24);
+      border-color: #c46d3b;
+    }
+    .fs-step-row.done {
+      opacity: 0.5;
+    }
+    .fs-controls {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: auto;
+    }
+    .fs-controls button {
+      padding: 13px 8px;
+      font-size: 0.92rem;
+      border-radius: 12px;
+    }
   </style>
 </head>
 <body>
@@ -239,12 +381,18 @@
             <div class="kpi">
               <div class="label">클릭 → 예상 마이크론</div>
               <div class="val" id="predMicron">-</div>
-              <input id="clickInput" type="number" step="0.5" value="32" style="width:100%;margin-top:6px;" />
+              <input id="clickInput" type="number" step="0.5" value="32" style="width:100%;margin-top:6px;text-align:center;" />
+              <div class="nudge-row">
+                <button type="button" class="nudge-btn" onclick="nudgeClick(-1)">-1</button>
+                <button type="button" class="nudge-btn" onclick="nudgeClick(-0.5)">-0.5</button>
+                <button type="button" class="nudge-btn" onclick="nudgeClick(0.5)">+0.5</button>
+                <button type="button" class="nudge-btn" onclick="nudgeClick(1)">+1</button>
+              </div>
             </div>
             <div class="kpi">
               <div class="label">목표 μm → 추천 클릭</div>
               <div class="val" id="predClick">-</div>
-              <input id="micronInput" type="number" step="10" value="750" style="width:100%;margin-top:6px;" />
+              <input id="micronInput" type="number" step="10" value="750" style="width:100%;margin-top:6px;text-align:center;" />
             </div>
             <div class="kpi">
               <div class="label">회귀 R² / 기울기</div>
@@ -301,16 +449,25 @@
             </div>
           </div>
           <div class="row" style="margin-bottom:12px;">
-            <button id="startTimerBtn" class="primary">시작</button>
+            <button id="startTimerBtn" class="primary">시작 (전체화면)</button>
             <button id="pauseTimerBtn">일시정지</button>
             <button id="resetTimerBtn">초기화</button>
             <button id="nextStepBtn" class="warn">다음 단계</button>
-            <label class="row" style="gap:4px;font-size:0.86rem;cursor:pointer;margin-left:auto;">
-              <input id="soundToggle" type="checkbox" checked />
-              <span>단계 전환 알림음</span>
-            </label>
+          </div>
+          <div class="row" style="margin-bottom:10px;justify-content:space-between;">
+            <div class="row" style="gap:12px;">
+              <label class="row" style="gap:4px;font-size:0.86rem;cursor:pointer;">
+                <input id="soundToggle" type="checkbox" checked />
+                <span>단계 전환 알림음</span>
+              </label>
+              <label class="row" style="gap:4px;font-size:0.86rem;cursor:pointer;">
+                <input id="wakeToggle" type="checkbox" checked />
+                <span>화면 꺼짐 방지</span>
+              </label>
+            </div>
             <button id="testSoundBtn">소리 테스트</button>
           </div>
+          <div id="wakeStatus" class="muted" style="margin-bottom:8px;">화면 꺼짐 방지: 대기 중</div>
           <div id="activeRecipeBanner" class="muted" style="margin-bottom:8px;">선택된 레시피 없음</div>
           <div id="stepList"></div>
         </div>
@@ -352,6 +509,52 @@
       </div>
     </section>
   </main>
+
+  <!-- FULLSCREEN BREW FOCUS OVERLAY -->
+  <div id="brewOverlay" class="brew-overlay hidden" role="dialog" aria-modal="true" aria-label="브루잉 전체화면">
+    <div class="brew-overlay-inner">
+      <div class="fs-top">
+        <div>
+          <div class="fs-recipe-name" id="fsRecipeName">레시피</div>
+          <span class="fs-wake-pill" id="fsWakePill">화면 꺼짐 방지: 대기</span>
+        </div>
+        <button id="fsCloseBtn" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.2);">닫기</button>
+      </div>
+
+      <div class="fs-metrics">
+        <div class="fs-metric">
+          <div class="label">타이머</div>
+          <div class="big" id="fsTimer">00:00</div>
+        </div>
+        <div class="fs-metric">
+          <div class="label">현재 무게 (g)</div>
+          <div class="big" id="fsWeight">0.0</div>
+        </div>
+        <div class="fs-metric">
+          <div class="label">유속 (g/s)</div>
+          <div class="big" id="fsFlow">0.0</div>
+        </div>
+      </div>
+
+      <div class="fs-current-card">
+        <div class="fs-current-label" id="fsCurrentBadge">현재 단계</div>
+        <div class="fs-current-title" id="fsCurrentTitle">뜸 들이기</div>
+        <div class="fs-current-meta" id="fsCurrentMeta">목표 30초 · 누적 35g · 남은 35g</div>
+        <div class="fs-progress-bar">
+          <div class="fs-progress-fill" id="fsProgressFill"></div>
+        </div>
+      </div>
+
+      <div class="fs-steps" id="fsStepList"></div>
+
+      <div class="fs-controls">
+        <button id="fsPauseBtn" class="primary">일시정지</button>
+        <button id="fsNextBtn" class="warn">다음 단계</button>
+        <button id="fsTareBtn" style="background:#3a2c25;color:#fff;border-color:#5a463c;">영점</button>
+        <button id="fsResetBtn" class="danger">초기화</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     const STORAGE_KEY = "homecafe_hub_v1";
@@ -402,6 +605,51 @@
     let simMode = false;
     let bleDevice = null;
     let bleWriteChar = null;
+    let finishedNotified = false;
+
+    // Wake Lock API (화면 꺼짐 방지)
+    let wakeLock = null;
+    function setWakeStatusUI(text) {
+      const el1 = document.getElementById("wakeStatus");
+      const el2 = document.getElementById("fsWakePill");
+      if (el1) el1.textContent = "화면 꺼짐 방지: " + text;
+      if (el2) el2.textContent = "화면 꺼짐 방지: " + text;
+    }
+    async function requestWakeLock() {
+      if (!document.getElementById("wakeToggle")?.checked) {
+        setWakeStatusUI("꺼짐");
+        return;
+      }
+      if (!("wakeLock" in navigator)) {
+        setWakeStatusUI("미지원 브라우저");
+        return;
+      }
+      try {
+        wakeLock = await navigator.wakeLock.request("screen");
+        setWakeStatusUI("활성 (유지 중)");
+        wakeLock.addEventListener("release", () => {
+          setWakeStatusUI("해제됨");
+        });
+      } catch (err) {
+        setWakeStatusUI("제한됨 (" + err.name + ")");
+      }
+    }
+    async function releaseWakeLock() {
+      if (wakeLock) {
+        try { await wakeLock.release(); } catch {}
+        wakeLock = null;
+      }
+      setWakeStatusUI("대기 중");
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && timerInterval) {
+        requestWakeLock();
+      }
+    });
+    document.getElementById("wakeToggle").addEventListener("change", e => {
+      if (e.target.checked && timerInterval) requestWakeLock();
+      else if (!e.target.checked) releaseWakeLock();
+    });
 
     // Web Audio API notification sound
     let audioCtx = null;
@@ -415,7 +663,6 @@
       }
       return audioCtx;
     }
-
     function playStepSound(type = "next") {
       if (!document.getElementById("soundToggle")?.checked && type !== "test") return;
       const ctx = ensureAudioCtx();
@@ -437,12 +684,10 @@
       };
 
       if (type === "finish") {
-        // 추출 완료: 높은 3연음
         beep(659.25, 0, 0.16, 0.25);
         beep(880.0, 0.18, 0.16, 0.25);
         beep(1046.5, 0.36, 0.35, 0.28);
       } else {
-        // 단계 전환 / 테스트: 맑은 2연음
         beep(880.0, 0, 0.12, 0.25);
         beep(1174.66, 0.14, 0.22, 0.25);
       }
@@ -471,6 +716,15 @@
     function currentGrinder() {
       return state.grinders.find(g => g.id === state.activeGrinderId) || state.grinders[0];
     }
+
+    // Fine click nudge buttons
+    window.nudgeClick = (delta) => {
+      const inp = document.getElementById("clickInput");
+      const cur = parseFloat(inp.value) || 0;
+      const next = Math.max(0, Math.round((cur + delta) * 10) / 10);
+      inp.value = next;
+      renderGrinderUI();
+    };
 
     // Backup & Restore
     document.getElementById("exportBtn").addEventListener("click", () => {
@@ -694,6 +948,8 @@
       weightG = newG;
       document.getElementById("scaleWeight").textContent = weightG.toFixed(1);
       document.getElementById("scaleFlow").textContent = flowGps.toFixed(1);
+      document.getElementById("fsWeight").textContent = weightG.toFixed(1);
+      document.getElementById("fsFlow").textContent = flowGps.toFixed(1);
       renderSteps();
     }
     function parseTimemoreNotify(dv) {
@@ -708,6 +964,8 @@
           flowGps = flow;
           document.getElementById("scaleWeight").textContent = weightG.toFixed(1);
           document.getElementById("scaleFlow").textContent = flowGps.toFixed(1);
+          document.getElementById("fsWeight").textContent = weightG.toFixed(1);
+          document.getElementById("fsFlow").textContent = flowGps.toFixed(1);
           renderSteps();
         } else if (cmd === 0x05) {
           const batt = dv.getUint8(3);
@@ -770,11 +1028,14 @@
         weightG = 0; prevWeightG = 0; flowGps = 0;
         document.getElementById("scaleWeight").textContent = "0.0";
         document.getElementById("scaleFlow").textContent = "0.0";
+        document.getElementById("fsWeight").textContent = "0.0";
+        document.getElementById("fsFlow").textContent = "0.0";
         document.getElementById("simWeightRange").value = 0;
         logBle("가상 영점(Tare) 완료");
       }
     }
     document.getElementById("tareBtn").addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
+    document.getElementById("fsTareBtn").addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
     document.getElementById("battBtn").addEventListener("click", () => sendCmd(0x05, "배터리(0x05)"));
 
     // Simulation
@@ -791,23 +1052,76 @@
       updateWeight(next);
     });
 
+    // Fullscreen Overlay Controls
+    function openBrewOverlay() {
+      const ov = document.getElementById("brewOverlay");
+      ov.classList.remove("hidden");
+      document.body.style.overflow = "hidden";
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+      renderSteps();
+      renderTimer();
+    }
+    function closeBrewOverlay() {
+      document.getElementById("brewOverlay").classList.add("hidden");
+      document.body.style.overflow = "";
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
     // Timer
-    let finishedNotified = false;
     function renderTimer() {
       const m = String(Math.floor(timerSec / 60)).padStart(2, "0");
       const s = String(timerSec % 60).padStart(2, "0");
-      document.getElementById("timerDisplay").textContent = `${m}:${s}`;
+      const text = `${m}:${s}`;
+      document.getElementById("timerDisplay").textContent = text;
+      document.getElementById("fsTimer").textContent = text;
     }
+
     function renderSteps() {
       const banner = document.getElementById("activeRecipeBanner");
       const box = document.getElementById("stepList");
-      if (!activeRecipe) {
+      const fsRecipeName = document.getElementById("fsRecipeName");
+      const fsBadge = document.getElementById("fsCurrentBadge");
+      const fsTitle = document.getElementById("fsCurrentTitle");
+      const fsMeta = document.getElementById("fsCurrentMeta");
+      const fsFill = document.getElementById("fsProgressFill");
+      const fsList = document.getElementById("fsStepList");
+
+      if (!activeRecipe || !activeRecipe.steps?.length) {
         banner.textContent = "선택된 레시피 없음";
         box.innerHTML = "";
+        fsRecipeName.textContent = "선택된 레시피 없음";
+        fsBadge.textContent = "대기";
+        fsTitle.textContent = "레시피를 먼저 선택하세요";
+        fsMeta.textContent = "-";
+        fsFill.style.width = "0%";
+        fsList.innerHTML = "";
         return;
       }
+
       const pm = predictMicron(activeRecipe.clicks, currentGrinder().measurements, "interp");
-      banner.textContent = `${activeRecipe.name} · ${activeRecipe.clicks}클릭(${pm ? Math.round(pm) + "μm" : "-"}) · ${activeRecipe.temp}℃`;
+      const infoText = `${activeRecipe.name} · ${activeRecipe.clicks}클릭(${pm ? Math.round(pm) + "μm" : "-"}) · ${activeRecipe.temp}℃`;
+      banner.textContent = infoText;
+      fsRecipeName.textContent = infoText;
+
+      const cur = activeRecipe.steps[stepIdx];
+      const prevSec = stepIdx > 0 ? activeRecipe.steps[stepIdx - 1].sec : 0;
+      const stepDur = Math.max(1, cur.sec - prevSec);
+      const elapsedInStep = Math.max(0, Math.min(stepDur, timerSec - prevSec));
+      const pct = Math.round((elapsedInStep / stepDur) * 100);
+      const remainG = Math.max(0, cur.targetG - weightG);
+      const remainSec = Math.max(0, cur.sec - timerSec);
+
+      fsBadge.textContent = finishedNotified
+        ? "모든 단계 완료"
+        : `진행 중 (${stepIdx + 1} / ${activeRecipe.steps.length} 단계)`;
+      fsTitle.textContent = cur.label;
+      fsMeta.textContent = `목표 ${cur.sec}초 (남은 ${remainSec}초) · 누적 ${cur.targetG}g (남은 ${remainG.toFixed(0)}g)`;
+      fsFill.style.width = pct + "%";
+
       box.innerHTML = activeRecipe.steps.map((st, i) => {
         const done = i < stepIdx || (timerSec >= st.sec && weightG >= st.targetG);
         const cls = i === stepIdx ? "step-item active" : done ? "step-item done" : "step-item";
@@ -816,12 +1130,22 @@
           <div>${weightG >= st.targetG ? "✓ 목표달성" : `남은 ${Math.max(0, st.targetG - weightG).toFixed(0)}g`}</div>
         </div>`;
       }).join("");
+
+      fsList.innerHTML = activeRecipe.steps.map((st, i) => {
+        const done = i < stepIdx || (finishedNotified && i === activeRecipe.steps.length - 1);
+        const cls = i === stepIdx && !finishedNotified ? "fs-step-row active" : done ? "fs-step-row done" : "fs-step-row";
+        return `<div class="${cls}">
+          <div><strong>${i + 1}. ${st.label}</strong> <span style="color:#c8b7ab;font-size:0.85rem;">(${st.sec}초까지)</span></div>
+          <div><strong>${st.targetG}g</strong> ${weightG >= st.targetG ? "✓" : ""}</div>
+        </div>`;
+      }).join("");
     }
-    document.getElementById("testSoundBtn").addEventListener("click", () => {
-      playStepSound("test");
-    });
-    document.getElementById("startTimerBtn").addEventListener("click", () => {
+
+    function startTimer() {
       ensureAudioCtx();
+      requestWakeLock();
+      openBrewOverlay();
+      document.getElementById("fsPauseBtn").textContent = "일시정지";
       if (timerInterval) return;
       sendCmd(0x02, "타이머시작(0x02)");
       timerInterval = setInterval(() => {
@@ -841,26 +1165,53 @@
         }
         renderSteps();
       }, 1000);
-    });
-    document.getElementById("pauseTimerBtn").addEventListener("click", () => {
-      clearInterval(timerInterval); timerInterval = null;
-    });
-    document.getElementById("resetTimerBtn").addEventListener("click", () => {
-      clearInterval(timerInterval); timerInterval = null;
-      timerSec = 0; stepIdx = 0; finishedNotified = false;
-      renderTimer(); renderSteps();
-    });
-    document.getElementById("nextStepBtn").addEventListener("click", () => {
+    }
+
+    function pauseTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      releaseWakeLock();
+      document.getElementById("fsPauseBtn").textContent = "재개";
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerSec = 0;
+      stepIdx = 0;
+      finishedNotified = false;
+      releaseWakeLock();
+      document.getElementById("fsPauseBtn").textContent = "일시정지";
+      renderTimer();
+      renderSteps();
+    }
+
+    function nextStep() {
       ensureAudioCtx();
       if (!activeRecipe) return;
       if (stepIdx < activeRecipe.steps.length - 1) {
         stepIdx++;
         playStepSound("next");
       } else {
+        finishedNotified = true;
         playStepSound("finish");
       }
       renderSteps();
+    }
+
+    document.getElementById("testSoundBtn").addEventListener("click", () => playStepSound("test"));
+    document.getElementById("startTimerBtn").addEventListener("click", startTimer);
+    document.getElementById("pauseTimerBtn").addEventListener("click", pauseTimer);
+    document.getElementById("resetTimerBtn").addEventListener("click", resetTimer);
+    document.getElementById("nextStepBtn").addEventListener("click", nextStep);
+
+    document.getElementById("fsCloseBtn").addEventListener("click", closeBrewOverlay);
+    document.getElementById("fsPauseBtn").addEventListener("click", () => {
+      if (timerInterval) pauseTimer();
+      else startTimer();
     });
+    document.getElementById("fsNextBtn").addEventListener("click", nextStep);
+    document.getElementById("fsResetBtn").addEventListener("click", resetTimer);
 
     // Recipes
     function renderRecipes() {
