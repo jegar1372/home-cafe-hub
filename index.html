@@ -322,11 +322,23 @@
       font-variant-numeric: tabular-nums;
       color: #fff;
     }
+    .fs-section-tag {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #e8c7b0;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
     .fs-scale-panel {
-      background: linear-gradient(135deg, #3f261b, #261812);
-      border: 2px solid #c46d3b;
+      background: rgba(255,255,255,0.05);
+      border: 1.5px solid rgba(243, 181, 142, 0.45);
       border-radius: 20px;
-      padding: 18px 14px;
+      padding: 16px 14px;
     }
     .fs-scale-grid {
       display: grid;
@@ -335,14 +347,14 @@
       text-align: center;
     }
     .fs-scale-box {
-      background: rgba(0,0,0,0.22);
+      background: rgba(0,0,0,0.28);
       border: 1px solid rgba(255,255,255,0.12);
       border-radius: 14px;
       padding: 14px 8px;
     }
     .fs-scale-box.target {
       border-color: #f3b58e;
-      background: rgba(196, 109, 59, 0.22);
+      background: rgba(196, 109, 59, 0.24);
     }
     .fs-scale-box .label {
       font-size: 0.84rem;
@@ -362,14 +374,25 @@
       color: #e8ddd3;
       margin-left: 2px;
     }
+    .fs-pour-panel {
+      background: linear-gradient(135deg, #3f261b, #261812);
+      border: 2px solid #c46d3b;
+      border-radius: 20px;
+      padding: 16px 16px;
+    }
+    .fs-pour-title {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: #fff;
+      margin-bottom: 6px;
+    }
     .fs-current-meta {
-      margin-top: 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 8px;
-      font-size: 1rem;
+      font-size: 0.98rem;
       color: #f6ede6;
     }
     .fs-progress-bar {
@@ -386,52 +409,51 @@
       background: #c46d3b;
       transition: width 0.25s ease;
     }
-    .fs-steps-rail {
+    .fs-finish-banner {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(46, 111, 78, 0.28);
+      border: 1.5px solid #6fd19c;
+      color: #e8fff2;
       display: flex;
-      align-items: stretch;
-      gap: 6px;
-      overflow-x: auto;
-      padding-bottom: 4px;
-      margin-top: auto;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-weight: 700;
     }
-    .fs-step-pill {
-      flex: 1 0 120px;
-      min-width: 112px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.12);
+    .fs-steps-vertical {
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 4px;
+      gap: 8px;
+      margin-top: auto;
     }
-    .fs-step-pill.active {
-      background: rgba(196, 109, 59, 0.28);
+    .fs-step-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      font-size: 0.94rem;
+    }
+    .fs-step-row.active {
+      background: rgba(196, 109, 59, 0.26);
       border-color: #f3b58e;
     }
-    .fs-step-pill.done {
+    .fs-step-row.done {
       opacity: 0.55;
     }
-    .fs-step-pill .st-top {
-      font-size: 0.84rem;
-      font-weight: 800;
-      color: #fff;
+    .fs-step-badge {
+      font-size: 0.76rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.14);
+      color: #f6ede6;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .fs-step-pill .st-sub {
-      font-size: 0.78rem;
-      color: #d7c7bb;
-    }
-    .fs-step-arrow {
-      display: flex;
-      align-items: center;
-      color: #c46d3b;
-      font-weight: 900;
-      font-size: 1rem;
-      flex-shrink: 0;
     }
     .fs-controls {
       display: grid;
@@ -649,6 +671,10 @@
       </div>
 
       <div class="fs-scale-panel">
+        <div class="fs-section-tag">
+          <span>저울 (BLE / 시뮬레이션)</span>
+          <span id="fsScaleHint" style="color:#f3b58e;font-weight:600;">대기 중</span>
+        </div>
         <div class="fs-scale-grid">
           <div class="fs-scale-box">
             <div class="label">현재 무게</div>
@@ -663,23 +689,38 @@
             <div class="big"><span id="fsFlow">0.0</span><span class="unit">g/s</span></div>
           </div>
         </div>
+      </div>
+
+      <div class="fs-pour-panel">
+        <div class="fs-section-tag">
+          <span>현재 푸어 단계</span>
+          <span id="fsStepCounter">0 / 0</span>
+        </div>
+        <div class="fs-pour-title" id="fsCurrentTitle">뜸 들이기</div>
         <div class="fs-current-meta">
-          <strong id="fsCurrentTitle">뜸 들이기</strong>
           <span id="fsCurrentMeta">목표 0:30 · 남은 35g</span>
+          <span id="fsCurrentFinishRule" style="color:#f3b58e;"></span>
         </div>
         <div class="fs-progress-bar">
           <div class="fs-progress-fill" id="fsProgressFill"></div>
+        </div>
+        <div id="fsFinishBanner" class="fs-finish-banner hidden">
+          <span id="fsFinishText">추출이 종료되었습니다.</span>
+          <button type="button" id="fsCloseAfterFinishBtn" class="primary">닫기</button>
         </div>
       </div>
 
       <div class="fs-controls">
         <button id="fsPauseBtn" class="primary">일시정지</button>
         <button id="fsNextBtn" class="warn">다음 단계</button>
-        <button id="fsTareBtn" style="background:#3a2c25;color:#fff;border-color:#5a463c;">영점</button>
+        <button id="fsFinishBtn" style="background:#2e6f4e;color:#fff;border-color:#53a87d;">추출종료</button>
         <button id="fsResetBtn" class="danger">초기화</button>
       </div>
+      <div class="row" style="justify-content:flex-end;margin-top:-8px;">
+        <button id="fsTareBtn" style="background:#3a2c25;color:#fff;border-color:#5a463c;padding:8px 14px;">저울 영점 (Tare)</button>
+      </div>
 
-      <div class="fs-steps-rail" id="fsStepList"></div>
+      <div class="fs-steps-vertical" id="fsStepList"></div>
     </div>
   </div>
 
@@ -733,6 +774,8 @@
     let bleDevice = null;
     let bleWriteChar = null;
     let finishedNotified = false;
+    let brewCompleted = false;
+    let peakWeightG = 0;
 
     // Wake Lock API (화면 꺼짐 방지)
     let wakeLock = null;
@@ -1070,6 +1113,34 @@
       buf[buf.length - 1] = sum;
       return buf;
     }
+
+    function finishBrew(reason = "추출종료") {
+      if (brewCompleted) return;
+      brewCompleted = true;
+      finishedNotified = true;
+      clearInterval(timerInterval);
+      timerInterval = null;
+      releaseWakeLock();
+      playStepSound("finish");
+      const banner = document.getElementById("fsFinishBanner");
+      const textEl = document.getElementById("fsFinishText");
+      if (textEl) textEl.textContent = `${reason} · 총 ${formatMinSec(timerSec)} (최대 ${peakWeightG.toFixed(0)}g)`;
+      if (banner) banner.classList.remove("hidden");
+      logBle(reason + " 완료");
+      renderSteps();
+    }
+    function evaluateFinalStepLiftOff() {
+      if (!activeRecipe || !activeRecipe.steps?.length || brewCompleted) return;
+      const isLastStep = stepIdx === activeRecipe.steps.length - 1;
+      if (!isLastStep) return;
+      if (weightG > peakWeightG) peakWeightG = weightG;
+      const lastStep = activeRecipe.steps[stepIdx];
+      const reachedTarget = peakWeightG >= Math.max(10, lastStep.targetG * 0.75);
+      const liftedOff = peakWeightG >= 25 && weightG <= peakWeightG * 0.35;
+      if (reachedTarget && liftedOff) {
+        finishBrew("서버/드리퍼 분리 감지 — 추출 자동 종료");
+      }
+    }
     function updateWeight(newG) {
       flowGps = Math.max(0, (newG - prevWeightG) / 0.25);
       prevWeightG = newG;
@@ -1078,6 +1149,7 @@
       document.getElementById("scaleFlow").textContent = flowGps.toFixed(1);
       document.getElementById("fsWeight").textContent = weightG.toFixed(1);
       document.getElementById("fsFlow").textContent = flowGps.toFixed(1);
+      evaluateFinalStepLiftOff();
       renderSteps();
     }
     function parseTimemoreNotify(dv) {
@@ -1094,6 +1166,7 @@
           document.getElementById("scaleFlow").textContent = flowGps.toFixed(1);
           document.getElementById("fsWeight").textContent = weightG.toFixed(1);
           document.getElementById("fsFlow").textContent = flowGps.toFixed(1);
+          evaluateFinalStepLiftOff();
           renderSteps();
         } else if (cmd === 0x05) {
           const batt = dv.getUint8(3);
@@ -1197,9 +1270,13 @@
       timerSec = 0;
       stepIdx = 0;
       finishedNotified = false;
+      brewCompleted = false;
+      peakWeightG = 0;
       weightG = 0;
       prevWeightG = 0;
       flowGps = 0;
+      const finBanner = document.getElementById("fsFinishBanner");
+      if (finBanner) finBanner.classList.add("hidden");
       releaseWakeLock();
       document.getElementById("scaleWeight").textContent = "0.0";
       document.getElementById("scaleFlow").textContent = "0.0";
@@ -1234,9 +1311,12 @@
       const banner = document.getElementById("activeRecipeBanner");
       const box = document.getElementById("stepList");
       const fsRecipeName = document.getElementById("fsRecipeName");
+      const fsScaleHint = document.getElementById("fsScaleHint");
+      const fsStepCounter = document.getElementById("fsStepCounter");
       const fsTargetWeight = document.getElementById("fsTargetWeight");
       const fsTitle = document.getElementById("fsCurrentTitle");
       const fsMeta = document.getElementById("fsCurrentMeta");
+      const fsFinishRule = document.getElementById("fsCurrentFinishRule");
       const fsFill = document.getElementById("fsProgressFill");
       const fsList = document.getElementById("fsStepList");
 
@@ -1244,9 +1324,12 @@
         banner.textContent = "선택된 레시피 없음";
         box.innerHTML = "";
         fsRecipeName.textContent = "선택된 레시피 없음";
+        fsScaleHint.textContent = "대기 중";
+        fsStepCounter.textContent = "0 / 0";
         fsTargetWeight.textContent = "0";
         fsTitle.textContent = "레시피를 먼저 선택하세요";
         fsMeta.textContent = "-";
+        fsFinishRule.textContent = "";
         fsFill.style.width = "0%";
         fsList.innerHTML = "";
         return;
@@ -1256,39 +1339,59 @@
       const infoText = `${activeRecipe.name} · ${activeRecipe.clicks}클릭(${pm ? Math.round(pm) + "μm" : "-"}) · ${activeRecipe.temp}℃`;
       banner.textContent = infoText;
       fsRecipeName.textContent = infoText;
+      fsScaleHint.textContent = bleWriteChar ? "BLE 연결됨" : "시뮬레이션/대기";
 
+      const totalSteps = activeRecipe.steps.length;
+      const isLastStep = stepIdx === totalSteps - 1;
       const cur = activeRecipe.steps[stepIdx];
       const prevSec = stepIdx > 0 ? activeRecipe.steps[stepIdx - 1].sec : 0;
-      const stepDur = Math.max(1, cur.sec - prevSec);
-      const elapsedInStep = Math.max(0, Math.min(stepDur, timerSec - prevSec));
-      const pct = Math.round((elapsedInStep / stepDur) * 100);
       const remainG = Math.max(0, cur.targetG - weightG);
-      const remainSec = Math.max(0, cur.sec - timerSec);
 
+      fsStepCounter.textContent = `${stepIdx + 1} / ${totalSteps} 차수`;
       fsTargetWeight.textContent = String(cur.targetG);
-      fsTitle.textContent = finishedNotified
-        ? `${stepIdx + 1}차 완료 · ${cur.label}`
+      fsTitle.textContent = brewCompleted
+        ? `추출 완료 · ${cur.label}`
         : `${stepIdx + 1}차 · ${cur.label}`;
-      fsMeta.textContent = `목표 ${formatMinSec(cur.sec)} (남은 ${formatMinSec(remainSec)}) · 남은 ${remainG.toFixed(0)}g`;
-      fsFill.style.width = pct + "%";
+
+      if (isLastStep) {
+        const gPct = cur.targetG > 0 ? Math.min(100, Math.round((weightG / cur.targetG) * 100)) : 100;
+        fsMeta.textContent = `목표 시간 없음 · 누적 ${cur.targetG}g (남은 ${remainG.toFixed(0)}g)`;
+        fsFinishRule.textContent = "서버·드리퍼 분리 시 자동 종료 또는 [추출종료]";
+        fsFill.style.width = gPct + "%";
+      } else {
+        const stepDur = Math.max(1, cur.sec - prevSec);
+        const elapsedInStep = Math.max(0, Math.min(stepDur, timerSec - prevSec));
+        const pct = Math.round((elapsedInStep / stepDur) * 100);
+        const remainSec = Math.max(0, cur.sec - timerSec);
+        fsMeta.textContent = `목표 ${formatMinSec(cur.sec)} (남은 ${formatMinSec(remainSec)}) · 남은 ${remainG.toFixed(0)}g`;
+        fsFinishRule.textContent = "";
+        fsFill.style.width = pct + "%";
+      }
 
       box.innerHTML = activeRecipe.steps.map((st, i) => {
-        const done = i < stepIdx || (timerSec >= st.sec && weightG >= st.targetG);
-        const cls = i === stepIdx ? "step-item active" : done ? "step-item done" : "step-item";
+        const last = i === totalSteps - 1;
+        const done = (brewCompleted && i <= stepIdx) || i < stepIdx || (!last && timerSec >= st.sec && weightG >= st.targetG);
+        const cls = i === stepIdx && !brewCompleted ? "step-item active" : done ? "step-item done" : "step-item";
+        const timeLabel = last ? "목표 시간 없음 (분리/종료)" : `목표 ${formatMinSec(st.sec)}`;
         return `<div class="${cls}">
-          <div><strong>${i + 1}. ${st.label}</strong><div class="muted">목표 ${formatMinSec(st.sec)} · 누적 ${st.targetG}g</div></div>
+          <div><strong>${i + 1}. ${st.label}</strong><div class="muted">${timeLabel} · 누적 ${st.targetG}g</div></div>
           <div>${weightG >= st.targetG ? "✓ 목표달성" : `남은 ${Math.max(0, st.targetG - weightG).toFixed(0)}g`}</div>
         </div>`;
       }).join("");
 
       fsList.innerHTML = activeRecipe.steps.map((st, i) => {
-        const done = i < stepIdx || (finishedNotified && i === activeRecipe.steps.length - 1);
-        const cls = i === stepIdx && !finishedNotified ? "fs-step-pill active" : done ? "fs-step-pill done" : "fs-step-pill";
-        const arrow = i < activeRecipe.steps.length - 1 ? `<div class="fs-step-arrow">→</div>` : "";
+        const last = i === totalSteps - 1;
+        const done = brewCompleted || i < stepIdx;
+        const cls = i === stepIdx && !brewCompleted ? "fs-step-row active" : done ? "fs-step-row done" : "fs-step-row";
+        const timeStr = last ? "종료 대기" : formatMinSec(st.sec);
+        const statusBadge = i === stepIdx && !brewCompleted ? "진행 중" : done ? "완료" : "대기";
         return `<div class="${cls}">
-          <div class="st-top">${i + 1}차 · ${st.label}</div>
-          <div class="st-sub">${formatMinSec(st.sec)} · ${st.targetG}g ${weightG >= st.targetG ? "✓" : ""}</div>
-        </div>${arrow}`;
+          <div><strong>${i + 1}차 · ${st.label}</strong> <span style="color:#c8b7ab;font-size:0.84rem;">(${timeStr})</span></div>
+          <div class="row" style="gap:8px;">
+            <strong>${st.targetG}g</strong>
+            <span class="fs-step-badge">${statusBadge}</span>
+          </div>
+        </div>`;
       }).join("");
     }
 
@@ -1302,16 +1405,12 @@
       timerInterval = setInterval(() => {
         timerSec++;
         renderTimer();
-        if (activeRecipe && activeRecipe.steps[stepIdx]) {
+        if (activeRecipe && activeRecipe.steps[stepIdx] && !brewCompleted) {
+          const isLastStep = stepIdx === activeRecipe.steps.length - 1;
           const curStep = activeRecipe.steps[stepIdx];
-          if (timerSec >= curStep.sec) {
-            if (stepIdx < activeRecipe.steps.length - 1) {
-              stepIdx++;
-              playStepSound("next");
-            } else if (!finishedNotified) {
-              finishedNotified = true;
-              playStepSound("finish");
-            }
+          if (!isLastStep && timerSec >= curStep.sec) {
+            stepIdx++;
+            playStepSound("next");
           }
         }
         renderSteps();
@@ -1361,6 +1460,8 @@
     });
     document.getElementById("fsNextBtn").addEventListener("click", nextStep);
     document.getElementById("fsResetBtn").addEventListener("click", resetTimer);
+    document.getElementById("fsFinishBtn").addEventListener("click", () => finishBrew("추출종료 버튼"));
+    document.getElementById("fsCloseAfterFinishBtn").addEventListener("click", closeBrewOverlay);
 
     // Recipes (structured step rows + create/edit)
     let editingRecipeId = null;
