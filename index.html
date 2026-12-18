@@ -813,12 +813,8 @@
       <div class="top-row">
         <div>
           <h1>홈카페 허브</h1>
-          <div class="muted">분쇄도 예측 · 타임모어 닷(TES017) BLE 타이머 · 브루잉 레시피</div>
         </div>
         <div class="row">
-          <select id="grinderSelect" aria-label="그라인더 선택"></select>
-          <button id="addGrinderBtn">+ 그라인더</button>
-          <button id="delGrinderBtn" class="danger">삭제</button>
           <button id="exportBtn" title="데이터 백업">백업</button>
           <button id="importBtn" title="데이터 복원">복원</button>
           <input id="importFile" type="file" accept=".json" class="hidden" />
@@ -828,6 +824,7 @@
         <button class="tab-btn active" data-tab="recipes">1. 레시피</button>
         <button class="tab-btn" data-tab="grinder">2. 그라인더 분쇄도</button>
         <button class="tab-btn" data-tab="timer">3. 브루잉 타이머 (저울)</button>
+        <button class="tab-btn" data-tab="settings">4. 설정</button>
       </div>
     </div>
   </header>
@@ -835,6 +832,17 @@
   <main class="wrap">
     <!-- TAB 1: GRINDER -->
     <section id="tab-grinder" class="hidden">
+      <div class="card" style="margin-top:14px;">
+        <div class="row" style="justify-content:space-between;">
+          <div class="row">
+            <strong>그라인더 관리</strong>
+            <select id="grinderSelect" aria-label="그라인더 선택"></select>
+            <button id="addGrinderBtn">+ 그라인더</button>
+            <button id="delGrinderBtn" class="danger">삭제</button>
+          </div>
+          <span class="muted">선택한 그라인더의 실측·예측이 레시피와 연동됩니다.</span>
+        </div>
+      </div>
       <div class="grid">
         <div class="card">
           <h2>양방향 분쇄도 예측기</h2>
@@ -946,29 +954,15 @@
             <button id="resetTimerBtn">초기화</button>
             <button id="nextStepBtn" class="warn">다음 단계</button>
           </div>
-          <div class="row" style="margin-bottom:10px;justify-content:space-between;">
-            <div class="row" style="gap:12px;">
-              <label class="row" style="gap:4px;font-size:0.86rem;cursor:pointer;">
-                <input id="voiceToggle" type="checkbox" checked />
-                <span>음성 가이드(TTS)</span>
-              </label>
-              <label class="row" style="gap:4px;font-size:0.86rem;cursor:pointer;">
-                <input id="soundToggle" type="checkbox" checked />
-                <span>단계 전환 알림음</span>
-              </label>
-              <label class="row" style="gap:4px;font-size:0.86rem;cursor:pointer;">
-                <input id="wakeToggle" type="checkbox" checked />
-                <span>화면 꺼짐 방지</span>
-              </label>
-            </div>
-            <button id="testSoundBtn">음성/소리 테스트</button>
+
+          <div id="timerStandaloneNote" class="muted" style="margin-top:4px;">
+            단독 타이머·저울 모드 · 레시피 연동 푸어는 <strong>1. 레시피</strong> 탭에서 <strong>따라내리기</strong>로 시작하세요.
           </div>
-          <div id="wakeStatus" class="muted" style="margin-bottom:8px;">화면 꺼짐 방지: 대기 중</div>
-          <div id="activeRecipeBanner" class="muted" style="margin-bottom:4px;">선택된 레시피 없음</div>
-          <div class="timer-water-bar" title="현재 차수 푸어 진행률">
+          <div id="activeRecipeBanner" class="muted hidden" style="margin-bottom:4px;">선택된 레시피 없음</div>
+          <div class="timer-water-bar hidden" title="현재 차수 푸어 진행률">
             <div class="timer-water-fill" id="timerWaterFill"></div>
           </div>
-          <div id="stepList"></div>
+          <div id="stepList" class="hidden"></div>
         </div>
 
         <div class="card">
@@ -1027,6 +1021,50 @@
           <div class="row">
             <button id="saveRecipeBtn" class="primary">레시피 저장</button>
             <button type="button" id="cancelEditRecipeBtn" class="hidden">수정 취소</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SETTINGS -->
+    <section id="tab-settings" class="hidden">
+      <div class="grid">
+        <div class="card">
+          <h2>브루잉 · 알림 설정</h2>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <label class="row" style="justify-content:space-between;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#fcfaf7;cursor:pointer;">
+              <div>
+                <strong>음성 가이드 (TTS)</strong>
+                <div class="muted">단계 시작 및 목표 푸어량을 음성으로 안내합니다.</div>
+              </div>
+              <input id="voiceToggle" type="checkbox" checked style="width:20px;height:20px;" />
+            </label>
+            <label class="row" style="justify-content:space-between;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#fcfaf7;cursor:pointer;">
+              <div>
+                <strong>단계 전환 알림음</strong>
+                <div class="muted">다음 단계로 넘어갈 때 알림음을 재생합니다.</div>
+              </div>
+              <input id="soundToggle" type="checkbox" checked style="width:20px;height:20px;" />
+            </label>
+            <label class="row" style="justify-content:space-between;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#fcfaf7;cursor:pointer;">
+              <div>
+                <strong>화면 꺼짐 방지</strong>
+                <div class="muted">추출 중 화면이 자동으로 꺼지지 않도록 유지합니다.</div>
+              </div>
+              <input id="wakeToggle" type="checkbox" checked style="width:20px;height:20px;" />
+            </label>
+          </div>
+          <div id="wakeStatus" class="muted" style="margin-top:10px;">화면 꺼짐 방지: 대기 중</div>
+        </div>
+
+        <div class="card">
+          <h2>음성 · 소리 테스트</h2>
+          <div class="muted" style="margin-bottom:12px;">
+            현재 설정된 TTS 음성과 단계 전환 알림음을 각각 단독으로 테스트합니다.
+          </div>
+          <div class="row" style="gap:10px;">
+            <button type="button" id="testVoiceBtn" class="primary" style="flex:1;padding:12px;">음성 테스트</button>
+            <button type="button" id="testSoundBtn" class="warn" style="flex:1;padding:12px;">소리 테스트</button>
           </div>
         </div>
       </div>
@@ -1143,7 +1181,8 @@
         </div>
       </div>
 
-      <div class="fs-controls">
+      <div class="fs-controls" style="grid-template-columns:repeat(5,1fr);">
+        <button id="fsStartBtn" style="background:#2563eb;color:#fff;border-color:#60a5fa;">시작</button>
         <button id="fsPauseBtn" class="primary">일시정지</button>
         <button id="fsNextBtn" class="warn">다음 단계</button>
         <button id="fsFinishBtn" style="background:#2e6f4e;color:#fff;border-color:#53a87d;">추출종료</button>
@@ -1212,6 +1251,8 @@
     let peakWeightG = 0;
     let brewPhase = "pouring"; // "weigh" | "waiting_pour" | "pouring"
     let startMode = "auto"; // "auto" (무게감지 자동) | "manual" (시작버튼 수동)
+    let recipeMode = false; // true only when launched from 레시피 탭 '따라내리기'
+    let overlayManualGo = false; // true once user presses 시작/재개 inside overlay
     function setStartMode(mode) {
       startMode = mode === "manual" ? "manual" : "auto";
       const autoBtn = document.getElementById("modeAutoBtn");
@@ -1423,7 +1464,7 @@
         document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         const tab = btn.dataset.tab;
-        ["grinder", "timer", "recipes"].forEach(t => {
+        ["grinder", "timer", "recipes", "settings"].forEach(t => {
           document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
         });
         if (tab === "timer") renderSteps();
@@ -1647,9 +1688,19 @@
       renderGrinderUI();
     };
 
+    function syncGrinderLinkedViews() {
+      const g = currentGrinder();
+      const curRecG = document.getElementById("recGrinderSelect")?.value;
+      const curRecB = document.getElementById("recBeanSelect")?.value;
+      const targetGId = editingRecipeId ? curRecG : g.id;
+      populateRecipeSelectors(targetGId, curRecB);
+      renderRecipes();
+      renderSteps();
+    }
     document.getElementById("grinderSelect").addEventListener("change", e => {
       state.activeGrinderId = e.target.value;
       renderGrinderUI();
+      syncGrinderLinkedViews();
     });
     document.getElementById("addGrinderBtn").addEventListener("click", () => {
       const name = prompt("새 그라인더 이름:");
@@ -1658,12 +1709,14 @@
       state.grinders.push({ id, name: name.trim(), measurements: [] });
       state.activeGrinderId = id;
       renderGrinderUI();
+      syncGrinderLinkedViews();
     });
     document.getElementById("delGrinderBtn").addEventListener("click", () => {
       if (state.grinders.length <= 1) return alert("최소 1대의 그라인더가 필요합니다.");
       state.grinders = state.grinders.filter(g => g.id !== state.activeGrinderId);
       state.activeGrinderId = state.grinders[0].id;
       renderGrinderUI();
+      syncGrinderLinkedViews();
     });
     document.getElementById("beanFilterSelect").addEventListener("change", e => {
       activeBeanFilter = e.target.value;
@@ -1865,6 +1918,10 @@
     // Fullscreen Overlay Controls
     function openBrewOverlay() {
       const ov = document.getElementById("brewOverlay");
+      const pourPanel = document.querySelector(".fs-pour-panel");
+      const weighPanel = document.getElementById("fsWeighPanel");
+      if (pourPanel) pourPanel.classList.toggle("hidden", !recipeMode);
+      if (weighPanel && !recipeMode) weighPanel.classList.add("hidden");
       ov.classList.remove("hidden");
       document.body.style.overflow = "hidden";
       if (document.documentElement.requestFullscreen) {
@@ -2133,11 +2190,11 @@
       brewPhase = "pouring";
       setOverlayPhaseUI();
       sendCmd(0x02, "타이머시작(0x02)");
-      speakStep(stepIdx);
+      if (recipeMode) speakStep(stepIdx);
       timerInterval = setInterval(() => {
         timerSec++;
         renderTimer();
-        if (activeRecipe && activeRecipe.steps[stepIdx] && !brewCompleted) {
+        if (recipeMode && activeRecipe && activeRecipe.steps[stepIdx] && !brewCompleted) {
           const isLastStep = stepIdx === activeRecipe.steps.length - 1;
           const curStep = activeRecipe.steps[stepIdx];
           if (!isLastStep && timerSec >= curStep.sec) {
@@ -2169,22 +2226,23 @@
       speakText(checkMsg);
     }
 
-    function startTimer() {
+    function startTimer(fromOverlayButton = false) {
       ensureAudioCtx();
       requestWakeLock();
       openBrewOverlay();
       document.getElementById("fsPauseBtn").textContent = "일시정지";
-      if (brewPhase === "weigh") {
+      if (!fromOverlayButton && brewPhase === "weigh") {
         setOverlayPhaseUI();
         return;
       }
       if (timerInterval) return;
-      if (startMode === "manual" || weightG >= 1.0 || !bleWriteChar) {
+      if (fromOverlayButton || overlayManualGo || startMode === "manual" || weightG >= 1.0) {
+        overlayManualGo = true;
         beginPourTimerInterval();
       } else {
         brewPhase = "waiting_pour";
         setOverlayPhaseUI();
-        speakText("무게가 감지되면 타이머가 시작됩니다. 저울이 없으면 재개 버튼을 누르세요.");
+        if (recipeMode) speakText("무게가 감지되면 타이머가 시작됩니다. 안에서 시작 버튼을 누르면 바로 진행됩니다.");
       }
     }
 
@@ -2219,8 +2277,33 @@
       renderSteps();
     }
 
-    document.getElementById("testSoundBtn").addEventListener("click", () => { playStepSound("test"); speakStep(stepIdx); });
-    document.getElementById("startTimerBtn").addEventListener("click", startTimer);
+    document.getElementById("testVoiceBtn").addEventListener("click", () => {
+      if (!("speechSynthesis" in window)) return alert("이 브라우저는 음성 안내(TTS)를 지원하지 않습니다.");
+      const st = activeRecipe?.steps?.[stepIdx];
+      const label = (st?.label || "1차 푸어").replace(/\s*\(.*?\)/g, "").trim();
+      const timeStr = formatKoreanTime(st?.sec || 30);
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(`${label}, ${timeStr} 음성 가이드 테스트입니다.`);
+        utter.lang = "ko-KR";
+        utter.rate = 1.0;
+        utter.pitch = 1.0;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    });
+    document.getElementById("testSoundBtn").addEventListener("click", () => { playStepSound("test"); });
+    document.getElementById("startTimerBtn").addEventListener("click", () => {
+      recipeMode = false;
+      overlayManualGo = false;
+      resetBrewSession();
+      brewPhase = "waiting_pour";
+      startTimer(false);
+    });
+    document.getElementById("fsStartBtn").addEventListener("click", () => {
+      overlayManualGo = true;
+      brewPhase = "pouring";
+      startTimer(true);
+    });
     document.getElementById("pauseTimerBtn").addEventListener("click", pauseTimer);
     document.getElementById("resetTimerBtn").addEventListener("click", resetTimer);
     document.getElementById("nextStepBtn").addEventListener("click", nextStep);
@@ -2477,6 +2560,8 @@
     };
     window.startRecipe = (idx) => {
       activeRecipe = state.recipes[idx];
+      recipeMode = true;
+      overlayManualGo = false;
       resetBrewSession();
       brewPhase = "weigh";
       openBrewOverlay();
