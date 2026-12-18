@@ -301,47 +301,75 @@
       background: rgba(255,255,255,0.12);
       color: #d7c7bb;
     }
-    .fs-metrics {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
+    .fs-timer-hero {
       text-align: center;
       background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 16px;
-      padding: 16px 10px;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 20px;
+      padding: 18px 14px;
     }
-    .fs-metric .label {
-      font-size: 0.78rem;
-      color: #b8a89d;
+    .fs-timer-hero .label {
+      font-size: 0.9rem;
+      letter-spacing: 0.04em;
+      color: #d7c7bb;
+      font-weight: 700;
     }
-    .fs-metric .big {
-      font-size: clamp(2rem, 8vw, 3.2rem);
-      font-weight: 800;
-      line-height: 1.1;
-      margin-top: 4px;
+    .fs-timer-hero .hero-val {
+      font-size: clamp(3.4rem, 14vw, 5.6rem);
+      font-weight: 900;
+      line-height: 1.02;
+      margin-top: 6px;
       font-variant-numeric: tabular-nums;
       color: #fff;
     }
-    .fs-current-card {
-      background: linear-gradient(135deg, #4b2d1f, #2e1d15);
+    .fs-scale-panel {
+      background: linear-gradient(135deg, #3f261b, #261812);
       border: 2px solid #c46d3b;
-      border-radius: 16px;
-      padding: 18px;
+      border-radius: 20px;
+      padding: 18px 14px;
     }
-    .fs-current-label {
-      font-size: 0.85rem;
-      color: #f3b58e;
-      font-weight: 700;
+    .fs-scale-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      text-align: center;
     }
-    .fs-current-title {
-      font-size: 1.55rem;
-      font-weight: 800;
-      margin: 4px 0 8px;
+    .fs-scale-box {
+      background: rgba(0,0,0,0.22);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      padding: 14px 8px;
+    }
+    .fs-scale-box.target {
+      border-color: #f3b58e;
+      background: rgba(196, 109, 59, 0.22);
+    }
+    .fs-scale-box .label {
+      font-size: 0.84rem;
+      color: #d7c7bb;
+      font-weight: 600;
+    }
+    .fs-scale-box .big {
+      font-size: clamp(2.1rem, 8vw, 3.5rem);
+      font-weight: 900;
+      line-height: 1.08;
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
       color: #fff;
     }
+    .fs-scale-box .unit {
+      font-size: 0.9rem;
+      color: #e8ddd3;
+      margin-left: 2px;
+    }
     .fs-current-meta {
-      font-size: 1.05rem;
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 1rem;
       color: #f6ede6;
     }
     .fs-progress-bar {
@@ -350,7 +378,7 @@
       background: rgba(255,255,255,0.15);
       border-radius: 999px;
       overflow: hidden;
-      margin-top: 12px;
+      margin-top: 10px;
     }
     .fs-progress-fill {
       height: 100%;
@@ -358,27 +386,52 @@
       background: #c46d3b;
       transition: width 0.25s ease;
     }
-    .fs-steps {
+    .fs-steps-rail {
       display: flex;
-      flex-direction: column;
-      gap: 8px;
+      align-items: stretch;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-top: auto;
     }
-    .fs-step-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px 14px;
+    .fs-step-pill {
+      flex: 1 0 120px;
+      min-width: 112px;
+      padding: 10px 12px;
       border-radius: 12px;
       background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.08);
-      font-size: 0.96rem;
+      border: 1px solid rgba(255,255,255,0.12);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
     }
-    .fs-step-row.active {
-      background: rgba(196, 109, 59, 0.24);
-      border-color: #c46d3b;
+    .fs-step-pill.active {
+      background: rgba(196, 109, 59, 0.28);
+      border-color: #f3b58e;
     }
-    .fs-step-row.done {
-      opacity: 0.5;
+    .fs-step-pill.done {
+      opacity: 0.55;
+    }
+    .fs-step-pill .st-top {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .fs-step-pill .st-sub {
+      font-size: 0.78rem;
+      color: #d7c7bb;
+    }
+    .fs-step-arrow {
+      display: flex;
+      align-items: center;
+      color: #c46d3b;
+      font-weight: 900;
+      font-size: 1rem;
+      flex-shrink: 0;
     }
     .fs-controls {
       display: grid;
@@ -590,31 +643,34 @@
         <button id="fsCloseBtn" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.2);">닫기</button>
       </div>
 
-      <div class="fs-metrics">
-        <div class="fs-metric">
-          <div class="label">타이머</div>
-          <div class="big" id="fsTimer">00:00</div>
-        </div>
-        <div class="fs-metric">
-          <div class="label">현재 무게 (g)</div>
-          <div class="big" id="fsWeight">0.0</div>
-        </div>
-        <div class="fs-metric">
-          <div class="label">유속 (g/s)</div>
-          <div class="big" id="fsFlow">0.0</div>
-        </div>
+      <div class="fs-timer-hero">
+        <div class="label">타이머</div>
+        <div class="hero-val" id="fsTimer">00:00</div>
       </div>
 
-      <div class="fs-current-card">
-        <div class="fs-current-label" id="fsCurrentBadge">현재 단계</div>
-        <div class="fs-current-title" id="fsCurrentTitle">뜸 들이기</div>
-        <div class="fs-current-meta" id="fsCurrentMeta">목표 30초 · 누적 35g · 남은 35g</div>
+      <div class="fs-scale-panel">
+        <div class="fs-scale-grid">
+          <div class="fs-scale-box">
+            <div class="label">현재 무게</div>
+            <div class="big"><span id="fsWeight">0.0</span><span class="unit">g</span></div>
+          </div>
+          <div class="fs-scale-box target">
+            <div class="label">목표 무게</div>
+            <div class="big"><span id="fsTargetWeight">0</span><span class="unit">g</span></div>
+          </div>
+          <div class="fs-scale-box">
+            <div class="label">유속</div>
+            <div class="big"><span id="fsFlow">0.0</span><span class="unit">g/s</span></div>
+          </div>
+        </div>
+        <div class="fs-current-meta">
+          <strong id="fsCurrentTitle">뜸 들이기</strong>
+          <span id="fsCurrentMeta">목표 0:30 · 남은 35g</span>
+        </div>
         <div class="fs-progress-bar">
           <div class="fs-progress-fill" id="fsProgressFill"></div>
         </div>
       </div>
-
-      <div class="fs-steps" id="fsStepList"></div>
 
       <div class="fs-controls">
         <button id="fsPauseBtn" class="primary">일시정지</button>
@@ -622,6 +678,8 @@
         <button id="fsTareBtn" style="background:#3a2c25;color:#fff;border-color:#5a463c;">영점</button>
         <button id="fsResetBtn" class="danger">초기화</button>
       </div>
+
+      <div class="fs-steps-rail" id="fsStepList"></div>
     </div>
   </div>
 
@@ -1176,7 +1234,7 @@
       const banner = document.getElementById("activeRecipeBanner");
       const box = document.getElementById("stepList");
       const fsRecipeName = document.getElementById("fsRecipeName");
-      const fsBadge = document.getElementById("fsCurrentBadge");
+      const fsTargetWeight = document.getElementById("fsTargetWeight");
       const fsTitle = document.getElementById("fsCurrentTitle");
       const fsMeta = document.getElementById("fsCurrentMeta");
       const fsFill = document.getElementById("fsProgressFill");
@@ -1186,7 +1244,7 @@
         banner.textContent = "선택된 레시피 없음";
         box.innerHTML = "";
         fsRecipeName.textContent = "선택된 레시피 없음";
-        fsBadge.textContent = "대기";
+        fsTargetWeight.textContent = "0";
         fsTitle.textContent = "레시피를 먼저 선택하세요";
         fsMeta.textContent = "-";
         fsFill.style.width = "0%";
@@ -1207,11 +1265,11 @@
       const remainG = Math.max(0, cur.targetG - weightG);
       const remainSec = Math.max(0, cur.sec - timerSec);
 
-      fsBadge.textContent = finishedNotified
-        ? "모든 단계 완료"
-        : `진행 중 (${stepIdx + 1} / ${activeRecipe.steps.length} 단계)`;
-      fsTitle.textContent = cur.label;
-      fsMeta.textContent = `목표 ${formatMinSec(cur.sec)} (남은 ${formatMinSec(remainSec)}) · 누적 ${cur.targetG}g (남은 ${remainG.toFixed(0)}g)`;
+      fsTargetWeight.textContent = String(cur.targetG);
+      fsTitle.textContent = finishedNotified
+        ? `${stepIdx + 1}차 완료 · ${cur.label}`
+        : `${stepIdx + 1}차 · ${cur.label}`;
+      fsMeta.textContent = `목표 ${formatMinSec(cur.sec)} (남은 ${formatMinSec(remainSec)}) · 남은 ${remainG.toFixed(0)}g`;
       fsFill.style.width = pct + "%";
 
       box.innerHTML = activeRecipe.steps.map((st, i) => {
@@ -1225,11 +1283,12 @@
 
       fsList.innerHTML = activeRecipe.steps.map((st, i) => {
         const done = i < stepIdx || (finishedNotified && i === activeRecipe.steps.length - 1);
-        const cls = i === stepIdx && !finishedNotified ? "fs-step-row active" : done ? "fs-step-row done" : "fs-step-row";
+        const cls = i === stepIdx && !finishedNotified ? "fs-step-pill active" : done ? "fs-step-pill done" : "fs-step-pill";
+        const arrow = i < activeRecipe.steps.length - 1 ? `<div class="fs-step-arrow">→</div>` : "";
         return `<div class="${cls}">
-          <div><strong>${i + 1}. ${st.label}</strong> <span style="color:#c8b7ab;font-size:0.85rem;">(${formatMinSec(st.sec)}까지)</span></div>
-          <div><strong>${st.targetG}g</strong> ${weightG >= st.targetG ? "✓" : ""}</div>
-        </div>`;
+          <div class="st-top">${i + 1}차 · ${st.label}</div>
+          <div class="st-sub">${formatMinSec(st.sec)} · ${st.targetG}g ${weightG >= st.targetG ? "✓" : ""}</div>
+        </div>${arrow}`;
       }).join("");
     }
 
