@@ -197,10 +197,23 @@
     .spec-pill.temp { background: #eef5f9; color: #1d4e6b; border-color: #c2d9e6; }
     .step-builder-row {
       display: grid;
-      grid-template-columns: 1.35fr 0.85fr 0.9fr auto;
-      gap: 6px;
+      grid-template-columns: 1.3fr 0.52fr 0.58fr 0.8fr auto;
+      gap: 5px;
       align-items: center;
       margin-bottom: 6px;
+    }
+    .step-time-wrap {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .step-time-wrap input {
+      width: 100%;
+      min-width: 0;
+      padding: 7px 6px;
+      text-align: center;
     }
     .step-builder-row input { width: 100%; min-width: 0; }
     .step-chips {
@@ -547,7 +560,7 @@
           </div>
 
           <div class="row" style="justify-content:space-between;margin-bottom:6px;">
-            <span class="muted">블루밍 · 푸어 단계별 입력 (단계명 / 목표시간초 / 누적물양g)</span>
+            <span class="muted">블루밍 · 푸어 단계별 입력 (단계명 / 목표 분·초 / 누적물양g)</span>
             <button type="button" id="addStepRowBtn">+ 푸어 단계 추가</button>
           </div>
           <div id="stepBuilderRows"></div>
@@ -1198,14 +1211,14 @@
         ? "모든 단계 완료"
         : `진행 중 (${stepIdx + 1} / ${activeRecipe.steps.length} 단계)`;
       fsTitle.textContent = cur.label;
-      fsMeta.textContent = `목표 ${cur.sec}초 (남은 ${remainSec}초) · 누적 ${cur.targetG}g (남은 ${remainG.toFixed(0)}g)`;
+      fsMeta.textContent = `목표 ${formatMinSec(cur.sec)} (남은 ${formatMinSec(remainSec)}) · 누적 ${cur.targetG}g (남은 ${remainG.toFixed(0)}g)`;
       fsFill.style.width = pct + "%";
 
       box.innerHTML = activeRecipe.steps.map((st, i) => {
         const done = i < stepIdx || (timerSec >= st.sec && weightG >= st.targetG);
         const cls = i === stepIdx ? "step-item active" : done ? "step-item done" : "step-item";
         return `<div class="${cls}">
-          <div><strong>${i + 1}. ${st.label}</strong><div class="muted">목표 ${st.sec}초 · 누적 ${st.targetG}g</div></div>
+          <div><strong>${i + 1}. ${st.label}</strong><div class="muted">목표 ${formatMinSec(st.sec)} · 누적 ${st.targetG}g</div></div>
           <div>${weightG >= st.targetG ? "✓ 목표달성" : `남은 ${Math.max(0, st.targetG - weightG).toFixed(0)}g`}</div>
         </div>`;
       }).join("");
@@ -1214,7 +1227,7 @@
         const done = i < stepIdx || (finishedNotified && i === activeRecipe.steps.length - 1);
         const cls = i === stepIdx && !finishedNotified ? "fs-step-row active" : done ? "fs-step-row done" : "fs-step-row";
         return `<div class="${cls}">
-          <div><strong>${i + 1}. ${st.label}</strong> <span style="color:#c8b7ab;font-size:0.85rem;">(${st.sec}초까지)</span></div>
+          <div><strong>${i + 1}. ${st.label}</strong> <span style="color:#c8b7ab;font-size:0.85rem;">(${formatMinSec(st.sec)}까지)</span></div>
           <div><strong>${st.targetG}g</strong> ${weightG >= st.targetG ? "✓" : ""}</div>
         </div>`;
       }).join("");
@@ -1300,16 +1313,34 @@
     ];
     let draftSteps = structuredClone(defaultDraftSteps);
 
+    function splitMinSec(totalSec) {
+      const s = Math.max(0, parseInt(totalSec, 10) || 0);
+      return { min: Math.floor(s / 60), sec: s % 60 };
+    }
+    function formatMinSec(totalSec) {
+      const { min, sec } = splitMinSec(totalSec);
+      return `${min}:${String(sec).padStart(2, "0")}`;
+    }
     function renderStepBuilder() {
       const box = document.getElementById("stepBuilderRows");
-      box.innerHTML = draftSteps.map((st, i) => `
+      box.innerHTML = draftSteps.map((st, i) => {
+        const { min, sec } = splitMinSec(st.sec);
+        return `
         <div class="step-builder-row">
           <input type="text" value="${escapeAttr(st.label)}" placeholder="단계명 (예: 블루밍, 1차 푸어)" onchange="updateDraftStep(${i}, 'label', this.value)" />
-          <input type="number" min="1" step="1" value="${st.sec}" placeholder="목표초" onchange="updateDraftStep(${i}, 'sec', this.value)" />
+          <div class="step-time-wrap" title="목표 분">
+            <input type="number" min="0" max="59" step="1" value="${min}" aria-label="목표 분" onchange="updateDraftStep(${i}, 'min', this.value)" />
+            <span>분</span>
+          </div>
+          <div class="step-time-wrap" title="목표 초">
+            <input type="number" min="0" max="59" step="1" value="${sec}" aria-label="목표 초" onchange="updateDraftStep(${i}, 'secPart', this.value)" />
+            <span>초</span>
+          </div>
           <input type="number" min="0" step="1" value="${st.targetG}" placeholder="누적g" onchange="updateDraftStep(${i}, 'targetG', this.value)" />
           <button type="button" class="danger" onclick="removeDraftStep(${i})" title="단계 삭제">×</button>
         </div>
-      `).join("");
+      `;
+      }).join("");
     }
     function escapeAttr(v) {
       return String(v ?? "").replace(/"/g, "&quot;");
@@ -1317,7 +1348,12 @@
     window.updateDraftStep = (i, key, val) => {
       if (!draftSteps[i]) return;
       if (key === "label") draftSteps[i].label = val.trim() || "푸어";
-      if (key === "sec") draftSteps[i].sec = Math.max(1, parseInt(val, 10) || 30);
+      if (key === "min" || key === "secPart") {
+        const cur = splitMinSec(draftSteps[i].sec);
+        const nextMin = key === "min" ? Math.max(0, parseInt(val, 10) || 0) : cur.min;
+        const nextSec = key === "secPart" ? Math.max(0, Math.min(59, parseInt(val, 10) || 0)) : cur.sec;
+        draftSteps[i].sec = Math.max(1, nextMin * 60 + nextSec);
+      }
       if (key === "targetG") draftSteps[i].targetG = Math.max(0, parseFloat(val) || 0);
     };
     window.removeDraftStep = (i) => {
@@ -1376,7 +1412,7 @@
       box.innerHTML = state.recipes.map((r, idx) => {
         const pm = predictMicron(r.clicks, currentGrinder().measurements, "interp");
         const chips = (r.steps || []).map((st, i) =>
-          `<span class="step-chip">${i + 1}. ${st.label} · ${st.sec}s · ${st.targetG}g</span>`
+          `<span class="step-chip">${i + 1}. ${st.label} · ${formatMinSec(st.sec)} · ${st.targetG}g</span>`
         ).join("");
         return `<div class="step-item" style="align-items:flex-start;gap:10px;">
           <div style="flex:1;min-width:0;">
