@@ -352,10 +352,6 @@
       border-radius: 14px;
       padding: 14px 8px;
     }
-    .fs-scale-box.target {
-      border-color: #f3b58e;
-      background: rgba(196, 109, 59, 0.24);
-    }
     .fs-scale-box .label {
       font-size: 0.84rem;
       color: #d7c7bb;
@@ -559,7 +555,6 @@
           <div class="row" style="margin-bottom:10px;">
             <button id="bleConnectBtn" class="primary">BLE 저울 연결</button>
             <button id="bleDisconnectBtn" class="hidden">연결 해제</button>
-            <button id="simToggleBtn">가상 저울 시뮬레이션</button>
             <button id="tareBtn">영점 (Tare)</button>
             <button id="battBtn">배터리</button>
           </div>
@@ -603,12 +598,7 @@
         </div>
 
         <div class="card">
-          <h2>가상 저울 테스트 & BLE 로그</h2>
-          <div class="row" style="margin-bottom:10px;">
-            <label class="muted">가상 무게(g):</label>
-            <input id="simWeightRange" type="range" min="0" max="400" step="1" value="0" style="flex:1;" />
-            <button id="simPourBtn">+35g 푸어</button>
-          </div>
+          <h2>BLE 로그</h2>
           <div class="log-box" id="bleLog">타임모어 닷(0xA55A) 프로토콜 대기 중...</div>
         </div>
       </div>
@@ -672,7 +662,7 @@
 
       <div class="fs-scale-panel">
         <div class="fs-section-tag">
-          <span>저울 (BLE / 시뮬레이션)</span>
+          <span>저울 (BLE)</span>
           <span id="fsScaleHint" style="color:#f3b58e;font-weight:600;">대기 중</span>
         </div>
         <div class="fs-scale-grid">
@@ -680,7 +670,7 @@
             <div class="label">현재 무게</div>
             <div class="big"><span id="fsWeight">0.0</span><span class="unit">g</span></div>
           </div>
-          <div class="fs-scale-box target">
+          <div class="fs-scale-box">
             <div class="label">목표 무게</div>
             <div class="big"><span id="fsTargetWeight">0</span><span class="unit">g</span></div>
           </div>
@@ -770,7 +760,6 @@
     let weightG = 0;
     let prevWeightG = 0;
     let flowGps = 0;
-    let simMode = false;
     let bleDevice = null;
     let bleWriteChar = null;
     let finishedNotified = false;
@@ -1231,27 +1220,12 @@
         document.getElementById("scaleFlow").textContent = "0.0";
         document.getElementById("fsWeight").textContent = "0.0";
         document.getElementById("fsFlow").textContent = "0.0";
-        document.getElementById("simWeightRange").value = 0;
-        logBle("가상 영점(Tare) 완료");
+        logBle("영점(Tare) 완료 (BLE 미연결)");
       }
     }
     document.getElementById("tareBtn").addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
     document.getElementById("fsTareBtn").addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
     document.getElementById("battBtn").addEventListener("click", () => sendCmd(0x05, "배터리(0x05)"));
-
-    // Simulation
-    document.getElementById("simToggleBtn").addEventListener("click", () => {
-      simMode = !simMode;
-      logBle("가상 저울 시뮬레이션: " + (simMode ? "ON" : "OFF"));
-    });
-    document.getElementById("simWeightRange").addEventListener("input", e => {
-      updateWeight(parseFloat(e.target.value));
-    });
-    document.getElementById("simPourBtn").addEventListener("click", () => {
-      const next = Math.min(400, weightG + 35);
-      document.getElementById("simWeightRange").value = next;
-      updateWeight(next);
-    });
 
     // Fullscreen Overlay Controls
     function openBrewOverlay() {
@@ -1282,8 +1256,6 @@
       document.getElementById("scaleFlow").textContent = "0.0";
       document.getElementById("fsWeight").textContent = "0.0";
       document.getElementById("fsFlow").textContent = "0.0";
-      const rng = document.getElementById("simWeightRange");
-      if (rng) rng.value = 0;
       document.getElementById("fsPauseBtn").textContent = "일시정지";
       renderTimer();
       renderSteps();
@@ -1339,7 +1311,7 @@
       const infoText = `${activeRecipe.name} · ${activeRecipe.clicks}클릭(${pm ? Math.round(pm) + "μm" : "-"}) · ${activeRecipe.temp}℃`;
       banner.textContent = infoText;
       fsRecipeName.textContent = infoText;
-      fsScaleHint.textContent = bleWriteChar ? "BLE 연결됨" : "시뮬레이션/대기";
+      fsScaleHint.textContent = bleWriteChar ? "BLE 연결됨" : "BLE 미연결";
 
       const totalSteps = activeRecipe.steps.length;
       const isLastStep = stepIdx === totalSteps - 1;
