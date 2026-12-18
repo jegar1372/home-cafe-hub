@@ -672,7 +672,11 @@
 
     <!-- TAB 3: RECIPES -->
     <section id="tab-recipes" class="hidden">
-      <div class="grid">
+      <div style="display:flex;flex-direction:column;gap:14px;margin-top:14px;">
+        <div class="card">
+          <h2>저장된 레시피</h2>
+          <div id="recipeList"></div>
+        </div>
         <div class="card">
           <div class="row" style="justify-content:space-between;margin-bottom:10px;">
             <h2 id="recipeFormTitle" style="margin:0;">새 브루잉 레시피 추가</h2>
@@ -712,10 +716,6 @@
             <button id="saveRecipeBtn" class="primary">레시피 저장</button>
             <button type="button" id="cancelEditRecipeBtn" class="hidden">수정 취소</button>
           </div>
-        </div>
-        <div class="card">
-          <h2>저장된 레시피</h2>
-          <div id="recipeList"></div>
         </div>
       </div>
     </section>
