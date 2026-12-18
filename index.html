@@ -197,10 +197,21 @@
     .spec-pill.temp { background: #eef5f9; color: #1d4e6b; border-color: #c2d9e6; }
     .step-builder-row {
       display: grid;
-      grid-template-columns: 1.3fr 0.52fr 0.58fr 0.8fr auto;
+      grid-template-columns: 1.25fr 0.48fr 0.52fr 0.72fr 0.72fr auto;
       gap: 5px;
       align-items: center;
       margin-bottom: 6px;
+    }
+    .step-cum-badge {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 6px 4px;
+      border-radius: 8px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      white-space: nowrap;
     }
     .step-time-wrap {
       display: flex;
@@ -691,7 +702,7 @@
           </div>
 
           <div class="row" style="justify-content:space-between;margin-bottom:6px;">
-            <span class="muted">블루밍 · 푸어 단계별 입력 (단계명 / 목표 분·초 / 누적물양g)</span>
+            <span class="muted">블루밍 · 푸어 단계별 입력 (단계명 / 목표 분·초 / 푸어양g → 누적 자동합산)</span>
             <button type="button" id="addStepRowBtn">+ 푸어 단계 추가</button>
           </div>
           <div id="stepBuilderRows"></div>
@@ -1524,13 +1535,15 @@
       const prevSec = stepIdx > 0 ? activeRecipe.steps[stepIdx - 1].sec : 0;
       const remainG = Math.max(0, cur.targetG - weightG);
 
-      const totalTargetG = activeRecipe.steps[totalSteps - 1].targetG;
+      const prevTargetG = stepIdx > 0 ? activeRecipe.steps[stepIdx - 1].targetG : 0;
+      const stepPourG = Math.max(0, cur.targetG - prevTargetG);
+      const stepCumG = cur.targetG;
       fsStepCounter.textContent = `${stepIdx + 1} / ${totalSteps} 차수`;
-      fsTargetWeight.textContent = String(cur.targetG);
+      fsTargetWeight.textContent = String(stepPourG);
       const fsTotalEl = document.getElementById("fsTotalTargetWeight");
-      if (fsTotalEl) fsTotalEl.textContent = String(totalTargetG);
+      if (fsTotalEl) fsTotalEl.textContent = String(stepCumG);
       const mainTargetEl = document.getElementById("scaleTargetInfo");
-      if (mainTargetEl) mainTargetEl.textContent = `차수 ${cur.targetG}g / 총 ${totalTargetG}g`;
+      if (mainTargetEl) mainTargetEl.textContent = `차수 ${stepPourG}g / 총 ${stepCumG}g`;
       fsTitle.textContent = brewCompleted
         ? `추출 완료 · ${cur.label}`
         : cur.label;
@@ -1644,10 +1657,10 @@
     // Recipes (structured step rows + create/edit)
     let editingRecipeId = null;
     const defaultDraftSteps = [
-      { label: "블루밍 (뜸 들이기)", sec: 30, targetG: 35 },
-      { label: "1차 푸어", sec: 60, targetG: 80 },
-      { label: "2차 푸어", sec: 95, targetG: 130 },
-      { label: "3차 푸어", sec: 130, targetG: 170 }
+      { label: "블루밍 (뜸 들이기)", sec: 30, pourG: 35 },
+      { label: "1차 푸어", sec: 60, pourG: 45 },
+      { label: "2차 푸어", sec: 95, pourG: 50 },
+      { label: "3차 푸어", sec: 130, pourG: 40 }
     ];
     let draftSteps = structuredClone(defaultDraftSteps);
 
@@ -1659,10 +1672,30 @@
       const { min, sec } = splitMinSec(totalSec);
       return `${min}:${String(sec).padStart(2, "0")}`;
     }
+    function stepsToPourDrafts(steps) {
+      let prev = 0;
+      return (steps || []).map(s => {
+        const target = parseFloat(s.targetG) || 0;
+        const pourG = s.pourG != null ? parseFloat(s.pourG) || 0 : Math.max(0, target - prev);
+        prev = target;
+        return { label: s.label || "푸어", sec: s.sec || 30, pourG };
+      });
+    }
+    function recalcCumTargets() {
+      let sum = 0;
+      return draftSteps.map(st => {
+        const p = Math.max(0, parseFloat(st.pourG) || 0);
+        sum += p;
+        return { label: (st.label || "푸어").trim(), sec: Math.max(1, parseInt(st.sec, 10) || 30), pourG: p, targetG: sum };
+      });
+    }
     function renderStepBuilder() {
       const box = document.getElementById("stepBuilderRows");
+      let runningSum = 0;
       box.innerHTML = draftSteps.map((st, i) => {
         const { min, sec } = splitMinSec(st.sec);
+        const pourVal = Math.max(0, parseFloat(st.pourG) || 0);
+        runningSum += pourVal;
         return `
         <div class="step-builder-row">
           <input type="text" value="${escapeAttr(st.label)}" placeholder="단계명 (예: 블루밍, 1차 푸어)" onchange="updateDraftStep(${i}, 'label', this.value)" />
@@ -1674,7 +1707,8 @@
             <input type="number" min="0" max="59" step="1" value="${sec}" aria-label="목표 초" onchange="updateDraftStep(${i}, 'secPart', this.value)" />
             <span>초</span>
           </div>
-          <input type="number" min="0" step="1" value="${st.targetG}" placeholder="누적g" onchange="updateDraftStep(${i}, 'targetG', this.value)" />
+          <input type="number" min="0" step="1" value="${pourVal}" placeholder="푸어양g" aria-label="푸어양g" oninput="updateDraftStep(${i}, 'pourG', this.value, true)" onchange="updateDraftStep(${i}, 'pourG', this.value)" />
+          <span class="step-cum-badge" id="cumBadge_${i}" title="누적 물량 자동합산">누적 ${runningSum}g</span>
           <button type="button" class="danger" onclick="removeDraftStep(${i})" title="단계 삭제">×</button>
         </div>
       `;
@@ -1683,7 +1717,7 @@
     function escapeAttr(v) {
       return String(v ?? "").replace(/"/g, "&quot;");
     }
-    window.updateDraftStep = (i, key, val) => {
+    window.updateDraftStep = (i, key, val, liveOnly = false) => {
       if (!draftSteps[i]) return;
       if (key === "label") draftSteps[i].label = val.trim() || "푸어";
       if (key === "min" || key === "secPart") {
@@ -1692,7 +1726,16 @@
         const nextSec = key === "secPart" ? Math.max(0, Math.min(59, parseInt(val, 10) || 0)) : cur.sec;
         draftSteps[i].sec = Math.max(1, nextMin * 60 + nextSec);
       }
-      if (key === "targetG") draftSteps[i].targetG = Math.max(0, parseFloat(val) || 0);
+      if (key === "pourG") {
+        draftSteps[i].pourG = Math.max(0, parseFloat(val) || 0);
+        let sum = 0;
+        draftSteps.forEach((st, idx) => {
+          sum += Math.max(0, parseFloat(st.pourG) || 0);
+          const el = document.getElementById("cumBadge_" + idx);
+          if (el) el.textContent = "누적 " + sum + "g";
+        });
+        if (!liveOnly) renderStepBuilder();
+      }
     };
     window.removeDraftStep = (i) => {
       if (draftSteps.length <= 1) return alert("최소 1개 단계가 필요합니다.");
@@ -1700,12 +1743,12 @@
       renderStepBuilder();
     };
     document.getElementById("addStepRowBtn").addEventListener("click", () => {
-      const last = draftSteps[draftSteps.length - 1] || { sec: 0, targetG: 0 };
+      const last = draftSteps[draftSteps.length - 1] || { sec: 0, pourG: 40 };
       const nextNum = draftSteps.length;
       draftSteps.push({
         label: nextNum === 0 ? "블루밍 (뜸 들이기)" : `${nextNum}차 푸어`,
         sec: (parseInt(last.sec, 10) || 0) + 35,
-        targetG: (parseFloat(last.targetG) || 0) + 45
+        pourG: 45
       });
       renderStepBuilder();
     });
@@ -1730,7 +1773,7 @@
           recipe.grinderId || state.grinders.find(x => x.name === recipe.grinderName)?.id || currentGrinder().id,
           recipe.beanName || "기본 블랜드"
         );
-        draftSteps = (recipe.steps?.length ? recipe.steps : defaultDraftSteps).map(s => ({ ...s }));
+        draftSteps = recipe.steps?.length ? stepsToPourDrafts(recipe.steps) : structuredClone(defaultDraftSteps);
       } else {
         editingRecipeId = null;
         titleEl.textContent = "새 브루잉 레시피 추가";
@@ -1795,9 +1838,12 @@
       box.innerHTML = state.recipes.map((r, idx) => {
         const info = getRecipeMicron(r);
         const pm = info.micron;
-        const chips = (r.steps || []).map((st, i) =>
-          `<span class="step-chip">${i + 1}. ${st.label} · ${formatMinSec(st.sec)} · ${st.targetG}g</span>`
-        ).join("");
+        let prevG = 0;
+        const chips = (r.steps || []).map((st) => {
+          const pG = st.pourG != null ? st.pourG : Math.max(0, (st.targetG || 0) - prevG);
+          prevG = st.targetG || prevG + pG;
+          return `<span class="step-chip">${st.label} · ${formatMinSec(st.sec)} · ${pG}g (누적 ${st.targetG}g)</span>`;
+        }).join("");
         return `<div class="step-item" style="align-items:flex-start;gap:10px;">
           <div style="flex:1;min-width:0;">
             <strong>${r.name}</strong>
@@ -1844,13 +1890,7 @@
       const grinderObj = state.grinders.find(g => g.id === grinderId) || currentGrinder();
       const beanName = document.getElementById("recBeanSelect").value || "기본 블랜드";
       const note = document.getElementById("recNote").value.trim();
-      const steps = draftSteps
-        .map(s => ({
-          label: (s.label || "푸어").trim(),
-          sec: Math.max(1, parseInt(s.sec, 10) || 30),
-          targetG: Math.max(0, parseFloat(s.targetG) || 0)
-        }))
-        .filter(s => s.label);
+      const steps = recalcCumTargets().filter(s => s.label);
       if (!steps.length) return alert("최소 1개 이상의 단계를 입력하세요.");
 
       if (editingRecipeId) {
