@@ -1431,9 +1431,13 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return structuredClone(defaultData);
         const parsed = JSON.parse(raw);
-        if (!parsed.grinders?.length) return structuredClone(defaultData);
+        if (!Array.isArray(parsed.grinders) || !parsed.grinders.length) {
+          return structuredClone(defaultData);
+        }
+        if (!Array.isArray(parsed.recipes)) parsed.recipes = [];
         return parsed;
-      } catch {
+      } catch (err) {
+        console.warn("loadState fallback:", err);
         return structuredClone(defaultData);
       }
     }
@@ -2465,8 +2469,8 @@
     document.getElementById("fsNextBtn").addEventListener("click", nextStep);
     document.getElementById("fsResetBtn").addEventListener("click", resetTimer);
     document.getElementById("fsWeighTareBtn").addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
-    document.getElementById("modeAutoBtn").addEventListener("click", () => setStartMode("auto"));
-    document.getElementById("modeManualBtn").addEventListener("click", () => setStartMode("manual"));
+    document.getElementById("modeAutoBtn")?.addEventListener("click", () => setStartMode("auto"));
+    document.getElementById("modeManualBtn")?.addEventListener("click", () => setStartMode("manual"));
     document.getElementById("fsWeighNextBtn").addEventListener("click", enterPourStageFromWeigh);
     document.getElementById("fsWeighDirectStartBtn").addEventListener("click", () => {
       stopWeighMonitor();
