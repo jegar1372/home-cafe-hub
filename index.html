@@ -387,10 +387,119 @@
       margin-left: 2px;
     }
     .fs-pour-panel {
+      position: relative;
+      overflow: hidden;
       background: linear-gradient(135deg, #3f261b, #261812);
       border: 2px solid #c46d3b;
       border-radius: 20px;
       padding: 16px 16px;
+    }
+    .pour-water-layout {
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      gap: 14px;
+      align-items: center;
+      margin-top: 8px;
+    }
+    @media (max-width: 500px) {
+      .pour-water-layout {
+        grid-template-columns: 92px 1fr;
+      }
+    }
+    .carafe-tank {
+      position: relative;
+      width: 100%;
+      height: 148px;
+      border-radius: 14px 14px 26px 26px;
+      border: 2px solid rgba(255,255,255,0.28);
+      background: rgba(0,0,0,0.35);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      box-shadow: inset 0 0 18px rgba(0,0,0,0.45);
+    }
+    .carafe-water {
+      position: relative;
+      width: 100%;
+      height: 0%;
+      background: linear-gradient(180deg, rgba(125, 211, 252, 0.72), rgba(2, 132, 199, 0.92));
+      transition: height 0.25s ease, background 0.25s ease;
+    }
+    .carafe-water.perfect {
+      background: linear-gradient(180deg, rgba(110, 231, 183, 0.75), rgba(16, 185, 129, 0.92));
+    }
+    .carafe-water.over {
+      background: linear-gradient(180deg, rgba(253, 164, 175, 0.75), rgba(225, 29, 72, 0.92));
+    }
+    .carafe-wave {
+      position: absolute;
+      top: -8px;
+      left: -50%;
+      width: 200%;
+      height: 16px;
+      border-radius: 45%;
+      background: rgba(255,255,255,0.35);
+      animation: waterWave 2.4s ease-in-out infinite;
+    }
+    @keyframes waterWave {
+      0%, 100% { transform: translateX(-2%) rotate(0deg); }
+      50% { transform: translateX(2%) rotate(1.5deg); }
+    }
+    .carafe-target-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 100%;
+      height: 2px;
+      border-top: 2px dashed rgba(255, 236, 179, 0.9);
+      pointer-events: none;
+      z-index: 3;
+    }
+    .carafe-label {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.7);
+    }
+    .carafe-label .g {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+    .carafe-label .sub {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #e0f2fe;
+    }
+    .timer-water-bar {
+      position: relative;
+      width: 100%;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin: 8px 0 10px;
+    }
+    .timer-water-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #0284c7);
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+    .timer-water-fill.perfect {
+      background: linear-gradient(90deg, #34d399, #059669);
+    }
+    .timer-water-fill.over {
+      background: linear-gradient(90deg, #fb7185, #e11d48);
     }
     .fs-pour-title {
       font-size: 1.45rem;
@@ -542,6 +651,72 @@
       padding: 13px 8px;
       font-size: 0.92rem;
       border-radius: 12px;
+    }
+    .fs-weigh-panel {
+      background: rgba(255,255,255,0.05);
+      border: 1.5px solid rgba(243, 181, 142, 0.45);
+      border-radius: 20px;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .weigh-meter {
+      position: relative;
+      width: 100%;
+      height: 76px;
+      border-radius: 18px;
+      background: rgba(0,0,0,0.38);
+      border: 1.5px solid rgba(255,255,255,0.16);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+    }
+    .weigh-meter-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0%;
+      background: linear-gradient(90deg, #c46d3b, #e89b5a);
+      transition: width 0.2s ease, background 0.2s ease;
+      z-index: 0;
+    }
+    .weigh-meter-fill.done {
+      background: linear-gradient(90deg, #2e8b57, #5ee69a);
+    }
+    .weigh-meter-fill.over {
+      background: linear-gradient(90deg, #d97706, #ff776e);
+    }
+    .weigh-meter-text {
+      position: relative;
+      z-index: 1;
+      font-size: 1.9rem;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.45);
+      font-variant-numeric: tabular-nums;
+    }
+    .weigh-meter-target {
+      position: relative;
+      z-index: 1;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #fff;
+      background: rgba(0,0,0,0.35);
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+    .weigh-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .weigh-actions button {
+      padding: 15px 12px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      border-radius: 14px;
     }
   </style>
 </head>
@@ -695,7 +870,10 @@
             <button id="testSoundBtn">음성/소리 테스트</button>
           </div>
           <div id="wakeStatus" class="muted" style="margin-bottom:8px;">화면 꺼짐 방지: 대기 중</div>
-          <div id="activeRecipeBanner" class="muted" style="margin-bottom:8px;">선택된 레시피 없음</div>
+          <div id="activeRecipeBanner" class="muted" style="margin-bottom:4px;">선택된 레시피 없음</div>
+          <div class="timer-water-bar" title="현재 차수 푸어 진행률">
+            <div class="timer-water-fill" id="timerWaterFill"></div>
+          </div>
           <div id="stepList"></div>
         </div>
 
@@ -723,6 +901,10 @@
             <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
               <span>클릭</span>
               <input id="recClicks" type="number" step="0.5" value="32" style="width:82px;" />
+            </label>
+            <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
+              <span>원두량g</span>
+              <input id="recBeanDose" type="number" step="0.5" value="17" style="width:82px;" />
             </label>
             <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
               <span>물온도℃</span>
@@ -768,8 +950,28 @@
         <button id="fsCloseBtn" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.2);">닫기</button>
       </div>
 
+      <div id="fsWeighPanel" class="fs-weigh-panel hidden">
+        <div class="fs-section-tag">
+          <span>준비 · 원두 계량</span>
+          <span id="fsWeighStatus" style="color:#f3b58e;font-weight:700;">저울 무게 대기 중</span>
+        </div>
+        <div class="weigh-meter">
+          <div class="weigh-meter-fill" id="fsWeighFill"></div>
+          <div class="weigh-meter-text"><span id="fsWeighCurrent">0.0</span>g</div>
+          <div class="weigh-meter-target">목표 <span id="fsWeighTarget">17</span>g</div>
+        </div>
+        <div class="muted" id="fsWeighHint" style="color:#e8ddd3;">
+          컵에 원두를 담으면 목표량만큼 색상이 채워집니다. 계량이 끝나면 [다음]을 눌러 푸어 단계로 넘어가세요.
+        </div>
+        <div class="weigh-actions">
+          <button type="button" id="fsWeighTareBtn" style="background:#3a2c25;color:#fff;border-color:#5a463c;">영점 (Tare)</button>
+          <button type="button" id="fsWeighNextBtn" class="primary">다음 (푸어 단계로)</button>
+        </div>
+      </div>
+
+      <div id="fsBrewStageGroup" style="display:flex;flex-direction:column;gap:16px;">
       <div class="fs-timer-hero">
-        <div class="label">타이머</div>
+        <div class="label" id="fsTimerLabel">타이머</div>
         <div class="hero-val" id="fsTimer">00:00</div>
       </div>
 
@@ -807,10 +1009,23 @@
           </span>
         </div>
         <div class="fs-stage-rail" id="fsStepList"></div>
-        <div class="fs-pour-title" id="fsCurrentTitle">뜸 들이기</div>
-        <div class="fs-current-meta">
-          <span id="fsCurrentMeta">목표 0:30 · 남은 35g</span>
-          <span id="fsCurrentFinishRule" style="color:#f3b58e;"></span>
+        <div class="pour-water-layout">
+          <div class="carafe-tank" aria-label="물 채움 게이지">
+            <div class="carafe-water" id="fsCarafeWater">
+              <div class="carafe-wave"></div>
+            </div>
+            <div class="carafe-label">
+              <div class="g"><span id="fsCarafePct">0</span>%</div>
+              <div class="sub" id="fsCarafeSub">0 / 35g</div>
+            </div>
+          </div>
+          <div>
+            <div class="fs-pour-title" id="fsCurrentTitle">뜸 들이기</div>
+            <div class="fs-current-meta">
+              <span id="fsCurrentMeta">목표 0:30 · 남은 35g</span>
+              <span id="fsCurrentFinishRule" style="color:#f3b58e;"></span>
+            </div>
+          </div>
         </div>
         <div class="fs-progress-bar">
           <div class="fs-progress-fill" id="fsProgressFill"></div>
@@ -826,6 +1041,7 @@
         <button id="fsNextBtn" class="warn">다음 단계</button>
         <button id="fsFinishBtn" style="background:#2e6f4e;color:#fff;border-color:#53a87d;">추출종료</button>
         <button id="fsResetBtn" class="danger">초기화</button>
+      </div>
       </div>
       <div class="row" style="justify-content:flex-end;margin-top:-8px;">
         <button id="fsTareBtn" style="background:#3a2c25;color:#fff;border-color:#5a463c;padding:8px 14px;">저울 영점 (Tare)</button>
@@ -854,6 +1070,7 @@
         {
           id: "r1",
           name: "아이스 1:10 (17g → 170g)",
+          beanDoseG: 17,
           grinderId: "g1",
           grinderName: "핸드 그라인더 (샘플)",
           beanName: "만개 블랜드",
@@ -886,6 +1103,7 @@
     let finishedNotified = false;
     let brewCompleted = false;
     let peakWeightG = 0;
+    let brewPhase = "pouring"; // "weigh" | "waiting_pour" | "pouring" 
 
     // Wake Lock API (화면 꺼짐 방지)
     let wakeLock = null;
@@ -1429,6 +1647,11 @@
       document.getElementById("scaleFlow").textContent = flowGps.toFixed(1);
       document.getElementById("fsWeight").textContent = weightG.toFixed(1);
       document.getElementById("fsFlow").textContent = flowGps.toFixed(1);
+      if (brewPhase === "weigh") {
+        renderWeighPanel();
+      } else if (brewPhase === "waiting_pour" && newG >= 1.0 && !timerInterval && !brewCompleted) {
+        beginPourTimerInterval();
+      }
       evaluateFinalStepLiftOff();
       renderSteps();
     }
@@ -1446,6 +1669,11 @@
           document.getElementById("scaleFlow").textContent = flowGps.toFixed(1);
           document.getElementById("fsWeight").textContent = weightG.toFixed(1);
           document.getElementById("fsFlow").textContent = flowGps.toFixed(1);
+          if (brewPhase === "weigh") {
+            renderWeighPanel();
+          } else if (brewPhase === "waiting_pour" && w >= 1.0 && !timerInterval && !brewCompleted) {
+            beginPourTimerInterval();
+          }
           evaluateFinalStepLiftOff();
           renderSteps();
         } else if (cmd === 0x05) {
@@ -1657,6 +1885,29 @@
         ? `추출 완료 · ${cur.label}`
         : cur.label;
 
+      const stepSpan = Math.max(1, stepPourG);
+      const pouredInStep = Math.max(0, weightG - prevTargetG);
+      const waterPct = Math.max(0, Math.min(100, (pouredInStep / stepSpan) * 100));
+      const carafeWater = document.getElementById("fsCarafeWater");
+      const carafePct = document.getElementById("fsCarafePct");
+      const carafeSub = document.getElementById("fsCarafeSub");
+      const timerWaterFill = document.getElementById("timerWaterFill");
+
+      if (carafeWater) {
+        carafeWater.style.height = waterPct + "%";
+        carafeWater.classList.remove("perfect", "over");
+        if (weightG > cur.targetG + 2) carafeWater.classList.add("over");
+        else if (Math.abs(weightG - cur.targetG) <= 2) carafeWater.classList.add("perfect");
+      }
+      if (carafePct) carafePct.textContent = String(Math.round(waterPct));
+      if (carafeSub) carafeSub.textContent = `${pouredInStep.toFixed(0)} / ${stepSpan}g`;
+      if (timerWaterFill) {
+        timerWaterFill.style.width = waterPct + "%";
+        timerWaterFill.classList.remove("perfect", "over");
+        if (weightG > cur.targetG + 2) timerWaterFill.classList.add("over");
+        else if (Math.abs(weightG - cur.targetG) <= 2) timerWaterFill.classList.add("perfect");
+      }
+
       if (isLastStep) {
         const gPct = cur.targetG > 0 ? Math.min(100, Math.round((weightG / cur.targetG) * 100)) : 100;
         fsMeta.textContent = `목표 시간 없음 · 누적 ${cur.targetG}g (남은 ${remainG.toFixed(0)}g)`;
@@ -1690,16 +1941,53 @@
       }).join("");
     }
 
-    function startTimer() {
-      ensureAudioCtx();
-      requestWakeLock();
-      openBrewOverlay();
-      document.getElementById("fsPauseBtn").textContent = "일시정지";
-      if (timerInterval) return;
-      sendCmd(0x02, "타이머시작(0x02)");
-      if (timerSec === 0) {
-        speakStep(stepIdx);
+    function renderWeighPanel() {
+      const panel = document.getElementById("fsWeighPanel");
+      const brewGroup = document.getElementById("fsBrewStageGroup");
+      if (!panel || !brewGroup) return;
+      const target = Math.max(1, parseFloat(activeRecipe?.beanDoseG) || 17);
+      const pct = Math.max(0, Math.min(100, (weightG / target) * 100));
+      const fill = document.getElementById("fsWeighFill");
+      const curEl = document.getElementById("fsWeighCurrent");
+      const tgtEl = document.getElementById("fsWeighTarget");
+      const statusEl = document.getElementById("fsWeighStatus");
+      if (curEl) curEl.textContent = weightG.toFixed(1);
+      if (tgtEl) tgtEl.textContent = String(target);
+      if (fill) {
+        fill.style.width = pct + "%";
+        fill.classList.remove("done", "over");
+        if (weightG > target + 1.5) fill.classList.add("over");
+        else if (weightG >= target - 0.5) fill.classList.add("done");
       }
+      if (statusEl) {
+        if (weightG <= 0.2) statusEl.textContent = "저울 무게 대기 중";
+        else if (Math.abs(weightG - target) <= 0.5) statusEl.textContent = "목표 도달! [다음]을 누르세요";
+        else if (weightG > target + 1.5) statusEl.textContent = `목표 초과 (+${(weightG - target).toFixed(1)}g)`;
+        else statusEl.textContent = `계량 중 (${pct.toFixed(0)}%)`;
+      }
+    }
+    function setOverlayPhaseUI() {
+      const panel = document.getElementById("fsWeighPanel");
+      const brewGroup = document.getElementById("fsBrewStageGroup");
+      if (brewPhase === "weigh") {
+        panel?.classList.remove("hidden");
+        brewGroup?.classList.add("hidden");
+        renderWeighPanel();
+      } else {
+        panel?.classList.add("hidden");
+        brewGroup?.classList.remove("hidden");
+      }
+      const lbl = document.getElementById("fsTimerLabel");
+      if (lbl) {
+        lbl.textContent = brewPhase === "waiting_pour" ? "무게 감지 대기 중 (붓기 시작 시 자동 진행)" : "타이머";
+      }
+    }
+    function beginPourTimerInterval() {
+      if (timerInterval || brewCompleted) return;
+      brewPhase = "pouring";
+      setOverlayPhaseUI();
+      sendCmd(0x02, "타이머시작(0x02)");
+      speakStep(stepIdx);
       timerInterval = setInterval(() => {
         timerSec++;
         renderTimer();
@@ -1714,6 +2002,37 @@
         }
         renderSteps();
       }, 1000);
+    }
+    function enterPourStageFromWeigh() {
+      brewPhase = "waiting_pour";
+      timerSec = 0;
+      stepIdx = 0;
+      finishedNotified = false;
+      brewCompleted = false;
+      peakWeightG = 0;
+      setOverlayPhaseUI();
+      renderTimer();
+      renderSteps();
+      speakText("원두 계량이 완료되었습니다. 저울에 무게가 감지되면 타이머가 시작됩니다.");
+    }
+
+    function startTimer() {
+      ensureAudioCtx();
+      requestWakeLock();
+      openBrewOverlay();
+      document.getElementById("fsPauseBtn").textContent = "일시정지";
+      if (brewPhase === "weigh") {
+        setOverlayPhaseUI();
+        return;
+      }
+      if (timerInterval) return;
+      if (weightG >= 1.0) {
+        beginPourTimerInterval();
+      } else {
+        brewPhase = "waiting_pour";
+        setOverlayPhaseUI();
+        speakText("무게가 감지되면 타이머가 시작됩니다.");
+      }
     }
 
     function pauseTimer() {
@@ -1766,6 +2085,8 @@
     });
     document.getElementById("fsNextBtn").addEventListener("click", nextStep);
     document.getElementById("fsResetBtn").addEventListener("click", resetTimer);
+    document.getElementById("fsWeighTareBtn").addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
+    document.getElementById("fsWeighNextBtn").addEventListener("click", enterPourStageFromWeigh);
     document.getElementById("fsFinishBtn").addEventListener("click", () => finishBrew("추출종료 버튼"));
     document.getElementById("fsCloseAfterFinishBtn").addEventListener("click", closeBrewOverlay);
 
@@ -1882,6 +2203,7 @@
         newModeBtn.classList.remove("hidden");
         document.getElementById("recName").value = recipe.name || "";
         document.getElementById("recClicks").value = recipe.clicks ?? 32;
+        document.getElementById("recBeanDose").value = recipe.beanDoseG ?? 17;
         document.getElementById("recTemp").value = recipe.temp ?? 90;
         document.getElementById("recNote").value = recipe.note || "";
         populateRecipeSelectors(
@@ -1897,6 +2219,7 @@
         newModeBtn.classList.add("hidden");
         document.getElementById("recName").value = "";
         document.getElementById("recClicks").value = 32;
+        document.getElementById("recBeanDose").value = 17;
         document.getElementById("recTemp").value = 90;
         document.getElementById("recNote").value = "";
         populateRecipeSelectors(currentGrinder().id, activeBeanFilter !== "ALL" ? activeBeanFilter : "기본 블랜드");
@@ -1965,6 +2288,7 @@
             <div class="spec-pills">
               <span class="spec-pill">${info.grinder?.name || "-"} · ${info.beanName}</span>
               <span class="spec-pill click">클릭 ${r.clicks} · ${pm != null ? Math.round(pm) + " ±" + (info.errPlusMinus ?? 0).toFixed(1) + "μm" : "-"}</span>
+              <span class="spec-pill">원두 ${r.beanDoseG ?? 17}g</span>
               <span class="spec-pill temp">물온도 ${r.temp}℃</span>
             </div>
             <div class="step-chips">${chips}</div>
@@ -1986,9 +2310,11 @@
     };
     window.startRecipe = (idx) => {
       activeRecipe = state.recipes[idx];
-      timerSec = 0; stepIdx = 0; finishedNotified = false;
-      renderTimer(); renderSteps();
-      document.querySelector('.tab-btn[data-tab="timer"]').click();
+      resetBrewSession();
+      brewPhase = "weigh";
+      openBrewOverlay();
+      setOverlayPhaseUI();
+      speakText(`${activeRecipe.name}, 원두 ${activeRecipe.beanDoseG || 17}그램을 계량해 주세요.`);
     };
     window.delRecipe = (idx) => {
       const target = state.recipes[idx];
@@ -2000,6 +2326,7 @@
     document.getElementById("saveRecipeBtn").addEventListener("click", () => {
       const name = document.getElementById("recName").value.trim() || "새 레시피";
       const clicks = parseFloat(document.getElementById("recClicks").value) || 32;
+      const beanDoseG = parseFloat(document.getElementById("recBeanDose").value) || 17;
       const temp = parseFloat(document.getElementById("recTemp").value) || 90;
       const grinderId = document.getElementById("recGrinderSelect").value || currentGrinder().id;
       const grinderObj = state.grinders.find(g => g.id === grinderId) || currentGrinder();
@@ -2011,13 +2338,13 @@
       if (editingRecipeId) {
         const idx = state.recipes.findIndex(r => r.id === editingRecipeId);
         if (idx !== -1) {
-          const updated = { ...state.recipes[idx], name, grinderId, grinderName: grinderObj.name, beanName, clicks, temp, note, steps };
+          const updated = { ...state.recipes[idx], name, grinderId, grinderName: grinderObj.name, beanName, clicks, beanDoseG, temp, note, steps };
           state.recipes[idx] = updated;
           if (activeRecipe?.id === editingRecipeId) activeRecipe = updated;
         }
         setRecipeFormMode(null);
       } else {
-        const created = { id: "r_" + Date.now(), name, grinderId, grinderName: grinderObj.name, beanName, clicks, temp, note, steps };
+        const created = { id: "r_" + Date.now(), name, grinderId, grinderName: grinderObj.name, beanName, clicks, beanDoseG, temp, note, steps };
         state.recipes.unshift(created);
         if (!activeRecipe) activeRecipe = created;
         setRecipeFormMode(null);
