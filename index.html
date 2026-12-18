@@ -1,317 +1,3071 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pour Guide Prototype v2</title>
+  <meta name="theme-color" content="#3e2723" />
+  <title>홈카페 허브 — 분쇄도 · 타이머 · 레시피</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --bg: #f8f5f2;
-      --card: #ffffff;
-      --ink: #1e1c1a;
-      --muted: #76706a;
-      --ring-track: #e6e0da;
-      --pour: #16a34a;
-      --near: #0284c7;
-      --wait: #ea580c;
-      --ok: #0f766e;
-      --warn: #dc2626;
+      --bg: #f6f2ec;
+      --surface: #ffffff;
+      --surface-soft: #efe9e0;
+      --ink: #241914;
+      --muted: #6d5d54;
+      --accent: #5d3a28;
+      --accent-2: #c46d3b;
+      --border: #dfd5c8;
+      --ok: #2e6f4e;
+      --radius: 14px;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
       background: var(--bg);
       color: var(--ink);
+      line-height: 1.5;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(246, 242, 236, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .wrap {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 14px 16px;
+    }
+    .top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .card h2, .card h3 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    input, select, textarea {
+      border: 1px solid var(--border);
+      background: #fcfaf7;
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.92rem;
+    }
+    input[type="number"] { width: 105px; }
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    button.warn {
+      background: var(--accent-2);
+      color: #fff;
+      border-color: var(--accent-2);
+    }
+    button.danger {
+      background: #fff3f0;
+      color: #9e2a1c;
+      border-color: #f0c2b8;
+    }
+    .nudge-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .nudge-btn {
+      padding: 6px 4px;
+      font-size: 0.78rem;
+      border-radius: 8px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 10px 0 14px;
+    }
+    .kpi {
+      background: var(--surface-soft);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .kpi .label { font-size: 0.78rem; color: var(--muted); }
+    .kpi .val { font-size: 1.55rem; font-weight: 800; color: var(--accent); margin-top: 2px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      margin-top: 8px;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 7px 6px;
+      text-align: left;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: var(--surface-soft);
+      color: var(--accent);
+    }
+    .spec-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 6px 0;
+    }
+    .spec-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--surface-soft);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+    .spec-pill.click { background: #fff4ec; color: #8c3d12; border-color: #ebc5ad; }
+    .spec-pill.temp { background: #eef5f9; color: #1d4e6b; border-color: #c2d9e6; }
+    .step-builder-row {
+      display: grid;
+      grid-template-columns: 1.25fr 0.48fr 0.52fr 0.72fr 0.72fr auto;
+      gap: 5px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .step-cum-badge {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 6px 4px;
+      border-radius: 8px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .step-time-wrap {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .step-time-wrap input {
+      width: 100%;
+      min-width: 0;
+      padding: 7px 6px;
+      text-align: center;
+    }
+    .step-builder-row input { width: 100%; min-width: 0; }
+    .step-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+    .step-chip {
+      font-size: 0.78rem;
+      padding: 2px 8px;
+      border-radius: 7px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .step-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 8px;
+      background: #fcfaf7;
+    }
+    .step-item.active {
+      border-color: var(--accent-2);
+      background: #fff6ef;
+    }
+    .step-item.done {
+      opacity: 0.65;
+    }
+    .recipe-accordion {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 8px;
+      background: #fcfaf7;
+      overflow: hidden;
+    }
+    .recipe-accordion-head {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      text-align: left;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .recipe-accordion-head:hover {
+      background: var(--surface-soft);
+    }
+    .recipe-accordion-chevron {
+      font-size: 0.85rem;
+      color: var(--muted);
+      transition: transform 0.2s ease;
+    }
+    .recipe-accordion.open .recipe-accordion-chevron {
+      transform: rotate(180deg);
+    }
+    .recipe-accordion-body {
+      display: none;
+      padding: 12px 14px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .recipe-accordion.open .recipe-accordion-body {
+      display: block;
+    }
+    .recipe-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 950;
+      background: rgba(24, 17, 13, 0.65);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .recipe-modal-card {
+      width: 100%;
+      max-width: 720px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+    .log-box {
+      background: #1b1512;
+      color: #e8ddd3;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem;
+      padding: 10px;
+      border-radius: 10px;
+      max-height: 140px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+    .hidden { display: none !important; }
+
+    /* Fullscreen Focus Brew Overlay */
+    .brew-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: #1c1512;
+      color: #f6f2ec;
+      display: flex;
+      flex-direction: column;
+      padding: 18px 18px 24px;
+      overflow-y: auto;
+    }
+    .brew-overlay-inner {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 100%;
+    }
+    .fs-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .fs-recipe-name {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #e8ddd3;
+    }
+    .fs-wake-pill {
+      display: inline-block;
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+      color: #d7c7bb;
+    }
+    .fs-timer-hero {
+      text-align: center;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 20px;
+      padding: 18px 14px;
+    }
+    .fs-timer-hero .label {
+      font-size: 0.9rem;
+      letter-spacing: 0.04em;
+      color: #d7c7bb;
+      font-weight: 700;
+    }
+    .fs-timer-hero .hero-val {
+      font-size: clamp(3.4rem, 14vw, 5.6rem);
+      font-weight: 900;
+      line-height: 1.02;
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+    }
+    .fs-section-tag {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #e8c7b0;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .fs-scale-panel {
+      background: rgba(255,255,255,0.05);
+      border: 1.5px solid rgba(243, 181, 142, 0.45);
+      border-radius: 20px;
+      padding: 16px 14px;
+    }
+    .fs-scale-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      text-align: center;
+    }
+    @media (min-width: 560px) {
+      .fs-scale-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+    .fs-scale-box {
+      background: rgba(0,0,0,0.28);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      padding: 14px 8px;
+    }
+    .fs-scale-box .label {
+      font-size: 0.84rem;
+      color: #d7c7bb;
+      font-weight: 600;
+    }
+    .fs-scale-box .big {
+      font-size: clamp(2.1rem, 8vw, 3.5rem);
+      font-weight: 900;
+      line-height: 1.08;
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+    }
+    .fs-scale-box .unit {
+      font-size: 0.9rem;
+      color: #e8ddd3;
+      margin-left: 2px;
+    }
+    .fs-pour-panel {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #3f261b, #261812);
+      border: 2px solid #c46d3b;
+      border-radius: 20px;
+      padding: 16px 16px;
+    }
+    .pour-water-layout {
+      display: grid;
+      grid-template-columns: 146px 1fr;
+      gap: 16px;
+      align-items: center;
+      margin-top: 10px;
+    }
+    @media (max-width: 540px) {
+      .pour-water-layout {
+        grid-template-columns: 122px 1fr;
+      }
+    }
+    .carafe-stage {
+      position: relative;
+      width: 100%;
+      height: 176px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    .pour-stream {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 6px;
+      height: 0;
+      transform: translateX(-50%);
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(224, 242, 254, 0.95), rgba(56, 189, 248, 0.65));
+      box-shadow: 0 0 12px rgba(125, 211, 252, 0.75);
+      opacity: 0;
+      transition: height 0.2s ease, opacity 0.2s ease;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .pour-stream.active {
+      opacity: 1;
+      height: 122px;
+      animation: streamPulse 0.45s ease-in-out infinite;
+    }
+    @keyframes streamPulse {
+      0%, 100% { width: 5px; }
+      50% { width: 8px; }
+    }
+    .carafe-tank {
+      position: relative;
+      width: 100%;
+      height: 158px;
+      border-radius: 16px 16px 32px 32px;
+      border: 2px solid rgba(255,255,255,0.34);
+      background:
+        repeating-linear-gradient(
+          to top,
+          rgba(255,255,255,0.16) 0 1px,
+          transparent 1px 25%
+        ),
+        linear-gradient(180deg, rgba(255,255,255,0.09), rgba(0,0,0,0.48));
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      box-shadow:
+        inset 0 0 22px rgba(0,0,0,0.55),
+        inset 8px 0 16px rgba(255,255,255,0.08),
+        0 10px 24px rgba(0,0,0,0.32);
+    }
+    .carafe-tank::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 8px;
+      width: 12px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.22), transparent);
+      border-radius: 999px;
+      z-index: 4;
+      pointer-events: none;
+    }
+    .carafe-water {
+      position: relative;
+      width: 100%;
+      height: 0%;
+      background: linear-gradient(180deg, rgba(125, 211, 252, 0.82) 0%, rgba(14, 165, 233, 0.92) 45%, rgba(3, 105, 161, 0.98) 100%);
+      transition: height 0.25s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
+      box-shadow: 0 -4px 18px rgba(56, 189, 248, 0.45);
+    }
+    .carafe-water.perfect {
+      background: linear-gradient(180deg, rgba(110, 231, 183, 0.85) 0%, rgba(16, 185, 129, 0.94) 55%, rgba(4, 120, 87, 0.98) 100%);
+      box-shadow: 0 -4px 18px rgba(52, 211, 153, 0.48);
+    }
+    .carafe-water.over {
+      background: linear-gradient(180deg, rgba(253, 164, 175, 0.86) 0%, rgba(244, 63, 94, 0.94) 55%, rgba(190, 18, 60, 0.98) 100%);
+      box-shadow: 0 -4px 18px rgba(251, 113, 133, 0.48);
+    }
+    .carafe-wave {
+      position: absolute;
+      top: -9px;
+      left: -50%;
+      width: 200%;
+      height: 18px;
+      border-radius: 44%;
+      background: rgba(255,255,255,0.42);
+      animation: waterWave 2.1s ease-in-out infinite;
+    }
+    .carafe-target-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 14%;
+      border-top: 2px dashed rgba(254, 240, 138, 0.85);
+      z-index: 3;
+      pointer-events: none;
+    }
+    .carafe-target-tag {
+      position: absolute;
+      right: 6px;
+      top: -18px;
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: #fef08a;
+      background: rgba(0,0,0,0.55);
+      padding: 1px 5px;
+      border-radius: 6px;
+    }
+    @keyframes waterWave {
+      0%, 100% { transform: translateX(-2%) rotate(0deg); }
+      50% { transform: translateX(2%) rotate(1.6deg); }
+    }
+    .carafe-label {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.78);
+    }
+    .carafe-label .g {
+      font-size: 1.55rem;
+      font-weight: 900;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .carafe-label .sub {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #f0f9ff;
+      background: rgba(0,0,0,0.35);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-top: 3px;
+    }
+    .pour-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .pour-pill {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.09);
+      border: 1px solid rgba(255,255,255,0.16);
+      color: #f6ede6;
+    }
+    .timer-water-bar {
+      position: relative;
+      width: 100%;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin: 8px 0 10px;
+    }
+    .timer-water-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #0284c7);
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+    .timer-water-fill.perfect {
+      background: linear-gradient(90deg, #34d399, #059669);
+    }
+    .timer-water-fill.over {
+      background: linear-gradient(90deg, #fb7185, #e11d48);
+    }
+    .fs-pour-title {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+    .pour-grade-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      border: 1.5px solid transparent;
+    }
+    .pour-grade-badge.perfect {
+      background: rgba(46, 160, 96, 0.25);
+      color: #7dffb3;
+      border-color: #5ee69a;
+    }
+    .pour-grade-badge.good {
+      background: rgba(235, 175, 52, 0.22);
+      color: #ffd97d;
+      border-color: #f3c453;
+    }
+    .pour-grade-badge.bad {
+      background: rgba(224, 72, 62, 0.25);
+      color: #ff9c94;
+      border-color: #ff776e;
+    }
+    .pour-grade-badge.neutral {
+      background: rgba(255, 255, 255, 0.12);
+      color: #d7c7bb;
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+    .fs-current-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.98rem;
+      color: #f6ede6;
+    }
+    .fs-progress-bar {
+      width: 100%;
+      height: 10px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .fs-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #c46d3b;
+      transition: width 0.25s ease;
+    }
+    .fs-finish-banner {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(46, 111, 78, 0.28);
+      border: 1.5px solid #6fd19c;
+      color: #e8fff2;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-weight: 700;
+    }
+    .fs-stage-rail {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 4px 2px 6px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .fs-stage-rail::-webkit-scrollbar { display: none; }
+    .fs-rail-pill {
+      flex: 1 0 auto;
+      min-width: 68px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-align: center;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.16);
+      color: #d7c7bb;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .fs-rail-pill.active {
+      background: #c46d3b;
+      border-color: #f3b58e;
+      color: #fff;
+      box-shadow: 0 0 0 2px rgba(243, 181, 142, 0.28);
+    }
+    .fs-rail-pill.done {
+      background: rgba(46, 111, 78, 0.35);
+      border-color: #6fd19c;
+      color: #dffae9;
+    }
+    .fs-steps-vertical {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: auto;
+    }
+    .fs-step-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      font-size: 0.94rem;
+    }
+    .fs-step-row.active {
+      background: rgba(196, 109, 59, 0.26);
+      border-color: #f3b58e;
+    }
+    .fs-step-row.done {
+      opacity: 0.55;
+    }
+    .fs-step-badge {
+      font-size: 0.76rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.14);
+      color: #f6ede6;
+      white-space: nowrap;
+    }
+    .fs-controls {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: auto;
+    }
+    .fs-controls button {
+      padding: 13px 8px;
+      font-size: 0.92rem;
+      border-radius: 12px;
+    }
+    .fs-weigh-panel {
+      background: rgba(255,255,255,0.05);
+      border: 1.5px solid rgba(243, 181, 142, 0.45);
+      border-radius: 20px;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .weigh-meter {
+      position: relative;
+      width: 100%;
+      height: 76px;
+      border-radius: 18px;
+      background: rgba(0,0,0,0.38);
+      border: 1.5px solid rgba(255,255,255,0.16);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+    }
+    .weigh-meter-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0%;
+      background: linear-gradient(90deg, #c46d3b, #e89b5a);
+      transition: width 0.2s ease, background 0.2s ease;
+      z-index: 0;
+    }
+    .weigh-meter-fill.done {
+      background: linear-gradient(90deg, #2e8b57, #5ee69a);
+    }
+    .weigh-meter-fill.over {
+      background: linear-gradient(90deg, #d97706, #ff776e);
+    }
+    .weigh-meter-text {
+      position: relative;
+      z-index: 1;
+      font-size: 1.9rem;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.45);
+      font-variant-numeric: tabular-nums;
+    }
+    .weigh-meter-target {
+      position: relative;
+      z-index: 1;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #fff;
+      background: rgba(0,0,0,0.35);
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+    .weigh-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .weigh-actions button {
+      padding: 15px 12px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      border-radius: 14px;
+    }
+      .fs-countdown-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(12, 8, 6, 0.72);
+      backdrop-filter: blur(4px);
+      pointer-events: none;
+    }
+    .fs-countdown-box {
+      min-width: 220px;
+      padding: 28px 36px;
+      border-radius: 28px;
+      background: linear-gradient(145deg, #4b2d1f, #261610);
+      border: 3px solid #f3b58e;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      text-align: center;
+      color: #fff;
+    }
+    .fs-countdown-label {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #f3c4a5;
+      margin-bottom: 6px;
+    }
+    .fs-countdown-num {
+      font-size: clamp(4.2rem, 18vw, 6.8rem);
+      font-weight: 900;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+    }
+
+    .circle-water-wrap {
       display: flex;
       justify-content: center;
-      padding: 20px 14px 48px;
+      align-items: center;
+      margin: 6px 0;
     }
-    .app { width: 100%; max-width: 420px; }
-    .topbar {
-      display: flex; justify-content: space-between; align-items: center;
-      font-size: 13px; color: var(--muted); margin-bottom: 6px;
+    .circle-water-stage {
+      position: relative;
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      border: 3px solid rgba(243, 181, 142, 0.72);
+      background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.14), rgba(0,0,0,0.58));
+      overflow: hidden;
+      box-shadow:
+        inset 0 0 28px rgba(0,0,0,0.6),
+        0 14px 32px rgba(0,0,0,0.38);
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .pill {
-      background: #efeae4; padding: 4px 10px; border-radius: 999px; font-weight: 600;
+    .circle-water-stage.sm {
+      width: 158px;
+      height: 158px;
     }
-    .elapsed {
-      text-align: center; font-size: 38px; font-weight: 700;
-      font-variant-numeric: tabular-nums; letter-spacing: -0.02em; margin: 4px 0 14px;
+    .circle-water-fill {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 0%;
+      background: linear-gradient(180deg, rgba(125, 211, 252, 0.84) 0%, rgba(14, 165, 233, 0.94) 50%, rgba(3, 105, 161, 0.98) 100%);
+      transition: height 0.25s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
+      box-shadow: 0 -4px 18px rgba(56, 189, 248, 0.45);
     }
-    .gauge-wrap {
-      position: relative; width: 244px; height: 244px; margin: 0 auto 18px;
-      display: grid; place-items: center;
+    .circle-water-fill.bean {
+      background: linear-gradient(180deg, rgba(196, 109, 59, 0.84) 0%, rgba(120, 66, 38, 0.95) 60%, rgba(69, 35, 20, 0.99) 100%);
+      box-shadow: 0 -4px 18px rgba(196, 109, 59, 0.45);
     }
-    svg { width: 244px; height: 244px; transform: rotate(-90deg); }
-    .ring-bg { fill: none; stroke: var(--ring-track); stroke-width: 14; }
-    .ring-fg {
-      fill: none; stroke: var(--pour); stroke-width: 14; stroke-linecap: round;
-      transition: stroke-dashoffset 0.08s linear, stroke 0.2s ease;
+    .circle-water-fill.perfect {
+      background: linear-gradient(180deg, rgba(110, 231, 183, 0.86) 0%, rgba(16, 185, 129, 0.95) 55%, rgba(4, 120, 87, 0.99) 100%);
+      box-shadow: 0 -4px 18px rgba(52, 211, 153, 0.48);
     }
-    .gauge-center {
-      position: absolute; inset: 22px; border-radius: 50%; background: var(--card);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.05); text-align: center; padding: 12px;
+    .circle-water-fill.over {
+      background: linear-gradient(180deg, rgba(253, 164, 175, 0.86) 0%, rgba(244, 63, 94, 0.95) 55%, rgba(190, 18, 60, 0.99) 100%);
+      box-shadow: 0 -4px 18px rgba(251, 113, 133, 0.48);
     }
-    .countdown-center {
-      font-size: 86px; font-weight: 900; color: var(--wait);
-      line-height: 1; font-variant-numeric: tabular-nums;
+    .circle-water-wave {
+      position: absolute;
+      top: -10px;
+      left: -50%;
+      width: 200%;
+      height: 20px;
+      border-radius: 44%;
+      background: rgba(255,255,255,0.42);
+      animation: waterWave 2.1s ease-in-out infinite;
     }
-    .weight { font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.05; }
-    .weight small { font-size: 18px; font-weight: 600; color: var(--muted); }
-    .flow { font-size: 17px; font-weight: 700; color: var(--near); margin-top: 4px; font-variant-numeric: tabular-nums; }
-    .sub-info { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.35; }
-    .badge {
-      margin-top: 8px; padding: 4px 10px; border-radius: 999px;
-      font-size: 12px; font-weight: 700; color: #fff; background: var(--ok);
-      min-height: 24px; display: inline-flex; align-items: center;
+    .circle-water-center {
+      position: relative;
+      z-index: 6;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.88);
     }
-    .badge.wait { background: var(--wait); }
-    .badge.near { background: var(--near); }
-    .badge.warn { background: var(--warn); }
-    .badge.empty { opacity: 0; }
+    .circle-water-weight {
+      font-size: clamp(2rem, 7vw, 2.75rem);
+      font-weight: 900;
+      line-height: 1.02;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .circle-water-stage.sm .circle-water-weight {
+      font-size: 1.8rem;
+    }
+    .circle-water-flow {
+      margin-top: 6px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #fef08a;
+      background: rgba(0,0,0,0.42);
+      border: 1px solid rgba(255,255,255,0.18);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+    .circle-water-sub {
+      margin-top: 5px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #f0f9ff;
+      background: rgba(0,0,0,0.34);
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
 
-    .step-card {
-      background: var(--card); border-radius: 16px; padding: 16px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.04); margin-bottom: 10px;
-    }
-    .step-tag { font-size: 12px; font-weight: 700; color: var(--near); margin-bottom: 4px; }
-    .step-title { font-size: 18px; font-weight: 800; }
-    .step-sub { font-size: 15px; font-weight: 600; margin-top: 4px; }
-    .step-desc { font-size: 13px; color: var(--muted); margin-top: 8px; }
-    .next-card {
-      background: #f1ece6; border-radius: 14px; padding: 12px 14px;
-      color: var(--muted); font-size: 13px;
-    }
-    .controls {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 14px;
-    }
-    button {
-      border: 0; border-radius: 12px; padding: 11px 8px; font-weight: 700;
-      cursor: pointer; background: #e7e1da; color: var(--ink); font-size: 13px;
-    }
-    button.primary { background: var(--ink); color: #fff; }
-    button.warn-btn { background: #fee2e2; color: var(--warn); }
   </style>
 </head>
 <body>
-  <div class="app">
-    <div class="topbar">
-      <span id="recipeLabel">블루밍 · 15g</span>
-      <span class="pill">Scale Integrated</span>
+  <header>
+    <div class="wrap">
+      <div class="top-row">
+        <div>
+          <h1>홈카페 허브</h1>
+        </div>
+        <div class="row">
+          <button id="exportBtn" title="데이터 백업">백업</button>
+          <button id="importBtn" title="데이터 복원">복원</button>
+          <input id="importFile" type="file" accept=".json" class="hidden" />
+        </div>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="recipes">1. 레시피</button>
+        <button class="tab-btn" data-tab="grinder">2. 그라인더 분쇄도</button>
+        <button class="tab-btn" data-tab="timer">3. 브루잉 타이머 (저울)</button>
+        <button class="tab-btn" data-tab="settings">4. 설정</button>
+      </div>
     </div>
-    <div class="elapsed" id="elapsed">00:00.0</div>
+  </header>
 
-    <div class="gauge-wrap">
-      <svg viewBox="0 0 244 244">
-        <circle class="ring-bg" cx="122" cy="122" r="106" />
-        <circle class="ring-fg" id="ringFg" cx="122" cy="122" r="106" />
-      </svg>
-      <div class="gauge-center" id="gaugeCenter">
-        <div class="weight" id="weight">0.0<small>g</small></div>
-        <div class="flow" id="flow">0.0 g/s</div>
-        <div class="sub-info" id="subInfo">남은 40.0g · 목표 40g</div>
-        <div class="badge empty" id="badge">딱 맞아요!</div>
+  <main class="wrap">
+    <!-- TAB 1: GRINDER -->
+    <section id="tab-grinder" class="hidden">
+      <div class="card" style="margin-top:14px;">
+        <div class="row" style="justify-content:space-between;">
+          <div class="row">
+            <strong>그라인더 관리</strong>
+            <select id="grinderSelect" aria-label="그라인더 선택"></select>
+            <button id="addGrinderBtn">+ 그라인더</button>
+            <button id="delGrinderBtn" class="danger">삭제</button>
+          </div>
+          <span class="muted">선택한 그라인더의 실측·예측이 레시피와 연동됩니다.</span>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <h2>양방향 분쇄도 예측기</h2>
+          <div class="row" style="margin-bottom:10px;">
+            <label class="muted">모델:</label>
+            <select id="calcMode">
+              <option value="interp">구간 선형 보간 (기본)</option>
+              <option value="reg">전체 선형 회귀 추세선</option>
+            </select>
+            <span id="brewBadge" class="badge">-</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="label">클릭 → 예상 μm (±오차)</div>
+              <div class="val" id="predMicron">-</div>
+              <input id="clickInput" type="number" step="0.5" value="32" style="width:100%;margin-top:6px;text-align:center;" />
+              <div class="nudge-row">
+                <button type="button" class="nudge-btn" onclick="nudgeClick(-1)">-1</button>
+                <button type="button" class="nudge-btn" onclick="nudgeClick(-0.5)">-0.5</button>
+                <button type="button" class="nudge-btn" onclick="nudgeClick(0.5)">+0.5</button>
+                <button type="button" class="nudge-btn" onclick="nudgeClick(1)">+1</button>
+              </div>
+            </div>
+            <div class="kpi">
+              <div class="label">목표 μm → 추천 클릭</div>
+              <div class="val" id="predClick">-</div>
+              <input id="micronInput" type="number" step="10" value="750" style="width:100%;margin-top:6px;text-align:center;" />
+            </div>
+            <div class="kpi">
+              <div class="label">회귀 R² / 기울기</div>
+              <div class="val" id="regInfo" style="font-size:1rem;">-</div>
+              <div class="muted" id="slopeInfo">-</div>
+            </div>
+          </div>
+          <canvas id="micronChart" height="190"></canvas>
+        </div>
+
+        <div class="card">
+          <h2>실측 데이터 (클릭 ↔ 마이크론)</h2>
+          <div class="row" style="margin-bottom:8px;">
+            <label class="muted">원두 필터:</label>
+            <select id="beanFilterSelect" style="flex:1;min-width:140px;"></select>
+            <button type="button" id="addBeanBtn">+ 원두</button>
+          </div>
+          <div class="muted" style="margin-bottom:6px;">
+            기준: 언스페셜티 분쇄도 가이드 · 각 측정값의 ±오차까지 직접 입력하면 전체 오차범위를 반영해 평균·범위를 계산합니다.
+          </div>
+          <div class="row" style="margin-bottom:6px;">
+            <input id="mBean" type="text" list="beanDatalist" placeholder="원두명 (예: 만개 블랜드)" style="flex:1;min-width:130px;" />
+            <datalist id="beanDatalist"></datalist>
+            <input id="mClick" type="number" step="0.5" placeholder="클릭" style="width:78px;" />
+            <input id="mNote" type="text" placeholder="메모 (선택)" style="flex:1;min-width:100px;" />
+          </div>
+          <div class="row" style="margin-bottom:8px;">
+            <input id="mVal1" type="number" step="1" placeholder="1차 μm" style="width:92px;" />
+            <input id="mErr1" type="number" step="1" min="0" placeholder="±오차1 (예:140)" style="width:118px;" />
+            <input id="mVal2" type="number" step="1" placeholder="2차 μm (선택)" style="width:106px;" />
+            <input id="mErr2" type="number" step="1" min="0" placeholder="±오차2 (선택)" style="width:110px;" />
+            <button id="addMeasBtn" class="primary">추가</button>
+          </div>
+          <table>
+            <thead>
+              <tr><th>원두</th><th>클릭</th><th>1차/2차 (측정±오차)</th><th>평균±통합오차 (범위)</th><th>메모</th><th></th></tr>
+            </thead>
+            <tbody id="measTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TIMER & SCALE -->
+    <section id="tab-timer" class="hidden">
+      <div class="grid">
+        <div class="card">
+          <h2>타임모어 닷(TES017) & 타이머</h2>
+          <div class="row" style="margin-bottom:10px;">
+            <button id="bleConnectBtn" class="primary">BLE 저울 연결</button>
+            <button id="bleDisconnectBtn" class="hidden">연결 해제</button>
+            <button id="tareBtn">영점 (Tare)</button>
+            <button id="battBtn">배터리</button>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="label" id="scaleWeightLabel">누적 무게 (g)</div>
+              <div class="val" id="scaleWeight">0.0</div>
+              <div class="muted hidden" id="scaleTargetInfo" style="margin-top:4px;font-size:0.78rem;">차수 -g / 총 -g</div>
+              </div>
+            <div class="kpi">
+              <div class="label">실시간 유속 (g/s)</div>
+              <div class="val" id="scaleFlow">0.0</div>
+            </div>
+            <div class="kpi">
+              <div class="label">타이머 / 배터리</div>
+              <div class="val" id="timerDisplay">00:00</div>
+              <div class="muted" id="battDisplay">BLE 미연결</div>
+            </div>
+          </div>
+
+          <button id="startTimerBtn" class="primary" style="width:100%;padding:16px 14px;font-size:1.15rem;font-weight:800;margin-bottom:10px;border-radius:14px;">시작</button>
+          <div class="row" style="margin-bottom:8px;display:grid;grid-template-columns:repeat(2,1fr);gap:8px;">
+            <button id="pauseTimerBtn">일시정지</button>
+            <button id="nextStepBtn" class="warn">다음 단계</button>
+          </div>
+          <div class="row" style="margin-bottom:12px;display:grid;grid-template-columns:repeat(2,1fr);gap:8px;">
+            <button id="timerTareBtn" style="background:#efe9e0;">저울 영점 (Tare)</button>
+            <button id="resetTimerBtn">전체 초기화</button>
+          </div>
+
+          <div id="timerStandaloneNote" class="muted" style="margin-top:4px;">
+            단독 타이머·저울 모드 · 레시피 연동 푸어는 <strong>1. 레시피</strong> 탭에서 <strong>따라내리기</strong>로 시작하세요.
+          </div>
+          <div id="activeRecipeBanner" class="muted hidden" style="margin-bottom:4px;">선택된 레시피 없음</div>
+          <div class="timer-water-bar hidden" title="현재 차수 푸어 진행률">
+            <div class="timer-water-fill" id="timerWaterFill"></div>
+          </div>
+          <div id="stepList" class="hidden"></div>
+        </div>
+
+        <div class="card">
+          <h2>BLE 로그</h2>
+          <div class="log-box" id="bleLog">타임모어 닷(0xA55A) 프로토콜 대기 중...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: RECIPES -->
+    <section id="tab-recipes">
+      <div style="display:flex;flex-direction:column;gap:14px;margin-top:14px;">
+        <div class="card">
+          <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+            <h2 style="margin:0;">저장된 레시피</h2>
+            <button type="button" id="openRecipeModalBtn" class="primary">+ 레시피 추가</button>
+          </div>
+          <div id="recipeList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RECIPE EDITOR MODAL -->
+    <div id="recipeModal" class="recipe-modal hidden" role="dialog" aria-modal="true" aria-label="브루잉 레시피 편집">
+      <div class="recipe-modal-card">
+        <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+          <h2 id="recipeFormTitle" style="margin:0;">새 브루잉 레시피 추가</h2>
+          <div class="row" style="gap:6px;">
+            <button type="button" id="newRecipeModeBtn" class="hidden">+ 신규 작성</button>
+            <button type="button" id="closeRecipeModalBtn">닫기</button>
+          </div>
+        </div>
+        <div class="row" style="margin-bottom:8px;">
+          <input id="recName" type="text" placeholder="레시피 이름 (예: 아이스 1:10)" style="flex:1;min-width:160px;" />
+          <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
+            <span>클릭</span>
+            <input id="recClicks" type="number" step="0.5" value="32" style="width:82px;" />
+          </label>
+          <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
+            <span>원두량g</span>
+            <input id="recBeanDose" type="number" step="0.5" value="17" style="width:82px;" />
+          </label>
+          <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
+            <span>물온도℃</span>
+            <input id="recTemp" type="number" value="90" style="width:82px;" />
+          </label>
+        </div>
+        <div class="row" style="margin-bottom:8px;">
+          <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);flex:1;min-width:140px;">
+            <span>그라인더</span>
+            <select id="recGrinderSelect" style="flex:1;"></select>
+          </label>
+          <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);flex:1;min-width:140px;">
+            <span>원두</span>
+            <select id="recBeanSelect" style="flex:1;"></select>
+          </label>
+          <span id="recPreviewMicron" class="badge">예상 - μm</span>
+        </div>
+
+        <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+          <span class="muted">블루밍 · 푸어 단계별 입력 (단계명 / 목표 분·초 / 푸어양g → 누적 자동합산)</span>
+          <button type="button" id="addStepRowBtn">+ 푸어 단계 추가</button>
+        </div>
+        <div id="stepBuilderRows"></div>
+
+        <textarea id="recNote" rows="2" placeholder="맛 평가 / 추출 노트" style="width:100%;margin:8px 0;"></textarea>
+        <div class="row" style="justify-content:flex-end;">
+          <button type="button" id="cancelEditRecipeBtn">취소</button>
+          <button id="saveRecipeBtn" class="primary">레시피 저장</button>
+        </div>
       </div>
     </div>
 
-    <div class="step-card">
-      <div class="step-tag" id="stepTag">지금 1/3</div>
-      <div class="step-title" id="stepTitle">블루밍</div>
-      <div class="step-sub" id="stepSub">+40g 푸어 (총 40g) · 0:30</div>
-      <div class="step-desc" id="stepDesc">붓고 나서 0:30까지 기다려요.</div>
-    </div>
-    <div class="next-card" id="nextCard">다음 2/3 · 2차 푸어 · +50g 푸어 (총 90g)</div>
+    <!-- TAB 4: SETTINGS -->
+    <section id="tab-settings" class="hidden">
+      <div class="grid">
+        <div class="card">
+          <h2>브루잉 · 알림 설정</h2>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <label class="row" style="justify-content:space-between;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#fcfaf7;cursor:pointer;">
+              <div>
+                <strong>음성 가이드 (TTS)</strong>
+                <div class="muted">단계 시작 및 목표 푸어량을 음성으로 안내합니다.</div>
+              </div>
+              <input id="voiceToggle" type="checkbox" checked style="width:20px;height:20px;" />
+            </label>
+            <label class="row" style="justify-content:space-between;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#fcfaf7;cursor:pointer;">
+              <div>
+                <strong>단계 전환 알림음</strong>
+                <div class="muted">다음 단계로 넘어갈 때 알림음을 재생합니다.</div>
+              </div>
+              <input id="soundToggle" type="checkbox" checked style="width:20px;height:20px;" />
+            </label>
+            <label class="row" style="justify-content:space-between;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#fcfaf7;cursor:pointer;">
+              <div>
+                <strong>화면 꺼짐 방지</strong>
+                <div class="muted">추출 중 화면이 자동으로 꺼지지 않도록 유지합니다.</div>
+              </div>
+              <input id="wakeToggle" type="checkbox" checked style="width:20px;height:20px;" />
+            </label>
+          </div>
+          <div id="wakeStatus" class="muted" style="margin-top:10px;">화면 꺼짐 방지: 대기 중</div>
+        </div>
 
-    <div class="controls">
-      <button class="primary" id="toggleBtn">시작 / 일시정지</button>
-      <button id="pourBtn">+2g 붓기</button>
-      <button class="warn-btn" id="overBtn">+5g 붓기(경고)</button>
-      <button id="resetBtn">초기화</button>
+        <div class="card">
+          <h2>음성 · 소리 테스트</h2>
+          <div class="muted" style="margin-bottom:10px;">
+            3단계 레벨로 소리 크기를 조절하고, TTS 음성과 단계 전환 알림음을 각각 단독으로 테스트합니다.
+          </div>
+          <div class="row" style="justify-content:space-between;margin-bottom:12px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#fcfaf7;">
+            <strong>소리 크기 (3단계)</strong>
+            <div class="row" style="gap:6px;" role="group" aria-label="소리 크기 3단계">
+              <button type="button" class="vol-level-btn" data-vol="low" data-gain="0.08" data-tts="0.35">1단계 (작게)</button>
+              <button type="button" class="vol-level-btn primary" data-vol="mid" data-gain="0.25" data-tts="0.72">2단계 (보통)</button>
+              <button type="button" class="vol-level-btn" data-vol="high" data-gain="0.55" data-tts="1.0">3단계 (크게)</button>
+            </div>
+          </div>
+          <div class="row" style="gap:10px;">
+            <button type="button" id="testVoiceBtn" class="primary" style="flex:1;padding:12px;">음성 테스트</button>
+            <button type="button" id="testSoundBtn" class="warn" style="flex:1;padding:12px;">소리 테스트</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FULLSCREEN BREW FOCUS OVERLAY -->
+  <div id="brewOverlay" class="brew-overlay hidden" role="dialog" aria-modal="true" aria-label="브루잉 전체화면">
+    <div class="brew-overlay-inner">
+      <div id="fsCountdownModal" class="fs-countdown-modal hidden" aria-live="assertive">
+        <div class="fs-countdown-box">
+          <div class="fs-countdown-label" id="fsCountdownLabel">다음 푸어 단계까지</div>
+          <div class="fs-countdown-num" id="fsCountdownNum">5</div>
+        </div>
+      </div>
+      <div class="fs-top">
+        <div>
+          <div class="fs-recipe-name" id="fsRecipeName">레시피</div>
+          <span class="fs-wake-pill" id="fsWakePill">화면 꺼짐 방지: 대기</span>
+        </div>
+        <button id="fsCloseBtn" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.2);">닫기</button>
+      </div>
+
+      <div id="fsWeighPanel" class="fs-weigh-panel hidden">
+        <div class="fs-section-tag">
+          <span>준비 · 원두 계량</span>
+          <span id="fsWeighStatus" style="color:#f3b58e;font-weight:700;">저울 무게 대기 중</span>
+        </div>
+        <div class="circle-water-wrap">
+          <div class="circle-water-stage" aria-label="원두 계량 원형 게이지">
+            <div class="circle-water-fill bean" id="fsWeighFill">
+              <div class="circle-water-wave"></div>
+            </div>
+            <div class="circle-water-center">
+              <div class="circle-water-weight"><span id="fsWeighCurrent">0.0</span>g</div>
+              <div class="circle-water-flow">유속 <span id="fsWeighFlow">0.0</span> g/s</div>
+              <div class="circle-water-sub">목표 <span id="fsWeighTarget">17</span>g · <span id="fsWeighPct">0</span>%</div>
+            </div>
+          </div>
+        </div>
+        <div class="muted" id="fsWeighHint" style="color:#e8ddd3;">
+          컵에 원두를 담으면 목표량만큼 색상이 채워집니다. 계량이 끝나면 [다음]을 눌러 푸어 단계로 넘어가세요.
+        </div>
+        <div class="weigh-actions">
+          <button type="button" id="fsWeighTareBtn" style="background:#3a2c25;color:#fff;border-color:#5a463c;">영점 (Tare)</button>
+          <button type="button" id="fsWeighNextBtn" class="primary">다음 (푸어 단계로)</button>
+        </div>
+        <button type="button" id="fsWeighDirectStartBtn" class="warn" style="width:100%;padding:12px;border-radius:12px;">저울 없이 바로 타이머 시작</button>
+      </div>
+
+      <div id="fsBrewStageGroup" style="display:flex;flex-direction:column;gap:16px;">
+      <div class="fs-timer-hero">
+        <div class="label" id="fsTimerLabel">타이머</div>
+        <div class="hero-val" id="fsTimer">00:00</div>
+      </div>
+
+      <div class="fs-scale-panel">
+        <div class="fs-section-tag">
+          <span>저울 (BLE)</span>
+          <span id="fsScaleHint" style="color:#f3b58e;font-weight:600;">대기 중</span>
+        </div>
+        <div class="fs-scale-grid">
+          <div class="fs-scale-box">
+            <div class="label">현재 무게</div>
+            <div class="big"><span id="fsWeight">0.0</span><span class="unit">g</span></div>
+          </div>
+          <div class="fs-scale-box">
+            <div class="label">차수 목표</div>
+            <div class="big"><span id="fsTargetWeight">0</span><span class="unit">g</span></div>
+          </div>
+          <div class="fs-scale-box">
+            <div class="label">총 목표</div>
+            <div class="big"><span id="fsTotalTargetWeight">0</span><span class="unit">g</span></div>
+          </div>
+          <div class="fs-scale-box">
+            <div class="label">유속</div>
+            <div class="big"><span id="fsFlow">0.0</span><span class="unit">g/s</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fs-pour-panel">
+        <div class="fs-section-tag">
+          <span>현재 푸어 단계</span>
+          <span class="row" style="gap:8px;">
+            <span id="fsStepCounter">0 / 0</span>
+          </span>
+        </div>
+        <div class="fs-stage-rail" id="fsStepList"></div>
+        <div class="pour-water-layout">
+          <div class="circle-water-wrap">
+            <div class="circle-water-stage sm" aria-label="푸어 물 채움 원형 게이지">
+              <div class="pour-stream" id="fsPourStream"></div>
+              <div class="circle-water-fill" id="fsCarafeWater">
+                <div class="circle-water-wave"></div>
+              </div>
+              <div class="circle-water-center">
+                <div class="circle-water-weight"><span id="fsCircleWeight">0.0</span>g</div>
+                <div class="circle-water-flow">유속 <span id="fsCircleFlow">0.0</span> g/s</div>
+                <div class="circle-water-sub" id="fsCircleTargetSub">목표 35g · 남은 35g</div>
+                <div class="circle-water-sub hidden" id="fsStopNotice" style="background:rgba(16,185,129,0.92);color:#fff;font-weight:900;margin-top:4px;">good.멈춰요</div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="fs-pour-title" id="fsCurrentTitle">뜸 들이기</div>
+            <div class="fs-current-meta">
+              <span id="fsCurrentMeta">목표 0:30 · 남은 35g</span>
+              <span id="fsCurrentFinishRule" style="color:#f3b58e;"></span>
+            </div>
+            <div class="pour-pills">
+              <span class="pour-pill" id="fsPourFlowPill">유속 0.0 g/s</span>
+              <span class="pour-pill" id="fsPourRemainPill">남은 35g</span>
+              <span class="pour-pill" id="fsPourCumPill">누적 0 / 35g</span>
+            </div>
+            <div id="fsBeanCheckLine" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.14);font-size:0.86rem;color:#f3e6dc;">
+              드리퍼 원두 기준: <strong>17g</strong> · 현재 저울: <strong>0.0g</strong> (확인 대기)
+            </div>
+          </div>
+        </div>
+        <div class="fs-progress-bar">
+          <div class="fs-progress-fill" id="fsProgressFill"></div>
+        </div>
+        <div id="fsFinishBanner" class="fs-finish-banner hidden">
+          <span id="fsFinishText">추출이 종료되었습니다.</span>
+          <button type="button" id="fsCloseAfterFinishBtn" class="primary">닫기</button>
+        </div>
+      </div>
+
+      <div class="row" style="justify-content:stretch;">
+        <button id="fsTareBtn" style="width:100%;background:#3a2c25;color:#fff;border-color:#5a463c;padding:11px 14px;border-radius:12px;">저울 영점 (Tare)</button>
+      </div>
+      <div class="fs-controls" style="grid-template-columns:repeat(5,1fr);">
+        <button id="fsStartBtn" style="background:#2563eb;color:#fff;border-color:#60a5fa;">시작</button>
+        <button id="fsPauseBtn" class="primary">일시정지</button>
+        <button id="fsNextBtn" class="warn">다음 단계</button>
+        <button id="fsFinishBtn" style="background:#2e6f4e;color:#fff;border-color:#53a87d;">추출종료</button>
+        <button id="fsResetBtn" class="danger">전체 초기화</button>
+      </div>
+      </div>
     </div>
   </div>
 
   <script>
-    const OVERSHOOT_LIMIT = 1.5;
-    const STEPS = [
-      { name: "블루밍", add: 40, total: 40, targetSec: 30, waitAfterSec: 10, note: "붓고 나서 0:30까지 기다려요." },
-      { name: "2차 푸어", add: 50, total: 90, targetSec: 60, waitAfterSec: 8, note: "1:00까지 이어서 부어요." },
-      { name: "마지막 푸어", add: 60, total: 150, targetSec: 105, waitAfterSec: 0, note: "목표량까지 천천히 마무리해요." },
-    ];
-    const R = 106;
-    const C = 2 * Math.PI * R;
-    const ring = document.getElementById("ringFg");
-    ring.style.strokeDasharray = C;
+    const STORAGE_KEY = "homecafe_hub_v1";
+    const defaultData = {
+      activeGrinderId: "g1",
+      grinders: [
+        {
+          id: "g1",
+          name: "핸드 그라인더 (샘플)",
+          measurements: [
+            { bean: "기본 블랜드", clicks: 20, microns1: 410, err1: 100, microns2: 430, err2: 100, microns: 420, errPlusMinus: 110, note: "모카포트" },
+            { bean: "기본 블랜드", clicks: 28, microns1: 600, err1: 120, microns2: 620, err2: 120, microns: 610, errPlusMinus: 130, note: "드립 세밀" },
+            { bean: "만개 블랜드", clicks: 32, microns1: 730, err1: 140, microns2: 750, err2: 140, microns: 740, errPlusMinus: 150, note: "아이스 핸드드립" },
+            { bean: "기본 블랜드", clicks: 38, microns1: 910, err1: 150, microns2: 930, err2: 150, microns: 920, errPlusMinus: 160, note: "핫 드립" },
+            { bean: "기본 블랜드", clicks: 45, microns1: 1110, err1: 160, microns2: 1130, err2: 160, microns: 1120, errPlusMinus: 170, note: "프렌치프레스" }
+          ]
+        }
+      ],
+      recipes: [
+        {
+          id: "r1",
+          name: "아이스 1:10 (17g → 170g)",
+          beanDoseG: 17,
+          grinderId: "g1",
+          grinderName: "핸드 그라인더 (샘플)",
+          beanName: "만개 블랜드",
+          clicks: 32,
+          temp: 89,
+          note: "깔끔한 과일향, 잔여 떫은맛 적음",
+          steps: [
+            { label: "뜸 들이기", sec: 30, targetG: 35 },
+            { label: "1차 푸어", sec: 60, targetG: 80 },
+            { label: "2차 푸어", sec: 95, targetG: 130 },
+            { label: "3차 푸어", sec: 130, targetG: 170 }
+          ]
+        }
+      ]
+    };
 
-    let running = false;
-    let elapsed = 0;
+    let state = loadState();
+    let chart = null;
+
+    // Timer & Scale state
+    let timerSec = 0;
+    let timerInterval = null;
+    let activeRecipe = state.recipes[0] || null;
     let stepIdx = 0;
-    let currentWeight = 0;
-    let flowRate = 0;
-    let phase = "pouring"; // pouring | matched | waiting | overshoot
-    let matchedTimer = 0;
-    let waitRemaining = 0;
-    let waitTotal = 1;
-    let lastTs = null;
-
-    function fmtTime(sec) {
-      const m = Math.floor(sec / 60);
-      const s = (sec % 60).toFixed(1).padStart(4, "0");
-      return `${String(m).padStart(2, "0")}:${s}`;
+    let weightG = 0;
+    let prevWeightG = 0;
+    let flowGps = 0;
+    let bleDevice = null;
+    let bleWriteChar = null;
+    let finishedNotified = false;
+    let brewCompleted = false;
+    let peakWeightG = 0;
+    let brewPhase = "pouring"; // "weigh" | "waiting_pour" | "pouring"
+    let startMode = "auto"; // "auto" (무게감지 자동) | "manual" (시작버튼 수동)
+    let recipeMode = false; // true only when launched from 레시피 탭 '따라내리기'
+    let overlayManualGo = false; // true once user presses 시작/재개 inside overlay
+    function setStartMode(mode) {
+      startMode = mode === "manual" ? "manual" : "auto";
+      const autoBtn = document.getElementById("modeAutoBtn");
+      const manBtn = document.getElementById("modeManualBtn");
+      if (autoBtn) autoBtn.classList.toggle("primary", startMode === "auto");
+      if (manBtn) manBtn.classList.toggle("primary", startMode === "manual");
+      setOverlayPhaseUI();
     }
 
-    function applyWeightDelta(delta, simulatedFlow = 8.0) {
-      const step = STEPS[stepIdx];
-      currentWeight = Math.max(0, currentWeight + delta);
-      flowRate = delta > 0 ? simulatedFlow : 0;
-      const overshoot = currentWeight - step.total;
-
-      if (overshoot > OVERSHOOT_LIMIT) {
-        phase = "overshoot";
+    // Wake Lock API (화면 꺼짐 방지)
+    let wakeLock = null;
+    function setWakeStatusUI(text) {
+      const el1 = document.getElementById("wakeStatus");
+      const el2 = document.getElementById("fsWakePill");
+      if (el1) el1.textContent = "화면 꺼짐 방지: " + text;
+      if (el2) el2.textContent = "화면 꺼짐 방지: " + text;
+    }
+    async function requestWakeLock() {
+      if (!document.getElementById("wakeToggle")?.checked) {
+        setWakeStatusUI("꺼짐");
         return;
       }
-      if (phase === "pouring" && currentWeight >= step.total) {
-        enterMatchedOrNext();
+      if (!("wakeLock" in navigator)) {
+        setWakeStatusUI("미지원 브라우저");
+        return;
+      }
+      try {
+        wakeLock = await navigator.wakeLock.request("screen");
+        setWakeStatusUI("활성 (유지 중)");
+        wakeLock.addEventListener("release", () => {
+          setWakeStatusUI("해제됨");
+        });
+      } catch (err) {
+        setWakeStatusUI("제한됨 (" + err.name + ")");
       }
     }
+    async function releaseWakeLock() {
+      if (wakeLock) {
+        try { await wakeLock.release(); } catch {}
+        wakeLock = null;
+      }
+      setWakeStatusUI("대기 중");
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && timerInterval) {
+        requestWakeLock();
+      }
+    });
+    document.getElementById("wakeToggle").addEventListener("change", e => {
+      if (e.target.checked && timerInterval) requestWakeLock();
+      else if (!e.target.checked) releaseWakeLock();
+    });
 
-    function render() {
-      const step = STEPS[stepIdx];
-      const next = STEPS[stepIdx + 1];
-      const remainingG = Math.max(0, step.total - currentWeight);
-      const center = document.getElementById("gaugeCenter");
+    // Web Audio API notification sound
+    let audioCtx = null;
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+    function formatKoreanTime(totalSec) {
+      const s = Math.max(0, parseInt(totalSec, 10) || 0);
+      const min = Math.floor(s / 60);
+      const sec = s % 60;
+      if (min > 0 && sec > 0) return `${min}분 ${sec}초`;
+      if (min > 0) return `${min}분`;
+      return `${sec}초`;
+    }
+    const VOLUME_KEY = "homecafe_audio_level_v1";
+    const VOLUME_PRESETS = {
+      low:  { label: "1단계 (작게)", gain: 0.08, tts: 0.35 },
+      mid:  { label: "2단계 (보통)", gain: 0.25, tts: 0.72 },
+      high: { label: "3단계 (크게)", gain: 0.55, tts: 1.0 }
+    };
+    let audioLevel = localStorage.getItem(VOLUME_KEY) || "mid";
+    if (!VOLUME_PRESETS[audioLevel]) audioLevel = "mid";
 
-      document.getElementById("elapsed").textContent = fmtTime(elapsed);
+    function getVolumePreset() {
+      return VOLUME_PRESETS[audioLevel] || VOLUME_PRESETS.mid;
+    }
+    function syncVolumeButtons() {
+      document.querySelectorAll(".vol-level-btn").forEach(btn => {
+        btn.classList.toggle("primary", btn.dataset.vol === audioLevel);
+      });
+    }
+    function setAudioLevel(level) {
+      if (!VOLUME_PRESETS[level]) return;
+      audioLevel = level;
+      try { localStorage.setItem(VOLUME_KEY, audioLevel); } catch {}
+      syncVolumeButtons();
+    }
+    document.querySelectorAll(".vol-level-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        setAudioLevel(btn.dataset.vol);
+        playStepSound("test");
+      });
+    });
+    syncVolumeButtons();
+    function speakText(text, force = false) {
+      if (!force && !document.getElementById("voiceToggle")?.checked) return;
+      if (!("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "ko-KR";
+        utter.rate = 1.0;
+        utter.pitch = 1.0;
+        utter.volume = getVolumePreset().tts;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+    function speakStep(idx) {
+      if (!activeRecipe || !activeRecipe.steps || !activeRecipe.steps[idx]) return;
+      const st = activeRecipe.steps[idx];
+      const prevG = idx > 0 ? (activeRecipe.steps[idx - 1].targetG || 0) : 0;
+      const pourG = st.pourG != null ? st.pourG : Math.max(0, (st.targetG || 0) - prevG);
+      const isLast = idx === activeRecipe.steps.length - 1;
+      const label = (st.label || "푸어").replace(/\s*\(.*?\)/g, "").trim();
+      const timeStr = formatKoreanTime(st.sec);
 
-      if (phase === "overshoot") {
-        const overG = (currentWeight - step.total).toFixed(1);
-        ring.style.stroke = "var(--warn)";
-        ring.style.strokeDashoffset = 0;
-        center.innerHTML = `
-          <div class="weight" style="color:var(--warn)">${currentWeight.toFixed(1)}<small>g</small></div>
-          <div class="flow" style="color:var(--warn)">+${overG}g 초과</div>
-          <div class="sub-info">목표 ${step.total}g · 1.5g 초과 경고</div>
-          <div class="badge warn">경고! 목표 초과</div>
-        `;
-      } else if (phase === "waiting" && Math.ceil(waitRemaining) <= 5 && Math.ceil(waitRemaining) > 0) {
-        const secCeil = Math.ceil(waitRemaining);
-        const ratio = Math.max(0, waitRemaining / waitTotal);
-        ring.style.stroke = "var(--wait)";
-        ring.style.strokeDashoffset = C * (1 - ratio);
-        center.innerHTML = `
-          <div class="countdown-center">${secCeil}</div>
-          <div class="badge wait">다음 푸어까지 ${secCeil}초 준비!</div>
-        `;
-      } else if (phase === "waiting") {
-        const secCeil = Math.ceil(waitRemaining);
-        const ratio = Math.max(0, waitRemaining / waitTotal);
-        ring.style.stroke = "var(--wait)";
-        ring.style.strokeDashoffset = C * (1 - ratio);
-        center.innerHTML = `
-          <div class="weight">${currentWeight.toFixed(1)}<small>g</small></div>
-          <div class="flow">0.0 g/s</div>
-          <div class="sub-info">다음 푸어까지 ${secCeil}초</div>
-          <div class="badge wait">다음 푸어까지 ${secCeil}초 준비!</div>
-        `;
-      } else if (phase === "matched") {
-        ring.style.stroke = "var(--ok)";
-        ring.style.strokeDashoffset = 0;
-        center.innerHTML = `
-          <div class="weight">${currentWeight.toFixed(1)}<small>g</small></div>
-          <div class="flow">0.0 g/s</div>
-          <div class="sub-info">목표 ${step.total}g 도달</div>
-          <div class="badge">딱 맞아요!</div>
-        `;
+      let msg = "";
+      if (idx === 0) {
+        msg = `${label}, ${pourG}그램의 물을 붓고 ${timeStr}까지 기다립니다.`;
+      } else if (isLast) {
+        msg = `${label}, 마지막 ${pourG}그램의 물을 붓고 기다립니다.`;
       } else {
-        const ratio = Math.min(1, currentWeight / step.total);
-        const near = remainingG > 0 && remainingG <= 5;
-        ring.style.stroke = near ? "var(--near)" : "var(--pour)";
-        ring.style.strokeDashoffset = C * (1 - ratio);
-        center.innerHTML = `
-          <div class="weight">${currentWeight.toFixed(1)}<small>g</small></div>
-          <div class="flow">${flowRate.toFixed(1)} g/s</div>
-          <div class="sub-info">남은 ${remainingG.toFixed(1)}g · 목표 ${step.total}g</div>
-          <div class="badge ${near ? "near" : "empty"}">${near ? "딱 좋아요 · 멈춰요" : "딱 맞아요!"}</div>
-        `;
+        msg = `${label}, ${pourG}그램의 물을 ${timeStr} 안에 붓고 기다립니다.`;
       }
-
-      document.getElementById("stepTag").textContent = `지금 ${stepIdx + 1}/${STEPS.length}`;
-      document.getElementById("stepTitle").textContent = step.name;
-      document.getElementById("stepSub").textContent = `+${step.add}g 푸어 (총 ${step.total}g) · ${Math.floor(step.targetSec / 60)}:${String(step.targetSec % 60).padStart(2, "0")}`;
-      document.getElementById("stepDesc").textContent = step.note;
-      document.getElementById("nextCard").textContent = next
-        ? `다음 ${stepIdx + 2}/${STEPS.length} · ${next.name} · +${next.add}g 푸어 (총 ${next.total}g)`
-        : "마지막 푸어 단계입니다.";
+      speakText(msg);
     }
 
-    function enterMatchedOrNext() {
-      const step = STEPS[stepIdx];
-      if (stepIdx < STEPS.length - 1 && step.waitAfterSec > 0) {
-        phase = "matched";
-        matchedTimer = 1.3;
-        waitTotal = step.waitAfterSec;
-        waitRemaining = step.waitAfterSec;
+    function playStepSound(type = "next") {
+      if (!document.getElementById("soundToggle")?.checked && type !== "test") return;
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const baseGain = getVolumePreset().gain;
+      const beep = (freq, startOffset, duration, scale = 1.0) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const peak = Math.max(0.01, Math.min(0.95, baseGain * scale));
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + startOffset);
+        gain.gain.setValueAtTime(0.001, now + startOffset);
+        gain.gain.exponentialRampToValueAtTime(peak, now + startOffset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + startOffset);
+        osc.stop(now + startOffset + duration + 0.02);
+      };
+
+      if (type === "finish") {
+        beep(659.25, 0, 0.16, 1.0);
+        beep(880.0, 0.18, 0.16, 1.0);
+        beep(1046.5, 0.36, 1.12, 0.35);
       } else {
-        phase = "matched";
-        matchedTimer = 2.0;
+        beep(880.0, 0, 0.12, 1.0);
+        beep(1174.66, 0.14, 0.22, 1.0);
       }
     }
 
-    function tick(ts) {
-      if (!lastTs) lastTs = ts;
-      const dt = Math.min(0.1, (ts - lastTs) / 1000);
-      lastTs = ts;
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultData);
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.grinders) || !parsed.grinders.length) {
+          return structuredClone(defaultData);
+        }
+        if (!Array.isArray(parsed.recipes)) parsed.recipes = [];
+        return parsed;
+      } catch (err) {
+        console.warn("loadState fallback:", err);
+        return structuredClone(defaultData);
+      }
+    }
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        return true;
+      } catch (err) {
+        alert("브라우저 저장소(localStorage)에 저장하지 못했습니다: " + err.message);
+        return false;
+      }
+    }
+    function currentGrinder() {
+      return state.grinders.find(g => g.id === state.activeGrinderId) || state.grinders[0];
+    }
 
-      if (running) {
-        elapsed += dt;
-        const step = STEPS[stepIdx];
-        if (phase === "pouring") {
-          const targetFlow = 6.5;
-          flowRate = flowRate + (targetFlow - flowRate) * 0.2;
-          const nextW = currentWeight + flowRate * dt;
-          if (nextW - step.total > OVERSHOOT_LIMIT) {
-            currentWeight = nextW;
-            phase = "overshoot";
-          } else if (nextW >= step.total) {
-            currentWeight = step.total;
-            flowRate = 0;
-            enterMatchedOrNext();
-          } else {
-            currentWeight = nextW;
-          }
-        } else if (phase === "matched") {
-          flowRate = 0;
-          matchedTimer -= dt;
-          if (matchedTimer <= 0) {
-            if (stepIdx < STEPS.length - 1 && step.waitAfterSec > 0) {
-              phase = "waiting";
-            } else {
-              running = false;
-            }
-          }
-        } else if (phase === "waiting") {
-          flowRate = 0;
-          waitRemaining -= dt;
-          if (waitRemaining <= 0) {
-            stepIdx += 1;
-            phase = "pouring";
-          }
+    // Fine click nudge buttons
+    window.nudgeClick = (delta) => {
+      const inp = document.getElementById("clickInput");
+      const cur = parseFloat(inp.value) || 0;
+      const next = Math.max(0, Math.round((cur + delta) * 10) / 10);
+      inp.value = next;
+      renderGrinderUI();
+    };
+
+    // Backup & Restore
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "homecafe_backup.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+    document.getElementById("importBtn").addEventListener("click", () => {
+      document.getElementById("importFile").click();
+    });
+    document.getElementById("importFile").addEventListener("change", e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed.grinders?.length) throw new Error("올바른 백업 파일이 아닙니다.");
+          state = parsed;
+          activeRecipe = state.recipes?.[0] || null;
+          saveState();
+          renderGrinderUI();
+          renderStepBuilder();
+          populateRecipeSelectors(currentGrinder().id, "만개 블랜드");
+    renderRecipes();
+          syncTimerStandaloneUI();
+    renderSteps();
+          alert("백업 데이터를 성공적으로 복원했습니다.");
+        } catch (err) {
+          alert("복원 실패: " + err.message);
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        if (tab === "timer") {
+          recipeMode = false;
+          overlayManualGo = false;
+          resetBrewSession();
+          brewPhase = "waiting_pour";
+          startMode = "auto";
+          syncTimerStandaloneUI();
+          openBrewOverlay();
+          document.getElementById("fsRecipeName").textContent = "타이머/저울";
+          setOverlayPhaseUI();
+          return;
+        }
+        ["grinder", "timer", "recipes", "settings"].forEach(t => {
+          document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+        });
+        if (tab === "recipes") renderRecipes();
+      });
+    });
+
+    // Interpolation & Regression
+    function normalizeMeas(m) {
+      const m1 = m.microns1 != null ? parseFloat(m.microns1) : (m.microns != null ? parseFloat(m.microns) : 0);
+      const e1 = m.err1 != null && m.err1 !== "" ? Math.abs(parseFloat(m.err1)) : (m.errPlusMinus != null ? Math.abs(parseFloat(m.errPlusMinus)) : 0);
+      const m2 = m.microns2 != null && m.microns2 !== "" ? parseFloat(m.microns2) : null;
+      const e2 = m.err2 != null && m.err2 !== "" ? Math.abs(parseFloat(m.err2)) : (m2 != null ? e1 : 0);
+
+      if (m2 != null) {
+        const avg = (m1 + m2) / 2;
+        const minBound = Math.min(m1 - e1, m2 - e2);
+        const maxBound = Math.max(m1 + e1, m2 + e2);
+        const err = Math.max(avg - minBound, maxBound - avg);
+        return { m1, e1, m2, e2, avg, err, minBound, maxBound };
+      }
+      return { m1, e1, m2: null, e2: null, avg: m1, err: e1, minBound: m1 - e1, maxBound: m1 + e1 };
+    }
+    function predictError(clicks, pts) {
+      if (!pts?.length) return null;
+      const items = pts.map(p => ({ clicks: p.clicks, ...normalizeMeas(p) })).sort((a, b) => a.clicks - b.clicks);
+      if (clicks <= items[0].clicks) return items[0].err;
+      if (clicks >= items[items.length - 1].clicks) return items[items.length - 1].err;
+      for (let i = 0; i < items.length - 1; i++) {
+        const a = items[i], b = items[i + 1];
+        if (clicks >= a.clicks && clicks <= b.clicks) {
+          const t = (clicks - a.clicks) / (b.clicks - a.clicks || 1);
+          return a.err + t * (b.err - a.err);
         }
       }
-      render();
-      requestAnimationFrame(tick);
+      return items[0].err;
+    }
+    function fitRegression(pts) {
+      if (pts.length < 2) return null;
+      const n = pts.length;
+      let sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0;
+      for (const p of pts) {
+        const y = normalizeMeas(p).avg;
+        sx += p.clicks; sy += y;
+        sxx += p.clicks * p.clicks; sxy += p.clicks * y; syy += y * y;
+      }
+      const denom = n * sxx - sx * sx;
+      if (!denom) return null;
+      const slope = (n * sxy - sx * sy) / denom;
+      const intercept = (sy - slope * sx) / n;
+      const rDen = Math.sqrt((n * sxx - sx * sx) * (n * syy - sy * sy));
+      const r = rDen ? (n * sxy - sx * sy) / rDen : 0;
+      return { slope, intercept, r2: r * r };
     }
 
-    document.getElementById("toggleBtn").onclick = () => { running = !running; lastTs = null; };
-    document.getElementById("pourBtn").onclick = () => { applyWeightDelta(2, 8.0); render(); };
-    document.getElementById("overBtn").onclick = () => { applyWeightDelta(5, 14.0); render(); };
-    document.getElementById("resetBtn").onclick = () => {
-      running = false; elapsed = 0; stepIdx = 0; currentWeight = 0; flowRate = 0; phase = "pouring";
-      render();
+    function predictMicron(clicks, pts, mode) {
+      if (!pts.length) return null;
+      const sorted = [...pts].sort((a, b) => a.clicks - b.clicks);
+      const reg = fitRegression(sorted);
+      if (mode === "reg" && reg) return reg.slope * clicks + reg.intercept;
+      if (clicks <= sorted[0].clicks) {
+        return reg ? reg.slope * clicks + reg.intercept : normalizeMeas(sorted[0]).avg;
+      }
+      if (clicks >= sorted[sorted.length - 1].clicks) {
+        return reg ? reg.slope * clicks + reg.intercept : normalizeMeas(sorted[sorted.length - 1]).avg;
+      }
+      for (let i = 0; i < sorted.length - 1; i++) {
+        const a = sorted[i], b = sorted[i + 1];
+        if (clicks >= a.clicks && clicks <= b.clicks) {
+          const ya = normalizeMeas(a).avg, yb = normalizeMeas(b).avg;
+          const t = (clicks - a.clicks) / (b.clicks - a.clicks || 1);
+          return ya + t * (yb - ya);
+        }
+      }
+      return normalizeMeas(sorted[0]).avg;
+    }
+
+    function predictClicks(targetM, pts, mode) {
+      if (!pts.length) return null;
+      const sorted = [...pts].sort((a, b) => a.clicks - b.clicks);
+      const reg = fitRegression(sorted);
+      if (mode === "reg" && reg && reg.slope) return (targetM - reg.intercept) / reg.slope;
+      for (let i = 0; i < sorted.length - 1; i++) {
+        const a = sorted[i], b = sorted[i + 1];
+        const ya = normalizeMeas(a).avg, yb = normalizeMeas(b).avg;
+        if ((targetM >= ya && targetM <= yb) || (targetM <= ya && targetM >= yb)) {
+          const t = (targetM - ya) / (yb - ya || 1);
+          return a.clicks + t * (b.clicks - a.clicks);
+        }
+      }
+      return reg && reg.slope ? (targetM - reg.intercept) / reg.slope : sorted[0].clicks;
+    }
+
+    function brewBadgeText(m) {
+      if (m == null) return "-";
+      if (m < 450) return "에스프레소·모카";
+      if (m < 850) return "핸드드립";
+      return "프렌치프레스";
+    }
+
+    let activeBeanFilter = "ALL";
+    function getGrinderBeans(grinder) {
+      const set = new Set(["기본 블랜드"]);
+      for (const m of (grinder?.measurements || [])) {
+        if (m.bean && m.bean.trim()) set.add(m.bean.trim());
+      }
+      for (const r of (state.recipes || [])) {
+        if (r.beanName && r.beanName.trim()) set.add(r.beanName.trim());
+      }
+      return Array.from(set);
+    }
+    function getMeasurementsForBean(grinder, beanName) {
+      const all = grinder?.measurements || [];
+      if (!beanName || beanName === "ALL") return all;
+      const matched = all.filter(m => (m.bean || "기본 블랜드") === beanName);
+      return matched.length ? matched : all;
+    }
+    function getRecipeMicron(recipe) {
+      const g = state.grinders.find(x => x.id === recipe.grinderId)
+        || state.grinders.find(x => x.name === recipe.grinderName)
+        || currentGrinder();
+      const beanName = recipe.beanName || "ALL";
+      const all = g?.measurements || [];
+      const exact = all.filter(m => (m.bean || "기본 블랜드") === beanName);
+      const pool = exact.length ? exact : all;
+      return {
+        grinder: g,
+        beanName,
+        hasExactBean: exact.length > 0,
+        micron: predictMicron(recipe.clicks, pool, "interp"),
+        errPlusMinus: predictError(recipe.clicks, pool)
+      };
+    }
+    function renderGrinderUI() {
+      const sel = document.getElementById("grinderSelect");
+      sel.innerHTML = state.grinders.map(g => `<option value="${g.id}">${g.name}</option>`).join("");
+      const g = currentGrinder();
+      sel.value = g.id;
+      g.measurements.sort((a, b) => a.clicks - b.clicks);
+
+      const beans = getGrinderBeans(g);
+      const filterSel = document.getElementById("beanFilterSelect");
+      if (activeBeanFilter !== "ALL" && !beans.includes(activeBeanFilter)) {
+        activeBeanFilter = "ALL";
+      }
+      filterSel.innerHTML = `<option value="ALL">전체 원두 (${g.measurements.length})</option>` +
+        beans.map(b => `<option value="${escapeAttr(b)}">${b}</option>`).join("");
+      filterSel.value = activeBeanFilter;
+
+      const dl = document.getElementById("beanDatalist");
+      if (dl) dl.innerHTML = beans.map(b => `<option value="${escapeAttr(b)}"></option>`).join("");
+
+      const visibleRows = activeBeanFilter === "ALL"
+        ? g.measurements.map((m, idx) => ({ m, idx }))
+        : g.measurements.map((m, idx) => ({ m, idx })).filter(({ m }) => (m.bean || "기본 블랜드") === activeBeanFilter);
+
+      const tbody = document.getElementById("measTable");
+      tbody.innerHTML = visibleRows.map(({ m, idx }) => {
+        const st = normalizeMeas(m);
+        const p1 = `${Math.round(st.m1)}±${Math.round(st.e1)}`;
+        const p2 = st.m2 != null ? `${Math.round(st.m2)}±${Math.round(st.e2)}` : `-`;
+        const avgErrText = `${Math.round(st.avg)} ±${Math.round(st.err)}`;
+        const rangeText = `${Math.round(st.minBound)}~${Math.round(st.maxBound)}μm`;
+        return `
+        <tr>
+          <td><span class="badge">${m.bean || "기본 블랜드"}</span></td>
+          <td>${m.clicks}</td>
+          <td>${p1} / ${p2}</td>
+          <td><strong>${avgErrText}</strong><div class="muted" style="font-size:0.76rem;">(${rangeText})</div></td>
+          <td>${m.note || ""}</td>
+          <td><button class="danger" onclick="delMeas(${idx})">×</button></td>
+        </tr>
+      `;
+      }).join("") || `<tr><td colspan="6" class="muted">해당 원두의 실측 데이터가 없습니다.</td></tr>`;
+
+      const calcPool = getMeasurementsForBean(g, activeBeanFilter);
+      const mode = document.getElementById("calcMode").value;
+      const clicks = parseFloat(document.getElementById("clickInput").value);
+      const microns = parseFloat(document.getElementById("micronInput").value);
+      const pm = predictMicron(clicks, calcPool, mode);
+      const pc = predictClicks(microns, calcPool, mode);
+      const reg = fitRegression(calcPool);
+
+      const pe = predictError(clicks, calcPool);
+      document.getElementById("predMicron").innerHTML = pm != null
+        ? `${Math.round(pm)}<span style="font-size:0.85rem;font-weight:700;display:block;color:var(--muted);">±${(pe ?? 0).toFixed(1)} μm</span>`
+        : "-";
+      document.getElementById("predClick").textContent = pc != null ? pc.toFixed(1) + "클릭" : "-";
+      document.getElementById("brewBadge").textContent = brewBadgeText(pm);
+      document.getElementById("regInfo").textContent = reg ? `R² ${reg.r2.toFixed(3)}` : "-";
+      document.getElementById("slopeInfo").textContent = reg ? `${reg.slope.toFixed(1)} μm/클릭` : "데이터 부족";
+
+      const ctx = document.getElementById("micronChart");
+      if (chart) chart.destroy();
+      const measData = g.measurements.map(p => ({ x: p.clicks, y: normalizeMeas(p).avg }));
+      const regLine = reg && g.measurements.length >= 2
+        ? [
+            { x: g.measurements[0].clicks, y: reg.slope * g.measurements[0].clicks + reg.intercept },
+            { x: g.measurements[g.measurements.length - 1].clicks, y: reg.slope * g.measurements[g.measurements.length - 1].clicks + reg.intercept }
+          ]
+        : [];
+      chart = new Chart(ctx, {
+        type: "line",
+        data: {
+          datasets: [
+            { label: "실측/보간", data: measData, borderColor: "#5d3a28", backgroundColor: "#5d3a28", tension: 0.15 },
+            { label: "회귀 추세", data: regLine, borderColor: "#c46d3b", borderDash: [5, 5], pointRadius: 0 },
+            ...(pm != null ? [{ label: "선택 클릭", data: [{ x: clicks, y: pm }], backgroundColor: "#e65100", pointRadius: 7, showLine: false }] : [])
+          ]
+        },
+        options: {
+          parsing: false,
+          scales: { x: { type: "linear", title: { display: true, text: "클릭" } }, y: { title: { display: true, text: "μm" } } }
+        }
+      });
+      saveState();
+    }
+
+    window.delMeas = (idx) => {
+      currentGrinder().measurements.splice(idx, 1);
+      renderGrinderUI();
     };
-    render();
-    requestAnimationFrame(tick);
+
+    function syncGrinderLinkedViews() {
+      const g = currentGrinder();
+      const curRecG = document.getElementById("recGrinderSelect")?.value;
+      const curRecB = document.getElementById("recBeanSelect")?.value;
+      const targetGId = editingRecipeId ? curRecG : g.id;
+      populateRecipeSelectors(targetGId, curRecB);
+      renderRecipes();
+      renderSteps();
+    }
+    document.getElementById("grinderSelect").addEventListener("change", e => {
+      state.activeGrinderId = e.target.value;
+      renderGrinderUI();
+      syncGrinderLinkedViews();
+    });
+    document.getElementById("addGrinderBtn").addEventListener("click", () => {
+      const name = prompt("새 그라인더 이름:");
+      if (!name) return;
+      const id = "g_" + Date.now();
+      state.grinders.push({ id, name: name.trim(), measurements: [] });
+      state.activeGrinderId = id;
+      renderGrinderUI();
+      syncGrinderLinkedViews();
+    });
+    document.getElementById("delGrinderBtn").addEventListener("click", () => {
+      if (state.grinders.length <= 1) return alert("최소 1대의 그라인더가 필요합니다.");
+      state.grinders = state.grinders.filter(g => g.id !== state.activeGrinderId);
+      state.activeGrinderId = state.grinders[0].id;
+      renderGrinderUI();
+      syncGrinderLinkedViews();
+    });
+    document.getElementById("beanFilterSelect").addEventListener("change", e => {
+      activeBeanFilter = e.target.value;
+      renderGrinderUI();
+    });
+    document.getElementById("addBeanBtn").addEventListener("click", () => {
+      const name = prompt("등록할 원두 이름:");
+      if (!name || !name.trim()) return;
+      const bean = name.trim();
+      activeBeanFilter = bean;
+      document.getElementById("mBean").value = bean;
+      renderGrinderUI();
+    });
+    document.getElementById("addMeasBtn").addEventListener("click", () => {
+      const beanInput = document.getElementById("mBean").value.trim();
+      const bean = beanInput || (activeBeanFilter !== "ALL" ? activeBeanFilter : "기본 블랜드");
+      const clicks = parseFloat(document.getElementById("mClick").value);
+      const m1 = parseFloat(document.getElementById("mVal1").value);
+      const e1Raw = document.getElementById("mErr1").value.trim();
+      const e1 = e1Raw === "" ? 0 : Math.abs(parseFloat(e1Raw));
+      const m2Raw = document.getElementById("mVal2").value.trim();
+      const m2 = m2Raw === "" ? null : parseFloat(m2Raw);
+      const e2Raw = document.getElementById("mErr2").value.trim();
+      const e2 = m2 === null ? null : (e2Raw === "" ? e1 : Math.abs(parseFloat(e2Raw)));
+      const note = document.getElementById("mNote").value.trim();
+      if (Number.isNaN(clicks) || Number.isNaN(m1)) return alert("클릭과 1차 마이크론(μm)을 입력하세요.");
+      if (Number.isNaN(e1)) return alert("1차 ±오차 값을 확인하세요.");
+      if (m2 !== null && (Number.isNaN(m2) || Number.isNaN(e2))) return alert("2차 마이크론 또는 ±오차 값을 확인하세요.");
+      const stats = normalizeMeas({ microns1: m1, err1: e1, microns2: m2, err2: e2 });
+      currentGrinder().measurements.push({
+        bean, clicks,
+        microns1: m1, err1: e1,
+        microns2: m2, err2: e2,
+        microns: stats.avg, errPlusMinus: stats.err,
+        note
+      });
+      activeBeanFilter = bean;
+      document.getElementById("mClick").value = "";
+      document.getElementById("mVal1").value = "";
+      document.getElementById("mErr1").value = "";
+      document.getElementById("mVal2").value = "";
+      document.getElementById("mErr2").value = "";
+      document.getElementById("mNote").value = "";
+      renderGrinderUI();
+      populateRecipeSelectors();
+    });
+    ["calcMode", "clickInput", "micronInput"].forEach(id =>
+      document.getElementById(id).addEventListener("input", renderGrinderUI)
+    );
+
+    // Timemore Dot (TES017) 0xA55A BLE protocol helpers
+    function logBle(msg) {
+      const el = document.getElementById("bleLog");
+      el.textContent = `[${new Date().toLocaleTimeString()}] ${msg}\n` + el.textContent;
+    }
+    function buildTimemoreCmd(cmdByte) {
+      const buf = new Uint8Array([0xA5, 0x5A, cmdByte, 0x00, 0x00, 0x00]);
+      let sum = 0;
+      for (let i = 0; i < buf.length - 1; i++) sum ^= buf[i];
+      buf[buf.length - 1] = sum;
+      return buf;
+    }
+
+    function finishBrew(reason = "추출종료") {
+      if (brewCompleted) return;
+      brewCompleted = true;
+      finishedNotified = true;
+      clearInterval(timerInterval);
+      timerInterval = null;
+      releaseWakeLock();
+      playStepSound("finish");
+      speakText("추출을 종료합니다.");
+      const banner = document.getElementById("fsFinishBanner");
+      const textEl = document.getElementById("fsFinishText");
+      if (textEl) textEl.textContent = `${reason} · 총 ${formatMinSec(timerSec)} (최대 ${peakWeightG.toFixed(0)}g)`;
+      if (banner) banner.classList.remove("hidden");
+      logBle(reason + " 완료");
+      renderSteps();
+    }
+    function evaluateFinalStepLiftOff() {
+      if (!activeRecipe || !activeRecipe.steps?.length || brewCompleted) return;
+      const isLastStep = stepIdx === activeRecipe.steps.length - 1;
+      if (!isLastStep) return;
+      if (weightG > peakWeightG) peakWeightG = weightG;
+      const lastStep = activeRecipe.steps[stepIdx];
+      const reachedTarget = peakWeightG >= Math.max(10, lastStep.targetG * 0.75);
+      const liftedOff = peakWeightG >= 25 && weightG <= peakWeightG * 0.35;
+      if (reachedTarget && liftedOff) {
+        finishBrew("서버/드리퍼 분리 감지 — 추출 자동 종료");
+      }
+    }
+    function updateWeight(newG) {
+      flowGps = Math.max(0, (newG - prevWeightG) / 0.25);
+      prevWeightG = newG;
+      weightG = newG;
+      document.getElementById("scaleWeight").textContent = weightG.toFixed(1);
+      document.getElementById("scaleFlow").textContent = flowGps.toFixed(1);
+      document.getElementById("fsWeight").textContent = weightG.toFixed(1);
+      document.getElementById("fsFlow").textContent = flowGps.toFixed(1);
+      if (brewPhase === "weigh") {
+        renderWeighPanel();
+      } else if (brewPhase === "waiting_pour" && newG >= 1.0 && !timerInterval && !brewCompleted) {
+        beginPourTimerInterval();
+      }
+      evaluateFinalStepLiftOff();
+      renderSteps();
+    }
+    function parseTimemoreNotify(dv) {
+      if (dv.byteLength < 8) return;
+      if (dv.getUint8(0) === 0xA5 && dv.getUint8(1) === 0x5A) {
+        const cmd = dv.getUint8(2);
+        if (cmd === 0x01 && dv.byteLength >= 10) {
+          const w = dv.getInt32(3, true) / 10;
+          const flow = dv.getInt16(7, true) / 10;
+          prevWeightG = weightG;
+          weightG = w;
+          flowGps = flow;
+          document.getElementById("scaleWeight").textContent = weightG.toFixed(1);
+          document.getElementById("scaleFlow").textContent = flowGps.toFixed(1);
+          document.getElementById("fsWeight").textContent = weightG.toFixed(1);
+          document.getElementById("fsFlow").textContent = flowGps.toFixed(1);
+          if (brewPhase === "weigh") {
+            renderWeighPanel();
+          } else if (brewPhase === "waiting_pour" && w >= 1.0 && !timerInterval && !brewCompleted) {
+            beginPourTimerInterval();
+          }
+          evaluateFinalStepLiftOff();
+          renderSteps();
+        } else if (cmd === 0x05) {
+          const batt = dv.getUint8(3);
+          document.getElementById("battDisplay").textContent = `배터리 ${batt}%`;
+        }
+      }
+    }
+
+    document.getElementById("bleConnectBtn").addEventListener("click", async () => {
+      if (!navigator.bluetooth) {
+        return alert("이 브라우저는 Web Bluetooth를 지원하지 않습니다. 안드로이드/PC 크롬 또는 가상 시뮬레이션을 사용해 주세요.");
+      }
+      try {
+        bleDevice = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: [0x181D, "0000181d-0000-1000-8000-00805f9b34fb", "6e400001-b5a3-f393-e0a9-e50e24dcca9e"]
+        });
+        const server = await bleDevice.gatt.connect();
+        logBle("GATT 연결됨: " + (bleDevice.name || "BLE Scale"));
+        const services = await server.getPrimaryServices();
+        for (const svc of services) {
+          const chars = await svc.getCharacteristics();
+          for (const ch of chars) {
+            if (ch.properties.notify) {
+              await ch.startNotifications();
+              ch.addEventListener("characteristicvaluechanged", e => parseTimemoreNotify(e.target.value));
+              logBle("Notify 구독: " + ch.uuid);
+            }
+            if (ch.properties.write || ch.properties.writeWithoutResponse) {
+              bleWriteChar = ch;
+            }
+          }
+        }
+        document.getElementById("bleConnectBtn").classList.add("hidden");
+        document.getElementById("bleDisconnectBtn").classList.remove("hidden");
+        document.getElementById("battDisplay").textContent = "BLE 연결됨";
+      } catch (err) {
+        logBle("연결 오류: " + err.message);
+      }
+    });
+
+    document.getElementById("bleDisconnectBtn").addEventListener("click", () => {
+      bleDevice?.gatt?.disconnect();
+      bleWriteChar = null;
+      document.getElementById("bleConnectBtn").classList.remove("hidden");
+      document.getElementById("bleDisconnectBtn").classList.add("hidden");
+      document.getElementById("battDisplay").textContent = "BLE 미연결";
+      logBle("연결 해제됨");
+    });
+
+    async function sendCmd(cmdByte, label) {
+      if (bleWriteChar) {
+        try {
+          await bleWriteChar.writeValue(buildTimemoreCmd(cmdByte));
+          logBle(label + " 전송 완료");
+          return;
+        } catch (e) { logBle(label + " 실패: " + e.message); }
+      }
+      if (cmdByte === 0x0D) {
+        weightG = 0; prevWeightG = 0; flowGps = 0;
+        document.getElementById("scaleWeight").textContent = "0.0";
+        document.getElementById("scaleFlow").textContent = "0.0";
+        document.getElementById("fsWeight").textContent = "0.0";
+        document.getElementById("fsFlow").textContent = "0.0";
+        logBle("영점(Tare) 완료 (BLE 미연결)");
+      }
+    }
+    document.getElementById("tareBtn").addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
+    document.getElementById("timerTareBtn").addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
+    document.getElementById("fsTareBtn").addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
+    document.getElementById("battBtn").addEventListener("click", () => sendCmd(0x05, "배터리(0x05)"));
+
+    // Fullscreen Overlay Controls
+    function syncTimerStandaloneUI() {
+      const lbl = document.getElementById("scaleWeightLabel");
+      const tgt = document.getElementById("scaleTargetInfo");
+      const grd = document.getElementById("scaleGradeWrap");
+      const note = document.getElementById("timerStandaloneNote");
+      const banner = document.getElementById("activeRecipeBanner");
+      const bar = document.querySelector(".timer-water-bar");
+      const steps = document.getElementById("stepList");
+      if (lbl) lbl.textContent = recipeMode ? "현재 무게 (g)" : "누적 무게 (g)";
+      if (tgt) tgt.classList.toggle("hidden", !recipeMode);
+      if (grd) grd.classList.toggle("hidden", !recipeMode);
+      if (note) note.classList.toggle("hidden", recipeMode);
+      if (banner) banner.classList.toggle("hidden", !recipeMode);
+      if (bar) bar.classList.toggle("hidden", !recipeMode);
+      if (steps) steps.classList.toggle("hidden", !recipeMode);
+    }
+    function openBrewOverlay() {
+      const ov = document.getElementById("brewOverlay");
+      const pourPanel = document.querySelector(".fs-pour-panel");
+      const weighPanel = document.getElementById("fsWeighPanel");
+      const fsScaleGrid = document.querySelector(".fs-scale-grid");
+      if (pourPanel) pourPanel.classList.toggle("hidden", !recipeMode);
+      if (weighPanel && !recipeMode) weighPanel.classList.add("hidden");
+      if (fsScaleGrid) {
+        fsScaleGrid.querySelectorAll(".fs-scale-box").forEach((box, idx) => {
+          // 0: 현재무게, 1: 차수목표, 2: 총목표, 3: 유속
+          if (!recipeMode && (idx === 1 || idx === 2)) box.classList.add("hidden");
+          else box.classList.remove("hidden");
+        });
+      }
+      ov.classList.remove("hidden");
+      document.body.style.overflow = "hidden";
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+      renderSteps();
+      renderTimer();
+    }
+        let lastCountdownSec = 0;
+    function renderStepCountdown() {
+      const modal = document.getElementById("fsCountdownModal");
+      const numEl = document.getElementById("fsCountdownNum");
+      const lblEl = document.getElementById("fsCountdownLabel");
+      if (!modal || !numEl || !lblEl) return;
+
+      if (!recipeMode || brewPhase !== "pouring" || brewCompleted || !activeRecipe?.steps?.length) {
+        modal.classList.add("hidden");
+        lastCountdownSec = 0;
+        return;
+      }
+
+      const isLastStep = stepIdx === activeRecipe.steps.length - 1;
+      if (isLastStep) {
+        modal.classList.add("hidden");
+        lastCountdownSec = 0;
+        return;
+      }
+
+      const curStep = activeRecipe.steps[stepIdx];
+      const nextStepObj = activeRecipe.steps[stepIdx + 1];
+      const remain = (parseInt(curStep.sec, 10) || 0) - timerSec;
+
+      if (remain >= 1 && remain <= 5) {
+        modal.classList.remove("hidden");
+        numEl.textContent = String(remain);
+        lblEl.textContent = nextStepObj?.label ? `${nextStepObj.label} 전환까지` : "다음 푸어 단계까지";
+        if (lastCountdownSec !== remain) {
+          lastCountdownSec = remain;
+          playStepSound("test");
+        }
+      } else {
+        modal.classList.add("hidden");
+        lastCountdownSec = 0;
+      }
+    }
+    function resetBrewSession() {
+      stopWeighMonitor();
+      clearInterval(timerInterval);
+      timerInterval = null;
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      timerSec = 0;
+      stepIdx = 0;
+      finishedNotified = false;
+      brewCompleted = false;
+      peakWeightG = 0;
+      weighedBeanG = 0;
+      lastCountdownSec = 0;
+      document.getElementById("fsCountdownModal")?.classList.add("hidden");
+      weightG = 0;
+      prevWeightG = 0;
+      flowGps = 0;
+      const finBanner = document.getElementById("fsFinishBanner");
+      if (finBanner) finBanner.classList.add("hidden");
+      releaseWakeLock();
+      document.getElementById("scaleWeight").textContent = "0.0";
+      document.getElementById("scaleFlow").textContent = "0.0";
+      document.getElementById("fsWeight").textContent = "0.0";
+      document.getElementById("fsFlow").textContent = "0.0";
+      document.getElementById("fsPauseBtn").textContent = "일시정지";
+      renderTimer();
+      renderSteps();
+    }
+
+    function closeBrewOverlay() {
+      resetBrewSession();
+      document.getElementById("brewOverlay").classList.add("hidden");
+      document.body.style.overflow = "";
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+      const activeTab = document.querySelector(".tab-btn.active");
+      if (activeTab && activeTab.dataset.tab === "timer") {
+        const recBtn = document.querySelector('.tab-btn[data-tab="recipes"]');
+        if (recBtn) recBtn.click();
+      }
+    }
+
+    // Timer
+    function renderTimer() {
+      const m = String(Math.floor(timerSec / 60)).padStart(2, "0");
+      const s = String(timerSec % 60).padStart(2, "0");
+      const text = `${m}:${s}`;
+      document.getElementById("timerDisplay").textContent = text;
+      document.getElementById("fsTimer").textContent = text;
+    }
+
+    function renderSteps() {
+      const banner = document.getElementById("activeRecipeBanner");
+      const box = document.getElementById("stepList");
+      const fsRecipeName = document.getElementById("fsRecipeName");
+      const fsScaleHint = document.getElementById("fsScaleHint");
+      const fsStepCounter = document.getElementById("fsStepCounter");
+      const fsTargetWeight = document.getElementById("fsTargetWeight");
+      const fsTitle = document.getElementById("fsCurrentTitle");
+      const fsMeta = document.getElementById("fsCurrentMeta");
+      const fsFinishRule = document.getElementById("fsCurrentFinishRule");
+      const fsFill = document.getElementById("fsProgressFill");
+      const fsList = document.getElementById("fsStepList");
+
+      if (!activeRecipe || !activeRecipe.steps?.length) {
+        banner.textContent = "선택된 레시피 없음";
+        box.innerHTML = "";
+        fsRecipeName.textContent = "선택된 레시피 없음";
+        fsScaleHint.textContent = "대기 중";
+        fsStepCounter.textContent = "0 / 0";
+        fsTargetWeight.textContent = "0";
+        const fsTotalEmpty = document.getElementById("fsTotalTargetWeight");
+        if (fsTotalEmpty) fsTotalEmpty.textContent = "0";
+        const mainTargetEmpty = document.getElementById("scaleTargetInfo");
+        if (mainTargetEmpty) mainTargetEmpty.textContent = "차수 -g / 총 -g";
+        for (const el of [document.getElementById("scaleGradeBadge"), document.getElementById("fsGradeBadge")]) {
+          if (el) { el.className = "pour-grade-badge neutral"; el.textContent = "-"; }
+        }
+        fsTitle.textContent = "레시피를 먼저 선택하세요";
+        fsMeta.textContent = "-";
+        fsFinishRule.textContent = "";
+        fsFill.style.width = "0%";
+        fsList.innerHTML = "";
+        return;
+      }
+
+      const rInfo = getRecipeMicron(activeRecipe);
+      const pm = rInfo.micron;
+      const infoText = `${formatRecipeDisplayName(activeRecipe)} · ${rInfo.grinder?.name || "-"} / ${rInfo.beanName} · ${activeRecipe.clicks}클릭(${pm != null ? Math.round(pm) + " ±" + (rInfo.errPlusMinus ?? 0).toFixed(1) + "μm" : "-"}) · ${activeRecipe.temp}℃`;
+      banner.textContent = infoText;
+      fsRecipeName.textContent = recipeMode ? infoText : "타이머/저울";
+      fsScaleHint.textContent = bleWriteChar ? "BLE 연결됨" : "BLE 미연결";
+
+      const totalSteps = activeRecipe.steps.length;
+      const isLastStep = stepIdx === totalSteps - 1;
+      const cur = activeRecipe.steps[stepIdx];
+      const prevSec = stepIdx > 0 ? activeRecipe.steps[stepIdx - 1].sec : 0;
+      const remainG = Math.max(0, cur.targetG - weightG);
+
+      const prevTargetG = stepIdx > 0 ? activeRecipe.steps[stepIdx - 1].targetG : 0;
+      const stepPourG = Math.max(0, cur.targetG - prevTargetG);
+      const stepCumG = cur.targetG;
+
+      const isNearTarget = Math.abs(weightG - cur.targetG) <= 2;
+      const stopNotice = document.getElementById("fsStopNotice");
+      if (stopNotice) stopNotice.classList.toggle("hidden", !isNearTarget);
+      fsStepCounter.textContent = `${stepIdx + 1} / ${totalSteps} 차수`;
+      fsTargetWeight.textContent = String(stepPourG);
+      const fsTotalEl = document.getElementById("fsTotalTargetWeight");
+      if (fsTotalEl) fsTotalEl.textContent = String(stepCumG);
+      const mainTargetEl = document.getElementById("scaleTargetInfo");
+      if (mainTargetEl) mainTargetEl.textContent = `차수 ${stepPourG}g / 총 ${stepCumG}g`;
+      fsTitle.textContent = brewCompleted
+        ? `추출 완료 · ${cur.label}`
+        : cur.label;
+
+      const stepSpan = Math.max(1, stepPourG);
+      const pouredInStep = Math.max(0, weightG - prevTargetG);
+      const waterPct = Math.max(0, Math.min(100, (pouredInStep / stepSpan) * 100));
+      const carafeWater = document.getElementById("fsCarafeWater");
+      const carafePct = document.getElementById("fsCarafePct");
+      const carafeSub = document.getElementById("fsCarafeSub");
+      const timerWaterFill = document.getElementById("timerWaterFill");
+
+      if (carafeWater) { carafeWater.style.height = waterPct + "%"; carafeWater.classList.remove("perfect", "over"); }
+      const circleW = document.getElementById("fsCircleWeight");
+      const circleF = document.getElementById("fsCircleFlow");
+      const circleSub = document.getElementById("fsCircleTargetSub");
+      if (circleW) circleW.textContent = weightG.toFixed(1);
+      if (circleF) circleF.textContent = flowGps.toFixed(1);
+      if (circleSub) circleSub.textContent = `목표 ${cur.targetG}g · 남은 ${remainG.toFixed(1)}g`;
+      if (carafePct) carafePct.textContent = String(Math.round(waterPct));
+      if (carafeSub) carafeSub.textContent = `${pouredInStep.toFixed(0)} / ${stepSpan}g`;
+      const streamEl = document.getElementById("fsPourStream");
+      if (streamEl) streamEl.classList.toggle("active", flowGps >= 0.6 && !brewCompleted);
+      const targetTagEl = document.getElementById("fsTargetTag");
+      if (targetTagEl) targetTagEl.textContent = `목표 ${stepSpan}g`;
+      const flowPill = document.getElementById("fsPourFlowPill");
+      if (flowPill) flowPill.textContent = `유속 ${flowGps.toFixed(1)} g/s`;
+      const remPill = document.getElementById("fsPourRemainPill");
+      if (remPill) remPill.textContent = `남은 ${remainG.toFixed(0)}g`;
+      const cumPill = document.getElementById("fsPourCumPill");
+      if (cumPill) cumPill.textContent = `누적 ${weightG.toFixed(0)} / ${stepCumG}g`;
+      if (timerWaterFill) {
+        timerWaterFill.style.width = waterPct + "%";
+        timerWaterFill.classList.remove("perfect", "over");
+        if (weightG > cur.targetG + 2) timerWaterFill.classList.add("over");
+        else if (Math.abs(weightG - cur.targetG) <= 2) timerWaterFill.classList.add("perfect");
+      }
+
+      if (isLastStep) {
+        const gPct = cur.targetG > 0 ? Math.min(100, Math.round((weightG / cur.targetG) * 100)) : 100;
+        fsMeta.textContent = `목표 시간 없음 · 누적 ${cur.targetG}g (남은 ${remainG.toFixed(0)}g)`;
+        fsFinishRule.textContent = "서버·드리퍼 분리 시 자동 종료 또는 [추출종료]";
+        fsFill.style.width = gPct + "%";
+      } else {
+        const stepDur = Math.max(1, cur.sec - prevSec);
+        const elapsedInStep = Math.max(0, Math.min(stepDur, timerSec - prevSec));
+        const pct = Math.round((elapsedInStep / stepDur) * 100);
+        const remainSec = Math.max(0, cur.sec - timerSec);
+        fsMeta.textContent = `목표 ${formatMinSec(cur.sec)} (남은 ${formatMinSec(remainSec)}) · 남은 ${remainG.toFixed(0)}g`;
+        fsFinishRule.textContent = "";
+        fsFill.style.width = pct + "%";
+      }
+
+      box.innerHTML = activeRecipe.steps.map((st, i) => {
+        const last = i === totalSteps - 1;
+        const done = (brewCompleted && i <= stepIdx) || i < stepIdx || (!last && timerSec >= st.sec && weightG >= st.targetG);
+        const cls = i === stepIdx && !brewCompleted ? "step-item active" : done ? "step-item done" : "step-item";
+        const timeLabel = last ? "목표 시간 없음 (분리/종료)" : `목표 ${formatMinSec(st.sec)}`;
+        return `<div class="${cls}">
+          <div><strong>${st.label}</strong><div class="muted">${timeLabel} · 누적 ${st.targetG}g</div></div>
+          <div>${weightG >= st.targetG ? "✓ 목표달성" : `남은 ${Math.max(0, st.targetG - weightG).toFixed(0)}g`}</div>
+        </div>`;
+      }).join("");
+
+      const beanCheckEl = document.getElementById("fsBeanCheckLine");
+      if (beanCheckEl) {
+        const targetDose = parseFloat(activeRecipe.beanDoseG) || 17;
+        const refBean = weighedBeanG > 0.5 ? weighedBeanG : weightG;
+        const diff = refBean - targetDose;
+        const ok = Math.abs(diff) <= 1.0;
+        const statusText = refBean <= 0.2
+          ? "영점(Tare)됨 · 계량값 미기록"
+          : (ok ? `일치 (${diff >= 0 ? "+" : ""}${diff.toFixed(1)}g)` : `차이 ${diff >= 0 ? "+" : ""}${diff.toFixed(1)}g`);
+        beanCheckEl.innerHTML = `드리퍼 원두 기준: <strong>${targetDose}g</strong> · 계량/현재: <strong>${refBean.toFixed(1)}g</strong> (${statusText})`;
+        beanCheckEl.style.borderColor = refBean <= 0.2 ? "rgba(255,255,255,0.14)" : (ok ? "#5ee69a" : "#f3c453");
+      }
+
+      fsList.innerHTML = activeRecipe.steps.map((st, i) => {
+        const done = brewCompleted || i < stepIdx;
+        const cls = i === stepIdx && !brewCompleted ? "fs-rail-pill active" : done ? "fs-rail-pill done" : "fs-rail-pill";
+        return `<button type="button" class="${cls}" onclick="jumpToStep(${i})">${st.label}</button>`;
+      }).join("");
+    }
+
+    let weighMonitorInterval = null;
+    let weighUnderSince = null;
+    let weighOverSince = null;
+    let weighMatchSince = null;
+    let weighLastSpoken = "";
+    let weighAutoAdvancing = false;
+
+    function stopWeighMonitor() {
+      if (weighMonitorInterval) {
+        clearInterval(weighMonitorInterval);
+        weighMonitorInterval = null;
+      }
+      weighUnderSince = null;
+      weighOverSince = null;
+      weighMatchSince = null;
+      weighLastSpoken = "";
+      weighAutoAdvancing = false;
+    }
+
+    function startWeighMonitor() {
+      stopWeighMonitor();
+      weighMonitorInterval = setInterval(() => {
+        if (brewPhase !== "weigh" || weighAutoAdvancing) return;
+        const target = Math.max(0.1, parseFloat(activeRecipe?.beanDoseG) || 17);
+        const diff = weightG - target; // +초과, -부족
+        const absDiff = Math.abs(diff);
+        const now = Date.now();
+
+        // 원두량과 일치하거나 0.3g 미만 오차로 1초 이상 경과 시 자동 다음 단계
+        if (weightG > 0.5 && absDiff < 0.3) {
+          weighUnderSince = null;
+          weighOverSince = null;
+          if (!weighMatchSince) weighMatchSince = now;
+          if (now - weighMatchSince >= 1000) {
+            weighAutoAdvancing = true;
+            stopWeighMonitor();
+            enterPourStageFromWeigh();
+            return;
+          }
+        } else {
+          weighMatchSince = null;
+        }
+
+        // 목표량보다 부족한 상태로 3초 이상 경과 (무게가 올라온 뒤 멈췄거나 0.5g 이상 감지된 경우)
+        if (weightG > 0.5 && diff <= -0.3) {
+          if (!weighUnderSince) weighUnderSince = now;
+          if (now - weighUnderSince >= 3000 && weighLastSpoken !== "under") {
+            weighLastSpoken = "under";
+            speakText("원두가 부족합니다.");
+          }
+        } else {
+          weighUnderSince = null;
+          if (diff > -0.3 && weighLastSpoken === "under") weighLastSpoken = "";
+        }
+
+        // 0.3g 이상 초과된 상태로 3초 이상 경과
+        if (diff >= 0.3) {
+          if (!weighOverSince) weighOverSince = now;
+          if (now - weighOverSince >= 3000 && weighLastSpoken !== "over") {
+            weighLastSpoken = "over";
+            speakText("원두가 많습니다.");
+          }
+        } else {
+          weighOverSince = null;
+          if (diff < 0.3 && weighLastSpoken === "over") weighLastSpoken = "";
+        }
+      }, 250);
+    }
+
+    function renderWeighPanel() {
+      const panel = document.getElementById("fsWeighPanel");
+      const brewGroup = document.getElementById("fsBrewStageGroup");
+      if (!panel || !brewGroup) return;
+      const target = Math.max(1, parseFloat(activeRecipe?.beanDoseG) || 17);
+      const pct = Math.max(0, Math.min(100, (weightG / target) * 100));
+      const fill = document.getElementById("fsWeighFill");
+      const curEl = document.getElementById("fsWeighCurrent");
+      const flowEl = document.getElementById("fsWeighFlow");
+      const pctEl = document.getElementById("fsWeighPct");
+      const tgtEl = document.getElementById("fsWeighTarget");
+      const statusEl = document.getElementById("fsWeighStatus");
+      const diff = weightG - target;
+      if (curEl) curEl.textContent = weightG.toFixed(1);
+      if (flowEl) flowEl.textContent = flowGps.toFixed(1);
+      if (pctEl) pctEl.textContent = String(Math.round(pct));
+      if (tgtEl) tgtEl.textContent = String(target);
+      const remEl = document.getElementById("fsWeighRemain");
+      const weighStopEl = document.getElementById("fsWeighStopNotice");
+      if (remEl) remEl.textContent = Math.max(0, target - weightG).toFixed(1);
+      if (weighStopEl) weighStopEl.classList.toggle("hidden", !(weightG > 0.5 && Math.abs(diff) <= 2));
+      if (fill) {
+        fill.style.height = pct + "%";
+        fill.classList.remove("done", "over");
+        fill.classList.add("bean");
+      }
+      if (statusEl) {
+        if (weightG <= 0.5) statusEl.textContent = "저울 무게 대기 중";
+        else if (Math.abs(diff) < 0.3) statusEl.textContent = "목표 일치! 1초 후 자동 이동";
+        else if (diff >= 0.3) statusEl.textContent = `원두 초과 (+${diff.toFixed(1)}g)`;
+        else statusEl.textContent = `원두 부족 (${diff.toFixed(1)}g)`;
+      }
+    }
+    function setOverlayPhaseUI() {
+      const panel = document.getElementById("fsWeighPanel");
+      const brewGroup = document.getElementById("fsBrewStageGroup");
+      if (brewPhase === "weigh") {
+        panel?.classList.remove("hidden");
+        brewGroup?.classList.add("hidden");
+        renderWeighPanel();
+      } else {
+        panel?.classList.add("hidden");
+        brewGroup?.classList.remove("hidden");
+      }
+      const lbl = document.getElementById("fsTimerLabel");
+      if (lbl) {
+        if (brewPhase === "waiting_pour") {
+          lbl.textContent = "무게 감지 대기 중 · [시작]으로 바로 진행 가능";
+        } else {
+          lbl.textContent = "타이머";
+        }
+      }
+    }
+    function beginPourTimerInterval() {
+      if (timerInterval || brewCompleted) return;
+      brewPhase = "pouring";
+      setOverlayPhaseUI();
+      sendCmd(0x02, "타이머시작(0x02)");
+      if (recipeMode) speakStep(stepIdx);
+      timerInterval = setInterval(() => {
+        timerSec++;
+        renderTimer();
+        if (recipeMode && activeRecipe && activeRecipe.steps[stepIdx] && !brewCompleted) {
+          const isLastStep = stepIdx === activeRecipe.steps.length - 1;
+          const curStep = activeRecipe.steps[stepIdx];
+          if (!isLastStep && timerSec >= curStep.sec) {
+            stepIdx++;
+            playStepSound("next");
+            speakStep(stepIdx);
+          }
+        }
+        renderStepCountdown();
+        renderSteps();
+      }, 1000);
+    }
+    let weighedBeanG = 0;
+    function enterPourStageFromWeigh() {
+      stopWeighMonitor();
+      weighedBeanG = Math.max(0, weightG);
+      brewPhase = "waiting_pour";
+      timerSec = 0;
+      stepIdx = 0;
+      finishedNotified = false;
+      brewCompleted = false;
+      peakWeightG = 0;
+      setOverlayPhaseUI();
+      renderTimer();
+      renderSteps();
+      const targetDose = parseFloat(activeRecipe?.beanDoseG) || 17;
+      const diff = weighedBeanG - targetDose;
+      const checkMsg = weighedBeanG > 0.5
+        ? `원두 ${weighedBeanG.toFixed(1)}g 확인 (목표 ${targetDose}g, ${diff >= 0 ? "+" : ""}${diff.toFixed(1)}g). 푸어 단계로 넘어갑니다.`
+        : "푸어 단계로 넘어갑니다. 저울에 무게가 감지되면 타이머가 시작됩니다.";
+      speakText(checkMsg);
+    }
+
+    function startTimer(fromOverlayButton = false) {
+      ensureAudioCtx();
+      requestWakeLock();
+      openBrewOverlay();
+      document.getElementById("fsPauseBtn").textContent = "일시정지";
+      if (!fromOverlayButton && brewPhase === "weigh") {
+        setOverlayPhaseUI();
+        return;
+      }
+      if (timerInterval) return;
+      if (fromOverlayButton || overlayManualGo || weightG >= 1.0) {
+        overlayManualGo = true;
+        beginPourTimerInterval();
+      } else {
+        brewPhase = "waiting_pour";
+        setOverlayPhaseUI();
+        if (recipeMode) speakText("무게가 감지되면 타이머가 시작됩니다. 안에서 시작 버튼을 누르면 바로 진행됩니다.");
+      }
+    }
+
+    function pauseTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      releaseWakeLock();
+      document.getElementById("fsPauseBtn").textContent = "재개";
+    }
+
+    function resetTimer() {
+      resetBrewSession();
+    }
+
+    window.jumpToStep = (idx) => {
+      if (!activeRecipe || !activeRecipe.steps?.length) return;
+      stepIdx = Math.max(0, Math.min(activeRecipe.steps.length - 1, idx));
+      renderSteps();
+    };
+    function nextStep() {
+      ensureAudioCtx();
+      if (!activeRecipe) return;
+      if (stepIdx < activeRecipe.steps.length - 1) {
+        stepIdx++;
+        playStepSound("next");
+        speakStep(stepIdx);
+      } else {
+        finishedNotified = true;
+        playStepSound("finish");
+        speakText("추출이 완료되었습니다.");
+      }
+      renderSteps();
+    }
+
+    document.getElementById("testVoiceBtn").addEventListener("click", () => {
+      if (!("speechSynthesis" in window)) return alert("이 브라우저는 음성 안내(TTS)를 지원하지 않습니다.");
+      const st = activeRecipe?.steps?.[stepIdx];
+      const label = (st?.label || "1차 푸어").replace(/\s*\(.*?\)/g, "").trim();
+      const timeStr = formatKoreanTime(st?.sec || 30);
+      const preset = getVolumePreset();
+      speakText(`${label}, ${timeStr} ${preset.label} 음성 가이드 테스트입니다.`, true);
+    });
+    document.getElementById("testSoundBtn").addEventListener("click", () => { playStepSound("test"); });
+    document.getElementById("startTimerBtn").addEventListener("click", () => {
+      recipeMode = false;
+      overlayManualGo = false;
+      resetBrewSession();
+      brewPhase = "waiting_pour";
+      startTimer(false);
+      document.getElementById("fsRecipeName").textContent = "타이머/저울";
+    });
+    document.getElementById("fsStartBtn").addEventListener("click", () => {
+      overlayManualGo = true;
+      brewPhase = "pouring";
+      startTimer(true);
+    });
+    document.getElementById("pauseTimerBtn").addEventListener("click", pauseTimer);
+    document.getElementById("resetTimerBtn").addEventListener("click", resetTimer);
+    document.getElementById("nextStepBtn").addEventListener("click", nextStep);
+
+    document.getElementById("fsCloseBtn").addEventListener("click", closeBrewOverlay);
+    document.addEventListener("fullscreenchange", () => {
+      const ov = document.getElementById("brewOverlay");
+      if (!document.fullscreenElement && ov && !ov.classList.contains("hidden")) {
+        closeBrewOverlay();
+      }
+    });
+    document.getElementById("fsPauseBtn").addEventListener("click", () => {
+      if (timerInterval) pauseTimer();
+      else startTimer();
+    });
+    document.getElementById("fsNextBtn").addEventListener("click", nextStep);
+    document.getElementById("fsResetBtn").addEventListener("click", resetTimer);
+    document.getElementById("fsWeighTareBtn").addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
+    document.getElementById("modeAutoBtn")?.addEventListener("click", () => setStartMode("auto"));
+    document.getElementById("modeManualBtn")?.addEventListener("click", () => setStartMode("manual"));
+    document.getElementById("fsWeighNextBtn").addEventListener("click", enterPourStageFromWeigh);
+    document.getElementById("fsWeighDirectStartBtn").addEventListener("click", () => {
+      stopWeighMonitor();
+      brewPhase = "pouring";
+      timerSec = 0;
+      stepIdx = 0;
+      finishedNotified = false;
+      brewCompleted = false;
+      peakWeightG = 0;
+      setOverlayPhaseUI();
+      renderTimer();
+      renderSteps();
+      beginPourTimerInterval();
+    });
+    document.getElementById("fsFinishBtn").addEventListener("click", () => finishBrew("추출종료 버튼"));
+    document.getElementById("fsCloseAfterFinishBtn").addEventListener("click", closeBrewOverlay);
+
+    // Recipes (structured step rows + create/edit)
+    let editingRecipeId = null;
+    const defaultDraftSteps = [
+      { label: "블루밍 (뜸 들이기)", sec: 30, pourG: 35 },
+      { label: "1차 푸어", sec: 60, pourG: 45 },
+      { label: "2차 푸어", sec: 95, pourG: 50 },
+      { label: "3차 푸어", sec: 130, pourG: 40 }
+    ];
+    let draftSteps = structuredClone(defaultDraftSteps);
+
+    function splitMinSec(totalSec) {
+      const s = Math.max(0, parseInt(totalSec, 10) || 0);
+      return { min: Math.floor(s / 60), sec: s % 60 };
+    }
+    function formatMinSec(totalSec) {
+      const { min, sec } = splitMinSec(totalSec);
+      return `${min}:${String(sec).padStart(2, "0")}`;
+    }
+    function stepsToPourDrafts(steps) {
+      let prev = 0;
+      return (steps || []).map(s => {
+        const target = parseFloat(s.targetG) || 0;
+        const pourG = s.pourG != null ? parseFloat(s.pourG) || 0 : Math.max(0, target - prev);
+        prev = target;
+        return { label: s.label || "푸어", sec: s.sec || 30, pourG };
+      });
+    }
+    function recalcCumTargets() {
+      let sum = 0;
+      return draftSteps.map(st => {
+        const p = Math.max(0, parseFloat(st.pourG) || 0);
+        sum += p;
+        return { label: (st.label || "푸어").trim(), sec: Math.max(1, parseInt(st.sec, 10) || 30), pourG: p, targetG: sum };
+      });
+    }
+    function renderStepBuilder() {
+      const box = document.getElementById("stepBuilderRows");
+      let runningSum = 0;
+      box.innerHTML = draftSteps.map((st, i) => {
+        const { min, sec } = splitMinSec(st.sec);
+        const pourVal = Math.max(0, parseFloat(st.pourG) || 0);
+        runningSum += pourVal;
+        return `
+        <div class="step-builder-row">
+          <input type="text" value="${escapeAttr(st.label)}" placeholder="단계명 (예: 블루밍, 1차 푸어)" onchange="updateDraftStep(${i}, 'label', this.value)" />
+          <div class="step-time-wrap" title="목표 분">
+            <input type="number" min="0" max="59" step="1" value="${min}" aria-label="목표 분" onchange="updateDraftStep(${i}, 'min', this.value)" />
+            <span>분</span>
+          </div>
+          <div class="step-time-wrap" title="목표 초">
+            <input type="number" min="0" max="59" step="1" value="${sec}" aria-label="목표 초" onchange="updateDraftStep(${i}, 'secPart', this.value)" />
+            <span>초</span>
+          </div>
+          <input type="number" min="0" step="1" value="${pourVal}" placeholder="푸어양g" aria-label="푸어양g" oninput="updateDraftStep(${i}, 'pourG', this.value, true)" onchange="updateDraftStep(${i}, 'pourG', this.value)" />
+          <span class="step-cum-badge" id="cumBadge_${i}" title="누적 물량 자동합산">누적 ${runningSum}g</span>
+          <button type="button" class="danger" onclick="removeDraftStep(${i})" title="단계 삭제">×</button>
+        </div>
+      `;
+      }).join("");
+    }
+    function escapeAttr(v) {
+      return String(v ?? "").replace(/"/g, "&quot;");
+    }
+    window.updateDraftStep = (i, key, val, liveOnly = false) => {
+      if (!draftSteps[i]) return;
+      if (key === "label") draftSteps[i].label = val.trim() || "푸어";
+      if (key === "min" || key === "secPart") {
+        const cur = splitMinSec(draftSteps[i].sec);
+        const nextMin = key === "min" ? Math.max(0, parseInt(val, 10) || 0) : cur.min;
+        const nextSec = key === "secPart" ? Math.max(0, Math.min(59, parseInt(val, 10) || 0)) : cur.sec;
+        draftSteps[i].sec = Math.max(1, nextMin * 60 + nextSec);
+      }
+      if (key === "pourG") {
+        draftSteps[i].pourG = Math.max(0, parseFloat(val) || 0);
+        let sum = 0;
+        draftSteps.forEach((st, idx) => {
+          sum += Math.max(0, parseFloat(st.pourG) || 0);
+          const el = document.getElementById("cumBadge_" + idx);
+          if (el) el.textContent = "누적 " + sum + "g";
+        });
+        if (!liveOnly) renderStepBuilder();
+      }
+    };
+    window.removeDraftStep = (i) => {
+      if (draftSteps.length <= 1) return alert("최소 1개 단계가 필요합니다.");
+      draftSteps.splice(i, 1);
+      renderStepBuilder();
+    };
+    document.getElementById("addStepRowBtn").addEventListener("click", () => {
+      const last = draftSteps[draftSteps.length - 1] || { sec: 0, pourG: 40 };
+      const nextNum = draftSteps.length;
+      draftSteps.push({
+        label: nextNum === 0 ? "블루밍 (뜸 들이기)" : `${nextNum}차 푸어`,
+        sec: (parseInt(last.sec, 10) || 0) + 35,
+        pourG: 45
+      });
+      renderStepBuilder();
+    });
+
+    function setRecipeFormMode(recipe = null) {
+      const titleEl = document.getElementById("recipeFormTitle");
+      const saveBtn = document.getElementById("saveRecipeBtn");
+      const cancelBtn = document.getElementById("cancelEditRecipeBtn");
+      const newModeBtn = document.getElementById("newRecipeModeBtn");
+
+      if (recipe) {
+        editingRecipeId = recipe.id;
+        titleEl.textContent = "기존 레시피 수정";
+        saveBtn.textContent = "수정 내용 저장";
+        cancelBtn.classList.remove("hidden");
+        newModeBtn.classList.remove("hidden");
+        document.getElementById("recName").value = recipe.name || "";
+        document.getElementById("recClicks").value = recipe.clicks ?? 32;
+        document.getElementById("recBeanDose").value = recipe.beanDoseG ?? 17;
+        document.getElementById("recTemp").value = recipe.temp ?? 90;
+        document.getElementById("recNote").value = recipe.note || "";
+        populateRecipeSelectors(
+          recipe.grinderId || state.grinders.find(x => x.name === recipe.grinderName)?.id || currentGrinder().id,
+          recipe.beanName || "기본 블랜드"
+        );
+        draftSteps = recipe.steps?.length ? stepsToPourDrafts(recipe.steps) : structuredClone(defaultDraftSteps);
+      } else {
+        editingRecipeId = null;
+        titleEl.textContent = "새 브루잉 레시피 추가";
+        saveBtn.textContent = "레시피 저장";
+        cancelBtn.classList.add("hidden");
+        newModeBtn.classList.add("hidden");
+        document.getElementById("recName").value = "";
+        document.getElementById("recClicks").value = 32;
+        document.getElementById("recBeanDose").value = 17;
+        document.getElementById("recTemp").value = 90;
+        document.getElementById("recNote").value = "";
+        populateRecipeSelectors(currentGrinder().id, activeBeanFilter !== "ALL" ? activeBeanFilter : "기본 블랜드");
+        draftSteps = structuredClone(defaultDraftSteps);
+      }
+      updateRecipePreviewMicron();
+      renderStepBuilder();
+    }
+
+    function openRecipeModal(recipe = null) {
+      setRecipeFormMode(recipe);
+      const modal = document.getElementById("recipeModal");
+      if (modal) modal.classList.remove("hidden");
+    }
+    function closeRecipeModal() {
+      const modal = document.getElementById("recipeModal");
+      if (modal) modal.classList.add("hidden");
+      editingRecipeId = null;
+    }
+    document.getElementById("openRecipeModalBtn").addEventListener("click", () => openRecipeModal(null));
+    document.getElementById("closeRecipeModalBtn").addEventListener("click", closeRecipeModal);
+    document.getElementById("cancelEditRecipeBtn").addEventListener("click", closeRecipeModal);
+    document.getElementById("newRecipeModeBtn").addEventListener("click", () => setRecipeFormMode(null));
+    document.getElementById("recipeModal").addEventListener("click", (e) => {
+      if (e.target.id === "recipeModal") closeRecipeModal();
+    });
+
+    function populateRecipeSelectors(selectedGrinderId = null, selectedBeanName = null) {
+      const gSel = document.getElementById("recGrinderSelect");
+      const bSel = document.getElementById("recBeanSelect");
+      if (!gSel || !bSel) return;
+      gSel.innerHTML = state.grinders.map(g => `<option value="${g.id}">${g.name}</option>`).join("");
+      const targetG = state.grinders.find(g => g.id === selectedGrinderId) || currentGrinder();
+      gSel.value = targetG.id;
+
+      const beans = getGrinderBeans(targetG);
+      bSel.innerHTML = beans.map(b => `<option value="${escapeAttr(b)}">${b}</option>`).join("");
+      if (selectedBeanName && beans.includes(selectedBeanName)) {
+        bSel.value = selectedBeanName;
+      } else {
+        bSel.value = beans[0] || "기본 블랜드";
+      }
+      updateRecipePreviewMicron();
+    }
+    function updateRecipePreviewMicron() {
+      const gSel = document.getElementById("recGrinderSelect");
+      const bSel = document.getElementById("recBeanSelect");
+      const badge = document.getElementById("recPreviewMicron");
+      if (!gSel || !bSel || !badge) return;
+      const g = state.grinders.find(x => x.id === gSel.value) || currentGrinder();
+      const beanName = bSel.value || "기본 블랜드";
+      const clicks = parseFloat(document.getElementById("recClicks").value) || 32;
+      const pool = getMeasurementsForBean(g, beanName);
+      const pm = predictMicron(clicks, pool, "interp");
+      const pe = predictError(clicks, pool);
+      badge.textContent = pm != null ? `예상 ${Math.round(pm)} ±${(pe ?? 0).toFixed(1)} μm` : "예상 - μm";
+    }
+    document.getElementById("recGrinderSelect").addEventListener("change", () => {
+      const g = state.grinders.find(x => x.id === document.getElementById("recGrinderSelect").value) || currentGrinder();
+      const beans = getGrinderBeans(g);
+      const bSel = document.getElementById("recBeanSelect");
+      bSel.innerHTML = beans.map(b => `<option value="${escapeAttr(b)}">${b}</option>`).join("");
+      updateRecipePreviewMicron();
+    });
+    document.getElementById("recBeanSelect").addEventListener("change", updateRecipePreviewMicron);
+    document.getElementById("recClicks").addEventListener("input", updateRecipePreviewMicron);
+    let expandedRecipeId = null;
+    window.toggleRecipeAccordion = (recipeId) => {
+      expandedRecipeId = expandedRecipeId === recipeId ? null : recipeId;
+      renderRecipes();
+    };
+    function getRecipeTotalWaterG(recipe) {
+      const steps = recipe?.steps || [];
+      if (!steps.length) return 0;
+      const last = steps[steps.length - 1];
+      if (last.targetG != null) return Math.max(0, parseFloat(last.targetG) || 0);
+      return steps.reduce((acc, st) => acc + Math.max(0, parseFloat(st.pourG) || 0), 0);
+    }
+    function formatRecipeRatio(beanDoseG, totalWaterG) {
+      const dose = parseFloat(beanDoseG) || 0;
+      const water = parseFloat(totalWaterG) || 0;
+      if (dose <= 0 || water <= 0) return "";
+      const ratio = water / dose;
+      const rounded = Math.round(ratio * 10) / 10;
+      const ratioStr = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+      return `1:${ratioStr}`;
+    }
+    function formatRecipeDisplayName(recipe) {
+      const baseName = (recipe?.name || "새 레시피").trim();
+      const dose = parseFloat(recipe?.beanDoseG) || 0;
+      const totalWater = getRecipeTotalWaterG(recipe);
+      const ratioStr = formatRecipeRatio(dose, totalWater);
+      if (!ratioStr) return baseName;
+      if (baseName.includes(`(${ratioStr})`) || baseName.includes(ratioStr)) return baseName;
+      return `${baseName} (${ratioStr})`;
+    }
+    function renderRecipes() {
+      const box = document.getElementById("recipeList");
+      box.innerHTML = state.recipes.map((r, idx) => {
+        const isOpen = expandedRecipeId === r.id;
+        const info = getRecipeMicron(r);
+        const pm = info.micron;
+        let prevG = 0;
+        const chips = (r.steps || []).map((st) => {
+          const pG = st.pourG != null ? st.pourG : Math.max(0, (st.targetG || 0) - prevG);
+          prevG = st.targetG || prevG + pG;
+          return `<span class="step-chip">${st.label} · ${formatMinSec(st.sec)} · ${pG}g (누적 ${st.targetG}g)</span>`;
+        }).join("");
+        return `<div class="recipe-accordion ${isOpen ? "open" : ""}">
+          <button type="button" class="recipe-accordion-head" aria-expanded="${isOpen}" onclick="toggleRecipeAccordion('${escapeAttr(r.id)}')">
+            <span>${formatRecipeDisplayName(r)}</span>
+            <span class="recipe-accordion-chevron">▼</span>
+          </button>
+          <div class="recipe-accordion-body">
+            <div style="display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+              <div style="flex:1;min-width:220px;">
+                <div class="spec-pills">
+                  <span class="spec-pill">${info.grinder?.name || "-"} · ${info.beanName}</span>
+                  <span class="spec-pill click">클릭 ${r.clicks} · ${pm != null ? Math.round(pm) + " ±" + (info.errPlusMinus ?? 0).toFixed(1) + "μm" : "-"}</span>
+                  <span class="spec-pill">원두 ${r.beanDoseG ?? 17}g</span>
+                  <span class="spec-pill temp">물온도 ${r.temp}℃</span>
+                </div>
+                <div class="step-chips">${chips}</div>
+                ${r.note ? `<div class="muted" style="margin-top:6px;">${r.note}</div>` : ""}
+              </div>
+              <div class="row" style="flex-direction:column;align-items:stretch;">
+                <button class="primary" onclick="startRecipe(${idx})">따라내리기</button>
+                <button onclick="editRecipe(${idx})">수정</button>
+                <button class="danger" onclick="delRecipe(${idx})">삭제</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      }).join("");
+    }
+    window.editRecipe = (idx) => {
+      const r = state.recipes[idx];
+      if (!r) return;
+      openRecipeModal(r);
+    };
+    window.startRecipe = (idx) => {
+      activeRecipe = state.recipes[idx];
+      recipeMode = true;
+      overlayManualGo = false;
+      resetBrewSession();
+      brewPhase = "weigh";
+      openBrewOverlay();
+      setOverlayPhaseUI();
+      startWeighMonitor();
+      speakText(`원두 ${activeRecipe.beanDoseG || 17}그램을 계량해 주세요.`);
+    };
+    window.delRecipe = (idx) => {
+      const target = state.recipes[idx];
+      state.recipes.splice(idx, 1);
+      if (editingRecipeId === target?.id) setRecipeFormMode(null);
+      if (activeRecipe?.id === target?.id) activeRecipe = state.recipes[0] || null;
+      saveState(); renderRecipes();
+    };
+    document.getElementById("saveRecipeBtn").addEventListener("click", () => {
+      const name = document.getElementById("recName").value.trim() || "새 레시피";
+      const clicks = parseFloat(document.getElementById("recClicks").value) || 32;
+      const beanDoseG = parseFloat(document.getElementById("recBeanDose").value) || 17;
+      const temp = parseFloat(document.getElementById("recTemp").value) || 90;
+      const grinderId = document.getElementById("recGrinderSelect").value || currentGrinder().id;
+      const grinderObj = state.grinders.find(g => g.id === grinderId) || currentGrinder();
+      const beanName = document.getElementById("recBeanSelect").value || "기본 블랜드";
+      const note = document.getElementById("recNote").value.trim();
+      const steps = recalcCumTargets().filter(s => s.label);
+      if (!steps.length) return alert("최소 1개 이상의 단계를 입력하세요.");
+
+      if (editingRecipeId) {
+        const idx = state.recipes.findIndex(r => r.id === editingRecipeId);
+        if (idx !== -1) {
+          const updated = { ...state.recipes[idx], name, grinderId, grinderName: grinderObj.name, beanName, clicks, beanDoseG, temp, note, steps };
+          state.recipes[idx] = updated;
+          if (activeRecipe?.id === editingRecipeId) activeRecipe = updated;
+        }
+        setRecipeFormMode(null);
+      } else {
+        const created = { id: "r_" + Date.now(), name, grinderId, grinderName: grinderObj.name, beanName, clicks, beanDoseG, temp, note, steps };
+        state.recipes.unshift(created);
+        if (!activeRecipe) activeRecipe = created;
+        setRecipeFormMode(null);
+      }
+      saveState();
+      closeRecipeModal();
+      renderRecipes();
+      renderSteps();
+    });
+
+    // Init
+    renderGrinderUI();
+    renderTimer();
+    renderSteps();
+    renderStepBuilder();
+    renderRecipes();
   </script>
 </body>
 </html>
