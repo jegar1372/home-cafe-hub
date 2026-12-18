@@ -342,9 +342,14 @@
     }
     .fs-scale-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 10px;
       text-align: center;
+    }
+    @media (min-width: 560px) {
+      .fs-scale-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
     }
     .fs-scale-box {
       background: rgba(0,0,0,0.28);
@@ -577,6 +582,7 @@
             <div class="kpi">
               <div class="label">현재 무게 (g)</div>
               <div class="val" id="scaleWeight">0.0</div>
+              <div class="muted" id="scaleTargetInfo" style="margin-top:4px;font-size:0.78rem;">차수 -g / 총 -g</div>
             </div>
             <div class="kpi">
               <div class="label">실시간 유속 (g/s)</div>
@@ -697,8 +703,12 @@
             <div class="big"><span id="fsWeight">0.0</span><span class="unit">g</span></div>
           </div>
           <div class="fs-scale-box">
-            <div class="label">목표 무게</div>
+            <div class="label">차수 목표</div>
             <div class="big"><span id="fsTargetWeight">0</span><span class="unit">g</span></div>
+          </div>
+          <div class="fs-scale-box">
+            <div class="label">총 목표</div>
+            <div class="big"><span id="fsTotalTargetWeight">0</span><span class="unit">g</span></div>
           </div>
           <div class="fs-scale-box">
             <div class="label">유속</div>
@@ -1456,6 +1466,10 @@
         fsScaleHint.textContent = "대기 중";
         fsStepCounter.textContent = "0 / 0";
         fsTargetWeight.textContent = "0";
+        const fsTotalEmpty = document.getElementById("fsTotalTargetWeight");
+        if (fsTotalEmpty) fsTotalEmpty.textContent = "0";
+        const mainTargetEmpty = document.getElementById("scaleTargetInfo");
+        if (mainTargetEmpty) mainTargetEmpty.textContent = "차수 -g / 총 -g";
         fsTitle.textContent = "레시피를 먼저 선택하세요";
         fsMeta.textContent = "-";
         fsFinishRule.textContent = "";
@@ -1477,8 +1491,13 @@
       const prevSec = stepIdx > 0 ? activeRecipe.steps[stepIdx - 1].sec : 0;
       const remainG = Math.max(0, cur.targetG - weightG);
 
+      const totalTargetG = activeRecipe.steps[totalSteps - 1].targetG;
       fsStepCounter.textContent = `${stepIdx + 1} / ${totalSteps} 차수`;
       fsTargetWeight.textContent = String(cur.targetG);
+      const fsTotalEl = document.getElementById("fsTotalTargetWeight");
+      if (fsTotalEl) fsTotalEl.textContent = String(totalTargetG);
+      const mainTargetEl = document.getElementById("scaleTargetInfo");
+      if (mainTargetEl) mainTargetEl.textContent = `차수 ${cur.targetG}g / 총 ${totalTargetG}g`;
       fsTitle.textContent = brewCompleted
         ? `추출 완료 · ${cur.label}`
         : `${stepIdx + 1}차 · ${cur.label}`;
