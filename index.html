@@ -406,12 +406,29 @@
       background: rgba(255,255,255,0.12);
       color: #d7c7bb;
     }
+    .fs-hero-split {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .fs-hero-split.has-weight {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @media (max-width: 520px) {
+      .fs-hero-split.has-weight {
+        grid-template-columns: 1fr;
+      }
+    }
     .fs-timer-hero {
       text-align: center;
       background: rgba(255,255,255,0.06);
       border: 1px solid rgba(255,255,255,0.14);
       border-radius: 20px;
       padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
     }
     .fs-timer-hero .label {
       font-size: 0.9rem;
@@ -420,12 +437,44 @@
       font-weight: 700;
     }
     .fs-timer-hero .hero-val {
-      font-size: clamp(3.4rem, 14vw, 5.6rem);
+      font-size: clamp(3rem, 11vw, 4.6rem);
       font-weight: 900;
-      line-height: 1.02;
+      line-height: 1.04;
       margin-top: 6px;
       font-variant-numeric: tabular-nums;
       color: #fff;
+    }
+    .fs-weight-card {
+      text-align: center;
+      background: rgba(254, 240, 138, 0.08);
+      border: 1.5px solid rgba(254, 240, 138, 0.42);
+      border-radius: 20px;
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+    .fs-weight-card .label {
+      font-size: 0.9rem;
+      letter-spacing: 0.04em;
+      color: #fde68a;
+      font-weight: 700;
+    }
+    .fs-weight-card .weight-val {
+      font-size: clamp(2.6rem, 9.5vw, 4.1rem);
+      font-weight: 900;
+      line-height: 1.06;
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+    }
+    .fs-weight-card .weight-sub {
+      margin-top: 6px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #e8ddd3;
+      font-variant-numeric: tabular-nums;
     }
     .fs-section-tag {
       font-size: 0.78rem;
@@ -821,14 +870,6 @@
       background: rgba(255,255,255,0.14);
       color: #f6ede6;
       white-space: nowrap;
-    }
-    .fs-timer-weight {
-      margin-top: 10px;
-      font-size: clamp(1.35rem, 5vw, 1.85rem);
-      font-weight: 800;
-      color: #fde68a;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: -0.01em;
     }
     .fs-controls {
       display: grid;
@@ -1493,10 +1534,16 @@
       </div>
 
       <div id="fsBrewStageGroup" style="display:flex;flex-direction:column;gap:16px;">
-      <div class="fs-timer-hero">
-        <div class="label" id="fsTimerLabel">타이머</div>
-        <div class="hero-val" id="fsTimer">00:00</div>
-        <div class="fs-timer-weight hidden" id="fsTimerWeight">현재 무게 0.0 g</div>
+      <div class="fs-hero-split" id="fsHeroSplit">
+        <div class="fs-timer-hero">
+          <div class="label" id="fsTimerLabel">타이머</div>
+          <div class="hero-val" id="fsTimer">00:00</div>
+        </div>
+        <div class="fs-weight-card hidden" id="fsWeightCard">
+          <div class="label">현재 무게</div>
+          <div class="weight-val" id="fsTimerWeight">0.0 g</div>
+          <div class="weight-sub" id="fsTimerFlow">유속 0.0 g/s</div>
+        </div>
       </div>
 
 
@@ -2235,7 +2282,7 @@
       document.getElementById("scaleFlow").textContent = flowGps.toFixed(1);
       const _fsw = document.getElementById("fsWeight"); if (_fsw) _fsw.textContent = weightG.toFixed(1);
       const _fsf = document.getElementById("fsFlow"); if (_fsf) _fsf.textContent = flowGps.toFixed(1);
-      const _fstw = document.getElementById("fsTimerWeight"); if (_fstw) _fstw.textContent = `현재 무게 ${weightG.toFixed(1)} g`;
+      syncTimerWeightCard();
       if (brewPhase === "weigh") {
         renderWeighPanel();
       } else if (brewPhase === "waiting_pour" && newG >= 1.0 && !timerInterval && !brewCompleted) {
@@ -2258,7 +2305,7 @@
           document.getElementById("scaleFlow").textContent = flowGps.toFixed(1);
           const _fsw = document.getElementById("fsWeight"); if (_fsw) _fsw.textContent = weightG.toFixed(1);
           const _fsf = document.getElementById("fsFlow"); if (_fsf) _fsf.textContent = flowGps.toFixed(1);
-          const _fstw = document.getElementById("fsTimerWeight"); if (_fstw) _fstw.textContent = `현재 무게 ${weightG.toFixed(1)} g`;
+          syncTimerWeightCard();
           if (brewPhase === "weigh") {
             renderWeighPanel();
           } else if (brewPhase === "waiting_pour" && w >= 1.0 && !timerInterval && !brewCompleted) {
@@ -2329,7 +2376,7 @@
         document.getElementById("scaleFlow").textContent = "0.0";
         { const _el = document.getElementById("fsWeight"); if (_el) _el.textContent = "0.0"; }
         { const _el = document.getElementById("fsFlow"); if (_el) _el.textContent = "0.0"; }
-        { const _el = document.getElementById("fsTimerWeight"); if (_el) _el.textContent = "현재 무게 0.0 g"; }
+        syncTimerWeightCard();
         logBle("영점(Tare) 완료 (BLE 미연결)");
       }
     }
@@ -2355,6 +2402,17 @@
       if (bar) bar.classList.toggle("hidden", !recipeMode);
       if (steps) steps.classList.toggle("hidden", !recipeMode);
     }
+    function syncTimerWeightCard() {
+      const card = document.getElementById("fsWeightCard");
+      const split = document.getElementById("fsHeroSplit");
+      const wEl = document.getElementById("fsTimerWeight");
+      const fEl = document.getElementById("fsTimerFlow");
+      const show = !recipeMode;
+      if (card) card.classList.toggle("hidden", !show);
+      if (split) split.classList.toggle("has-weight", show);
+      if (wEl) wEl.textContent = `${weightG.toFixed(1)} g`;
+      if (fEl) fEl.textContent = `유속 ${flowGps.toFixed(1)} g/s`;
+    }
     function openBrewOverlay() {
       const ov = document.getElementById("brewOverlay");
       const pourPanel = document.querySelector(".fs-pour-panel");
@@ -2362,11 +2420,7 @@
       const fsScaleGrid = document.querySelector(".fs-scale-grid");
       if (pourPanel) pourPanel.classList.toggle("hidden", !recipeMode);
       if (weighPanel && !recipeMode) weighPanel.classList.add("hidden");
-      const fsTimerW = document.getElementById("fsTimerWeight");
-      if (fsTimerW) {
-        fsTimerW.classList.toggle("hidden", recipeMode);
-        fsTimerW.textContent = `현재 무게 ${weightG.toFixed(1)} g`;
-      }
+      syncTimerWeightCard();
       if (fsScaleGrid) {
         fsScaleGrid.querySelectorAll(".fs-scale-box").forEach((box, idx) => {
           if (!recipeMode && (idx === 1 || idx === 2)) box.classList.add("hidden");
@@ -2453,7 +2507,7 @@
       document.getElementById("scaleFlow").textContent = "0.0";
       { const _el = document.getElementById("fsWeight"); if (_el) _el.textContent = "0.0"; }
       { const _el = document.getElementById("fsFlow"); if (_el) _el.textContent = "0.0"; }
-      { const _el = document.getElementById("fsTimerWeight"); if (_el) _el.textContent = "현재 무게 0.0 g"; }
+      syncTimerWeightCard();
       document.getElementById("fsPauseBtn").textContent = "일시정지";
       renderTimer();
       renderSteps();
