@@ -871,39 +871,43 @@
       font-weight: 800;
       border-radius: 14px;
     }
-      .fs-countdown-modal {
-      position: fixed;
-      inset: 0;
-      z-index: 1200;
+      .fs-countdown-badge {
+      margin-top: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(234, 179, 8, 0.95);
+      color: #1c1512;
+      font-size: 0.78rem;
+      font-weight: 800;
+      line-height: 1.25;
+      text-align: center;
+      text-shadow: none;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+    .fs-countdown-float-wrap {
+      position: relative;
+      height: 0;
       display: flex;
-      align-items: center;
       justify-content: center;
-      background: rgba(12, 8, 6, 0.72);
-      backdrop-filter: blur(4px);
+      align-items: flex-start;
+      z-index: 30;
       pointer-events: none;
     }
-    .fs-countdown-box {
-      min-width: 220px;
-      padding: 28px 36px;
-      border-radius: 28px;
-      background: linear-gradient(145deg, #4b2d1f, #261610);
-      border: 3px solid #f3b58e;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
-      text-align: center;
-      color: #fff;
-    }
-    .fs-countdown-label {
-      font-size: 1rem;
-      font-weight: 800;
-      color: #f3c4a5;
-      margin-bottom: 6px;
-    }
-    .fs-countdown-num {
-      font-size: clamp(4.2rem, 18vw, 6.8rem);
+    .fs-countdown-float-num {
+      margin-top: -42px;
+      font-size: clamp(7.5rem, 30vw, 11.5rem);
       font-weight: 900;
-      line-height: 1;
+      line-height: 0.9;
+      color: #facc15;
       font-variant-numeric: tabular-nums;
-      color: #fff;
+      text-shadow:
+        0 8px 24px rgba(0, 0, 0, 0.65),
+        0 2px 6px rgba(0, 0, 0, 0.45);
+      animation: cdPop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes cdPop {
+      0% { transform: scale(1.18); opacity: 0.65; }
+      100% { transform: scale(1); opacity: 1; }
     }
 
     .circle-water-wrap {
@@ -1305,12 +1309,6 @@
   <!-- FULLSCREEN BREW FOCUS OVERLAY -->
   <div id="brewOverlay" class="brew-overlay hidden" role="dialog" aria-modal="true" aria-label="브루잉 전체화면">
     <div class="brew-overlay-inner">
-      <div id="fsCountdownModal" class="fs-countdown-modal hidden" aria-live="assertive">
-        <div class="fs-countdown-box">
-          <div class="fs-countdown-label" id="fsCountdownLabel">다음 푸어 단계까지</div>
-          <div class="fs-countdown-num" id="fsCountdownNum">5</div>
-        </div>
-      </div>
       <div class="fs-top">
         <div>
           <div class="fs-recipe-name" id="fsRecipeName">레시피</div>
@@ -1375,8 +1373,12 @@
                 <div class="circle-water-flow">유속 <span id="fsCircleFlow">0.0</span> g/s</div>
                 <div class="circle-water-sub" id="fsCircleTargetSub">목표 35g · 남은 35g</div>
                 <div class="circle-water-sub hidden" id="fsStopNotice" style="background:rgba(16,185,129,0.92);color:#fff;font-weight:900;margin-top:4px;">good.멈춰요</div>
+                <div class="fs-countdown-badge hidden" id="fsCountdownBadge">다음 푸어까지 5초<br>준비!</div>
               </div>
             </div>
+          </div>
+          <div class="fs-countdown-float-wrap hidden" id="fsCountdownFloat" aria-live="assertive">
+            <div class="fs-countdown-float-num" id="fsCountdownNum">5</div>
           </div>
         </div>
         <div class="fs-progress-bar">
@@ -2162,8 +2164,8 @@
         weightG = 0; prevWeightG = 0; flowGps = 0;
         document.getElementById("scaleWeight").textContent = "0.0";
         document.getElementById("scaleFlow").textContent = "0.0";
-        document.getElementById("fsWeight").textContent = "0.0";
-        document.getElementById("fsFlow").textContent = "0.0";
+        { const _el = document.getElementById("fsWeight"); if (_el) _el.textContent = "0.0"; }
+        { const _el = document.getElementById("fsFlow"); if (_el) _el.textContent = "0.0"; }
         logBle("영점(Tare) 완료 (BLE 미연결)");
       }
     }
@@ -2212,38 +2214,44 @@
     }
     let lastCountdownSec = 0;
     function renderStepCountdown() {
-      const modal = document.getElementById("fsCountdownModal");
+      const floatWrap = document.getElementById("fsCountdownFloat");
       const numEl = document.getElementById("fsCountdownNum");
-      const lblEl = document.getElementById("fsCountdownLabel");
-      if (!modal || !numEl || !lblEl) return;
+      const badgeEl = document.getElementById("fsCountdownBadge");
+      if (!floatWrap || !numEl || !badgeEl) return;
 
       if (!recipeMode || brewPhase !== "pouring" || brewCompleted || !activeRecipe?.steps?.length) {
-        modal.classList.add("hidden");
+        floatWrap.classList.add("hidden");
+        badgeEl.classList.add("hidden");
         lastCountdownSec = 0;
         return;
       }
 
       const isLastStep = stepIdx === activeRecipe.steps.length - 1;
       if (isLastStep) {
-        modal.classList.add("hidden");
+        floatWrap.classList.add("hidden");
+        badgeEl.classList.add("hidden");
         lastCountdownSec = 0;
         return;
       }
 
       const curStep = activeRecipe.steps[stepIdx];
-      const nextStepObj = activeRecipe.steps[stepIdx + 1];
       const remain = (parseInt(curStep.sec, 10) || 0) - timerSec;
 
       if (remain >= 1 && remain <= 5) {
-        modal.classList.remove("hidden");
-        numEl.textContent = String(remain);
-        lblEl.textContent = nextStepObj?.label ? `${nextStepObj.label} 전환까지` : "다음 푸어 단계까지";
+        floatWrap.classList.remove("hidden");
+        badgeEl.classList.remove("hidden");
+        badgeEl.innerHTML = `다음 푸어까지 ${remain}초<br>준비!`;
         if (lastCountdownSec !== remain) {
           lastCountdownSec = remain;
+          numEl.textContent = String(remain);
+          numEl.style.animation = "none";
+          void numEl.offsetWidth;
+          numEl.style.animation = "";
           playStepSound("test");
         }
       } else {
-        modal.classList.add("hidden");
+        floatWrap.classList.add("hidden");
+        badgeEl.classList.add("hidden");
         lastCountdownSec = 0;
       }
     }
@@ -2259,7 +2267,8 @@
       peakWeightG = 0;
       weighedBeanG = 0;
       lastCountdownSec = 0;
-      document.getElementById("fsCountdownModal")?.classList.add("hidden");
+      document.getElementById("fsCountdownFloat")?.classList.add("hidden");
+      document.getElementById("fsCountdownBadge")?.classList.add("hidden");
       weightG = 0;
       prevWeightG = 0;
       flowGps = 0;
@@ -2268,8 +2277,8 @@
       releaseWakeLock();
       document.getElementById("scaleWeight").textContent = "0.0";
       document.getElementById("scaleFlow").textContent = "0.0";
-      document.getElementById("fsWeight").textContent = "0.0";
-      document.getElementById("fsFlow").textContent = "0.0";
+      { const _el = document.getElementById("fsWeight"); if (_el) _el.textContent = "0.0"; }
+      { const _el = document.getElementById("fsFlow"); if (_el) _el.textContent = "0.0"; }
       document.getElementById("fsPauseBtn").textContent = "일시정지";
       renderTimer();
       renderSteps();
