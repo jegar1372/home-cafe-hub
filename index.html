@@ -437,10 +437,10 @@
       font-weight: 700;
     }
     .fs-timer-hero .hero-val {
-      font-size: clamp(3rem, 11vw, 4.6rem);
+      font-size: clamp(3.8rem, 14vw, 5.8rem);
       font-weight: 900;
-      line-height: 1.04;
-      margin-top: 6px;
+      line-height: 1.02;
+      margin-top: 8px;
       font-variant-numeric: tabular-nums;
       color: #fff;
     }
@@ -462,16 +462,16 @@
       font-weight: 700;
     }
     .fs-weight-card .weight-val {
-      font-size: clamp(2.6rem, 9.5vw, 4.1rem);
+      font-size: clamp(3.4rem, 12.5vw, 5.2rem);
       font-weight: 900;
-      line-height: 1.06;
-      margin-top: 6px;
+      line-height: 1.04;
+      margin-top: 8px;
       font-variant-numeric: tabular-nums;
       color: #fff;
     }
     .fs-weight-card .weight-sub {
-      margin-top: 6px;
-      font-size: 0.85rem;
+      margin-top: 16px;
+      font-size: 0.98rem;
       font-weight: 700;
       color: #e8ddd3;
       font-variant-numeric: tabular-nums;
@@ -1173,7 +1173,8 @@
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 10px;
+      gap: 7px;
+      padding: 14px 12px;
       text-shadow: 0 2px 12px rgba(0,0,0,0.88);
     }
     .circle-water-weight {
@@ -1188,24 +1189,25 @@
       font-size: 1.8rem;
     }
     .circle-water-flow {
-      margin-top: 6px;
+      margin-top: 2px;
       font-size: 0.92rem;
       font-weight: 800;
       color: #fef08a;
       background: rgba(0,0,0,0.42);
       border: 1px solid rgba(255,255,255,0.18);
-      padding: 2px 10px;
+      padding: 3px 11px;
       border-radius: 999px;
       font-variant-numeric: tabular-nums;
     }
     .circle-water-sub {
-      margin-top: 5px;
-      font-size: 0.76rem;
+      margin-top: 2px;
+      font-size: 0.8rem;
       font-weight: 700;
       color: #f0f9ff;
-      background: rgba(0,0,0,0.34);
-      padding: 1px 8px;
+      background: rgba(0,0,0,0.38);
+      padding: 2px 10px;
       border-radius: 999px;
+      font-variant-numeric: tabular-nums;
     }
 
   </style>
@@ -1501,7 +1503,6 @@
             <div class="fs-recipe-name" id="fsRecipeName">레시피</div>
             <button type="button" class="fs-info-btn hidden" id="fsInfoBtn" title="원두·그라인더·클릭·물온도 보기" aria-label="레시피 정보 플로팅 열기">i</button>
           </div>
-          <span class="fs-wake-pill" id="fsWakePill" style="margin-top:6px;">화면 꺼짐 방지: 대기</span>
         </div>
         <button id="fsCloseBtn" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.2);">닫기</button>
       </div>
@@ -1567,7 +1568,8 @@
               <div class="circle-water-center">
                 <div class="circle-water-weight"><span id="fsCircleWeight">0.0</span>g</div>
                 <div class="circle-water-flow">유속 <span id="fsCircleFlow">0.0</span> g/s</div>
-                <div class="circle-water-sub" id="fsCircleTargetSub">목표 35g · 남은 35g</div>
+                <div class="circle-water-sub" id="fsCircleStepTarget">목표 35g</div>
+                <div class="circle-water-sub" id="fsCircleCumWeight">누적푸어량 0g</div>
                 <div class="circle-water-sub hidden" id="fsStopNotice" style="background:rgba(16,185,129,0.92);color:#fff;font-weight:900;margin-top:4px;">good.멈춰요</div>
                 <div class="fs-countdown-badge hidden" id="fsCountdownBadge">다음 푸어까지 5초<br>준비!</div>
               </div>
@@ -2636,10 +2638,12 @@
       if (carafeWater) { carafeWater.style.height = waterPct + "%"; carafeWater.classList.remove("perfect", "over"); }
       const circleW = document.getElementById("fsCircleWeight");
       const circleF = document.getElementById("fsCircleFlow");
-      const circleSub = document.getElementById("fsCircleTargetSub");
-      if (circleW) circleW.textContent = weightG.toFixed(1);
+      const circleStepTarget = document.getElementById("fsCircleStepTarget");
+      const circleCumWeight = document.getElementById("fsCircleCumWeight");
+      if (circleW) circleW.textContent = pouredInStep.toFixed(1);
       if (circleF) circleF.textContent = flowGps.toFixed(1);
-      if (circleSub) circleSub.textContent = `목표 ${cur.targetG}g · 남은 ${remainG.toFixed(1)}g`;
+      if (circleStepTarget) circleStepTarget.textContent = `목표 ${stepPourG}g`;
+      if (circleCumWeight) circleCumWeight.textContent = `누적푸어량 ${weightG.toFixed(0)}g`;
       if (carafePct) carafePct.textContent = String(Math.round(waterPct));
       if (carafeSub) carafeSub.textContent = `${pouredInStep.toFixed(0)} / ${stepSpan}g`;
       const streamEl = document.getElementById("fsPourStream");
