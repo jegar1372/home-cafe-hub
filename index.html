@@ -370,6 +370,34 @@
       font-weight: 700;
       color: #e8ddd3;
     }
+    .fs-meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .fs-meta-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #f6ede6;
+    }
+    .fs-meta-chip.click {
+      background: rgba(196, 109, 59, 0.25);
+      border-color: rgba(243, 181, 142, 0.45);
+      color: #ffd9b8;
+    }
+    .fs-meta-chip.temp {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(125, 211, 252, 0.4);
+      color: #e0f2fe;
+    }
     .fs-wake-pill {
       display: inline-block;
       font-size: 0.72rem;
@@ -885,24 +913,22 @@
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
     }
     .fs-countdown-float-wrap {
-      position: relative;
-      height: 0;
+      position: absolute;
+      inset: 0;
       display: flex;
       justify-content: center;
-      align-items: flex-start;
+      align-items: center;
       z-index: 30;
       pointer-events: none;
     }
     .fs-countdown-float-num {
-      margin-top: -42px;
-      font-size: clamp(7.5rem, 30vw, 11.5rem);
+      font-size: clamp(8.5rem, 34vw, 12.5rem);
       font-weight: 900;
-      line-height: 0.9;
-      color: #facc15;
+      line-height: 1;
+      color: rgba(250, 204, 21, 0.48);
       font-variant-numeric: tabular-nums;
       text-shadow:
-        0 8px 24px rgba(0, 0, 0, 0.65),
-        0 2px 6px rgba(0, 0, 0, 0.45);
+        0 4px 18px rgba(0, 0, 0, 0.28);
       animation: cdPop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
     @keyframes cdPop {
@@ -1236,6 +1262,10 @@
             <span>원두</span>
             <select id="recBeanSelect" style="flex:1;"></select>
           </label>
+          <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);flex:1;min-width:130px;">
+            <span>드리퍼</span>
+            <input id="recDripper" type="text" placeholder="예: V60, 칼리타" style="flex:1;min-width:0;" />
+          </label>
           <span id="recPreviewMicron" class="badge">예상 - μm</span>
         </div>
 
@@ -1310,9 +1340,10 @@
   <div id="brewOverlay" class="brew-overlay hidden" role="dialog" aria-modal="true" aria-label="브루잉 전체화면">
     <div class="brew-overlay-inner">
       <div class="fs-top">
-        <div>
+        <div style="flex:1;min-width:0;">
           <div class="fs-recipe-name" id="fsRecipeName">레시피</div>
-          <span class="fs-wake-pill" id="fsWakePill">화면 꺼짐 방지: 대기</span>
+          <div class="fs-meta-bar hidden" id="fsRecipeMeta"></div>
+          <span class="fs-wake-pill" id="fsWakePill" style="margin-top:6px;">화면 꺼짐 방지: 대기</span>
         </div>
         <button id="fsCloseBtn" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.2);">닫기</button>
       </div>
@@ -1375,10 +1406,10 @@
                 <div class="circle-water-sub hidden" id="fsStopNotice" style="background:rgba(16,185,129,0.92);color:#fff;font-weight:900;margin-top:4px;">good.멈춰요</div>
                 <div class="fs-countdown-badge hidden" id="fsCountdownBadge">다음 푸어까지 5초<br>준비!</div>
               </div>
+              <div class="fs-countdown-float-wrap hidden" id="fsCountdownFloat" aria-live="assertive">
+                <div class="fs-countdown-float-num" id="fsCountdownNum">5</div>
+              </div>
             </div>
-          </div>
-          <div class="fs-countdown-float-wrap hidden" id="fsCountdownFloat" aria-live="assertive">
-            <div class="fs-countdown-float-num" id="fsCountdownNum">5</div>
           </div>
         </div>
         <div class="fs-progress-bar">
@@ -1429,6 +1460,7 @@
           grinderId: "g1",
           grinderName: "핸드 그라인더 (샘플)",
           beanName: "만개 블랜드",
+          dripper: "V60",
           clicks: 32,
           temp: 89,
           note: "깔끔한 과일향, 잔여 떫은맛 적음",
@@ -2324,6 +2356,8 @@
         banner.textContent = "선택된 레시피 없음";
         box.innerHTML = "";
         fsRecipeName.textContent = "선택된 레시피 없음";
+        const fsRecipeMetaEmpty = document.getElementById("fsRecipeMeta");
+        if (fsRecipeMetaEmpty) { fsRecipeMetaEmpty.classList.add("hidden"); fsRecipeMetaEmpty.innerHTML = ""; }
         fsScaleHint.textContent = "대기 중";
         fsStepCounter.textContent = "0 / 0";
         if (fsTargetWeight) fsTargetWeight.textContent = "0";
@@ -2344,9 +2378,30 @@
 
       const rInfo = getRecipeMicron(activeRecipe);
       const pm = rInfo.micron;
-      const infoText = `${formatRecipeDisplayName(activeRecipe)} · ${rInfo.grinder?.name || "-"} / ${rInfo.beanName} · ${activeRecipe.clicks}클릭(${pm != null ? Math.round(pm) + " ±" + (rInfo.errPlusMinus ?? 0).toFixed(1) + "μm" : "-"}) · ${activeRecipe.temp}℃`;
+      const dripperName = (activeRecipe.dripper || "").trim();
+      const clickMicronText = `${activeRecipe.clicks}클릭${pm != null ? ` (${Math.round(pm)} ±${(rInfo.errPlusMinus ?? 0).toFixed(1)}μm)` : ""}`;
+      const infoText = `${formatRecipeDisplayName(activeRecipe)} · ${rInfo.beanName} · ${rInfo.grinder?.name || "-"}${dripperName ? ` · ${dripperName}` : ""} · ${clickMicronText} · ${activeRecipe.temp}℃`;
       banner.textContent = infoText;
-      fsRecipeName.textContent = recipeMode ? infoText : "타이머/저울";
+      const fsRecipeMeta = document.getElementById("fsRecipeMeta");
+      if (recipeMode) {
+        fsRecipeName.textContent = formatRecipeDisplayName(activeRecipe);
+        if (fsRecipeMeta) {
+          fsRecipeMeta.classList.remove("hidden");
+          fsRecipeMeta.innerHTML = [
+            `<span class="fs-meta-chip">원두 ${rInfo.beanName}</span>`,
+            `<span class="fs-meta-chip">그라인더 ${rInfo.grinder?.name || "-"}</span>`,
+            `<span class="fs-meta-chip click">클릭 ${clickMicronText}</span>`,
+            `<span class="fs-meta-chip temp">물온도 ${activeRecipe.temp}℃</span>`,
+            dripperName ? `<span class="fs-meta-chip">드리퍼 ${dripperName}</span>` : ""
+          ].filter(Boolean).join("");
+        }
+      } else {
+        fsRecipeName.textContent = "타이머/저울";
+        if (fsRecipeMeta) {
+          fsRecipeMeta.classList.add("hidden");
+          fsRecipeMeta.innerHTML = "";
+        }
+      }
       if (fsScaleHint) fsScaleHint.textContent = bleWriteChar ? "BLE 연결됨" : "BLE 미연결";
 
       const totalSteps = activeRecipe.steps.length;
@@ -2839,6 +2894,8 @@
         document.getElementById("recClicks").value = recipe.clicks ?? 32;
         document.getElementById("recBeanDose").value = recipe.beanDoseG ?? 17;
         document.getElementById("recTemp").value = recipe.temp ?? 90;
+        const dripElEdit = document.getElementById("recDripper");
+        if (dripElEdit) dripElEdit.value = recipe.dripper || "";
         document.getElementById("recNote").value = recipe.note || "";
         populateRecipeSelectors(
           recipe.grinderId || state.grinders.find(x => x.name === recipe.grinderName)?.id || currentGrinder().id,
@@ -2855,6 +2912,8 @@
         document.getElementById("recClicks").value = 32;
         document.getElementById("recBeanDose").value = 17;
         document.getElementById("recTemp").value = 90;
+        const dripElNew = document.getElementById("recDripper");
+        if (dripElNew) dripElNew.value = "";
         document.getElementById("recNote").value = "";
         populateRecipeSelectors(currentGrinder().id, activeBeanFilter !== "ALL" ? activeBeanFilter : "기본 블랜드");
         draftSteps = structuredClone(defaultDraftSteps);
@@ -2971,10 +3030,11 @@
             <div style="display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;">
               <div style="flex:1;min-width:220px;">
                 <div class="spec-pills">
-                  <span class="spec-pill">${info.grinder?.name || "-"} · ${info.beanName}</span>
+                  <span class="spec-pill">원두 ${info.beanName} (${r.beanDoseG ?? 17}g)</span>
+                  <span class="spec-pill">그라인더 ${info.grinder?.name || "-"}</span>
                   <span class="spec-pill click">클릭 ${r.clicks} · ${pm != null ? Math.round(pm) + " ±" + (info.errPlusMinus ?? 0).toFixed(1) + "μm" : "-"}</span>
-                  <span class="spec-pill">원두 ${r.beanDoseG ?? 17}g</span>
                   <span class="spec-pill temp">물온도 ${r.temp}℃</span>
+                  ${r.dripper ? `<span class="spec-pill">드리퍼 ${r.dripper}</span>` : ""}
                 </div>
                 <div class="step-chips">${chips}</div>
                 ${r.note ? `<div class="muted" style="margin-top:6px;">${r.note}</div>` : ""}
@@ -3020,6 +3080,7 @@
       const grinderId = document.getElementById("recGrinderSelect").value || currentGrinder().id;
       const grinderObj = state.grinders.find(g => g.id === grinderId) || currentGrinder();
       const beanName = document.getElementById("recBeanSelect").value || "기본 블랜드";
+      const dripper = (document.getElementById("recDripper")?.value || "").trim();
       const note = document.getElementById("recNote").value.trim();
       const steps = recalcCumTargets().filter(s => s.label);
       if (!steps.length) return alert("최소 1개 이상의 단계를 입력하세요.");
@@ -3027,13 +3088,13 @@
       if (editingRecipeId) {
         const idx = state.recipes.findIndex(r => r.id === editingRecipeId);
         if (idx !== -1) {
-          const updated = { ...state.recipes[idx], name, grinderId, grinderName: grinderObj.name, beanName, clicks, beanDoseG, temp, note, steps };
+          const updated = { ...state.recipes[idx], name, grinderId, grinderName: grinderObj.name, beanName, dripper, clicks, beanDoseG, temp, note, steps };
           state.recipes[idx] = updated;
           if (activeRecipe?.id === editingRecipeId) activeRecipe = updated;
         }
         setRecipeFormMode(null);
       } else {
-        const created = { id: "r_" + Date.now(), name, grinderId, grinderName: grinderObj.name, beanName, clicks, beanDoseG, temp, note, steps };
+        const created = { id: "r_" + Date.now(), name, grinderId, grinderName: grinderObj.name, beanName, dripper, clicks, beanDoseG, temp, note, steps };
         state.recipes.unshift(created);
         if (!activeRecipe) activeRecipe = created;
         setRecipeFormMode(null);
