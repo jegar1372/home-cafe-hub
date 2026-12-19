@@ -925,11 +925,100 @@
       font-size: clamp(8.5rem, 34vw, 12.5rem);
       font-weight: 900;
       line-height: 1;
-      color: rgba(250, 204, 21, 0.48);
+      color: #facc15;
       font-variant-numeric: tabular-nums;
       text-shadow:
-        0 4px 18px rgba(0, 0, 0, 0.28);
+        0 6px 28px rgba(0, 0, 0, 0.9),
+        0 2px 10px rgba(0, 0, 0, 0.85),
+        0 0 24px rgba(250, 204, 21, 0.45);
       animation: cdPop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    /* Dim background behind crisp countdown */
+    .circle-water-stage.is-countdown .circle-water-fill,
+    .circle-water-stage.is-countdown .circle-water-center,
+    .circle-water-stage.is-countdown .pour-stream {
+      opacity: 0.28;
+      filter: blur(1.5px);
+      transition: opacity 0.2s ease, filter 0.2s ease;
+    }
+    .fs-info-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #fef08a;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .fs-info-btn.active {
+      background: #c46d3b;
+      border-color: #f3b58e;
+      color: #fff;
+    }
+    .fs-info-float {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(12, 9, 7, 0.45);
+      backdrop-filter: blur(2.5px);
+    }
+    .fs-info-float-card {
+      width: 100%;
+      max-width: 340px;
+      background: rgba(34, 24, 19, 0.86);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(243, 181, 142, 0.65);
+      border-radius: 18px;
+      padding: 18px 18px 16px;
+      color: #fff;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+    .fs-info-float-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .fs-info-float-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+      font-size: 0.94rem;
+    }
+    .fs-info-float-row:last-child {
+      border-bottom: 0;
+    }
+    .fs-info-float-label {
+      color: #d7c7bb;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+    .fs-info-float-val {
+      color: #fff;
+      font-weight: 800;
+      text-align: right;
+    }
+    .brew-overlay.is-info-open .brew-overlay-inner {
+      opacity: 0.32;
+      filter: blur(2px);
+      transition: opacity 0.2s ease, filter 0.2s ease;
     }
     @keyframes cdPop {
       0% { transform: scale(1.18); opacity: 0.65; }
@@ -1341,8 +1430,10 @@
     <div class="brew-overlay-inner">
       <div class="fs-top">
         <div style="flex:1;min-width:0;">
-          <div class="fs-recipe-name" id="fsRecipeName">레시피</div>
-          <div class="fs-meta-bar hidden" id="fsRecipeMeta"></div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div class="fs-recipe-name" id="fsRecipeName">레시피</div>
+            <button type="button" class="fs-info-btn hidden" id="fsInfoBtn" title="원두·그라인더·클릭·물온도 보기" aria-label="레시피 정보 플로팅 열기">i</button>
+          </div>
           <span class="fs-wake-pill" id="fsWakePill" style="margin-top:6px;">화면 꺼짐 방지: 대기</span>
         </div>
         <button id="fsCloseBtn" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.2);">닫기</button>
@@ -1432,6 +1523,17 @@
         <button id="fsResetBtn" class="danger">전체 초기화</button>
       </div>
       </div>
+    </div>
+  </div>
+
+  <!-- FLOATING RECIPE INFO OVERLAY -->
+  <div id="fsInfoFloat" class="fs-info-float hidden" role="dialog" aria-modal="true" aria-label="레시피 상세 정보">
+    <div class="fs-info-float-card">
+      <div class="fs-info-float-head">
+        <strong id="fsInfoFloatTitle" style="font-size:1rem;color:#fef08a;">레시피 정보</strong>
+        <button type="button" id="fsInfoFloatCloseBtn" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.22);padding:4px 10px;font-size:0.8rem;">닫기</button>
+      </div>
+      <div id="fsInfoFloatBody"></div>
     </div>
   </div>
 
@@ -2269,9 +2371,11 @@
       const curStep = activeRecipe.steps[stepIdx];
       const remain = (parseInt(curStep.sec, 10) || 0) - timerSec;
 
+      const stageEl = floatWrap.closest(".circle-water-stage");
       if (remain >= 1 && remain <= 5) {
         floatWrap.classList.remove("hidden");
         badgeEl.classList.remove("hidden");
+        stageEl?.classList.add("is-countdown");
         badgeEl.innerHTML = `다음 푸어까지 ${remain}초<br>준비!`;
         if (lastCountdownSec !== remain) {
           lastCountdownSec = remain;
@@ -2284,6 +2388,7 @@
       } else {
         floatWrap.classList.add("hidden");
         badgeEl.classList.add("hidden");
+        stageEl?.classList.remove("is-countdown");
         lastCountdownSec = 0;
       }
     }
@@ -2301,6 +2406,8 @@
       lastCountdownSec = 0;
       document.getElementById("fsCountdownFloat")?.classList.add("hidden");
       document.getElementById("fsCountdownBadge")?.classList.add("hidden");
+      document.querySelector(".circle-water-stage.lg-focus")?.classList.remove("is-countdown");
+      closeFsInfoFloat();
       weightG = 0;
       prevWeightG = 0;
       flowGps = 0;
@@ -2382,25 +2489,26 @@
       const clickMicronText = `${activeRecipe.clicks}클릭${pm != null ? ` (${Math.round(pm)} ±${(rInfo.errPlusMinus ?? 0).toFixed(1)}μm)` : ""}`;
       const infoText = `${formatRecipeDisplayName(activeRecipe)} · ${rInfo.beanName} · ${rInfo.grinder?.name || "-"}${dripperName ? ` · ${dripperName}` : ""} · ${clickMicronText} · ${activeRecipe.temp}℃`;
       banner.textContent = infoText;
-      const fsRecipeMeta = document.getElementById("fsRecipeMeta");
+      const fsInfoBtn = document.getElementById("fsInfoBtn");
+      const fsInfoFloatTitle = document.getElementById("fsInfoFloatTitle");
+      const fsInfoFloatBody = document.getElementById("fsInfoFloatBody");
       if (recipeMode) {
         fsRecipeName.textContent = formatRecipeDisplayName(activeRecipe);
-        if (fsRecipeMeta) {
-          fsRecipeMeta.classList.remove("hidden");
-          fsRecipeMeta.innerHTML = [
-            `<span class="fs-meta-chip">원두 ${rInfo.beanName}</span>`,
-            `<span class="fs-meta-chip">그라인더 ${rInfo.grinder?.name || "-"}</span>`,
-            `<span class="fs-meta-chip click">클릭 ${clickMicronText}</span>`,
-            `<span class="fs-meta-chip temp">물온도 ${activeRecipe.temp}℃</span>`,
-            dripperName ? `<span class="fs-meta-chip">드리퍼 ${dripperName}</span>` : ""
+        if (fsInfoBtn) fsInfoBtn.classList.remove("hidden");
+        if (fsInfoFloatTitle) fsInfoFloatTitle.textContent = formatRecipeDisplayName(activeRecipe);
+        if (fsInfoFloatBody) {
+          fsInfoFloatBody.innerHTML = [
+            `<div class="fs-info-float-row"><span class="fs-info-float-label">원두</span><span class="fs-info-float-val">${rInfo.beanName} (${activeRecipe.beanDoseG ?? 17}g)</span></div>`,
+            `<div class="fs-info-float-row"><span class="fs-info-float-label">그라인더</span><span class="fs-info-float-val">${rInfo.grinder?.name || "-"}</span></div>`,
+            `<div class="fs-info-float-row"><span class="fs-info-float-label">클릭수</span><span class="fs-info-float-val" style="color:#ffd9b8;">${clickMicronText}</span></div>`,
+            `<div class="fs-info-float-row"><span class="fs-info-float-label">물온도</span><span class="fs-info-float-val" style="color:#bae6fd;">${activeRecipe.temp}℃</span></div>`,
+            dripperName ? `<div class="fs-info-float-row"><span class="fs-info-float-label">드리퍼</span><span class="fs-info-float-val">${dripperName}</span></div>` : ""
           ].filter(Boolean).join("");
         }
       } else {
         fsRecipeName.textContent = "타이머/저울";
-        if (fsRecipeMeta) {
-          fsRecipeMeta.classList.add("hidden");
-          fsRecipeMeta.innerHTML = "";
-        }
+        if (fsInfoBtn) fsInfoBtn.classList.add("hidden");
+        closeFsInfoFloat();
       }
       if (fsScaleHint) fsScaleHint.textContent = bleWriteChar ? "BLE 연결됨" : "BLE 미연결";
 
@@ -2746,6 +2854,25 @@
     document.getElementById("resetTimerBtn").addEventListener("click", resetTimer);
     document.getElementById("nextStepBtn").addEventListener("click", nextStep);
 
+    function openFsInfoFloat() {
+      document.getElementById("fsInfoFloat")?.classList.remove("hidden");
+      document.getElementById("brewOverlay")?.classList.add("is-info-open");
+      document.getElementById("fsInfoBtn")?.classList.add("active");
+    }
+    function closeFsInfoFloat() {
+      document.getElementById("fsInfoFloat")?.classList.add("hidden");
+      document.getElementById("brewOverlay")?.classList.remove("is-info-open");
+      document.getElementById("fsInfoBtn")?.classList.remove("active");
+    }
+    document.getElementById("fsInfoBtn")?.addEventListener("click", () => {
+      const floatEl = document.getElementById("fsInfoFloat");
+      if (floatEl?.classList.contains("hidden")) openFsInfoFloat();
+      else closeFsInfoFloat();
+    });
+    document.getElementById("fsInfoFloatCloseBtn")?.addEventListener("click", closeFsInfoFloat);
+    document.getElementById("fsInfoFloat")?.addEventListener("click", (e) => {
+      if (e.target.id === "fsInfoFloat") closeFsInfoFloat();
+    });
     document.getElementById("fsCloseBtn").addEventListener("click", closeBrewOverlay);
     document.addEventListener("fullscreenchange", () => {
       const ov = document.getElementById("brewOverlay");
