@@ -931,6 +931,22 @@
       width: 158px;
       height: 158px;
     }
+    .circle-water-stage.lg-focus {
+      width: min(290px, 68vw);
+      height: min(290px, 68vw);
+      border-width: 4px;
+    }
+    .circle-water-stage.lg-focus .circle-water-weight {
+      font-size: clamp(2.8rem, 10vw, 4.1rem);
+    }
+    .circle-water-stage.lg-focus .circle-water-flow {
+      font-size: 1.05rem;
+      padding: 4px 14px;
+    }
+    .circle-water-stage.lg-focus .circle-water-sub {
+      font-size: 0.92rem;
+      padding: 3px 12px;
+    }
     .circle-water-fill {
       position: absolute;
       left: 0;
@@ -1336,30 +1352,7 @@
         <div class="hero-val" id="fsTimer">00:00</div>
       </div>
 
-      <div class="fs-scale-panel">
-        <div class="fs-section-tag">
-          <span>저울 (BLE)</span>
-          <span id="fsScaleHint" style="color:#f3b58e;font-weight:600;">대기 중</span>
-        </div>
-        <div class="fs-scale-grid">
-          <div class="fs-scale-box">
-            <div class="label">현재 무게</div>
-            <div class="big"><span id="fsWeight">0.0</span><span class="unit">g</span></div>
-          </div>
-          <div class="fs-scale-box">
-            <div class="label">차수 목표</div>
-            <div class="big"><span id="fsTargetWeight">0</span><span class="unit">g</span></div>
-          </div>
-          <div class="fs-scale-box">
-            <div class="label">총 목표</div>
-            <div class="big"><span id="fsTotalTargetWeight">0</span><span class="unit">g</span></div>
-          </div>
-          <div class="fs-scale-box">
-            <div class="label">유속</div>
-            <div class="big"><span id="fsFlow">0.0</span><span class="unit">g/s</span></div>
-          </div>
-        </div>
-      </div>
+
 
       <div class="fs-pour-panel">
         <div class="fs-section-tag">
@@ -1369,9 +1362,10 @@
           </span>
         </div>
         <div class="fs-stage-rail" id="fsStepList"></div>
-        <div class="pour-water-layout">
-          <div class="circle-water-wrap">
-            <div class="circle-water-stage sm" aria-label="푸어 물 채움 원형 게이지">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:6px;">
+          <div class="fs-pour-title" id="fsCurrentTitle" style="margin-bottom:0;text-align:center;">뜸 들이기</div>
+          <div class="circle-water-wrap" style="margin:2px 0;">
+            <div class="circle-water-stage lg-focus" aria-label="푸어 물 채움 원형 게이지">
               <div class="pour-stream" id="fsPourStream"></div>
               <div class="circle-water-fill" id="fsCarafeWater">
                 <div class="circle-water-wave"></div>
@@ -1382,21 +1376,6 @@
                 <div class="circle-water-sub" id="fsCircleTargetSub">목표 35g · 남은 35g</div>
                 <div class="circle-water-sub hidden" id="fsStopNotice" style="background:rgba(16,185,129,0.92);color:#fff;font-weight:900;margin-top:4px;">good.멈춰요</div>
               </div>
-            </div>
-          </div>
-          <div>
-            <div class="fs-pour-title" id="fsCurrentTitle">뜸 들이기</div>
-            <div class="fs-current-meta">
-              <span id="fsCurrentMeta">목표 0:30 · 남은 35g</span>
-              <span id="fsCurrentFinishRule" style="color:#f3b58e;"></span>
-            </div>
-            <div class="pour-pills">
-              <span class="pour-pill" id="fsPourFlowPill">유속 0.0 g/s</span>
-              <span class="pour-pill" id="fsPourRemainPill">남은 35g</span>
-              <span class="pour-pill" id="fsPourCumPill">누적 0 / 35g</span>
-            </div>
-            <div id="fsBeanCheckLine" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.14);font-size:0.86rem;color:#f3e6dc;">
-              드리퍼 원두 기준: <strong>17g</strong> · 현재 저울: <strong>0.0g</strong> (확인 대기)
             </div>
           </div>
         </div>
@@ -2091,8 +2070,8 @@
       weightG = newG;
       document.getElementById("scaleWeight").textContent = weightG.toFixed(1);
       document.getElementById("scaleFlow").textContent = flowGps.toFixed(1);
-      document.getElementById("fsWeight").textContent = weightG.toFixed(1);
-      document.getElementById("fsFlow").textContent = flowGps.toFixed(1);
+      const _fsw = document.getElementById("fsWeight"); if (_fsw) _fsw.textContent = weightG.toFixed(1);
+      const _fsf = document.getElementById("fsFlow"); if (_fsf) _fsf.textContent = flowGps.toFixed(1);
       if (brewPhase === "weigh") {
         renderWeighPanel();
       } else if (brewPhase === "waiting_pour" && newG >= 1.0 && !timerInterval && !brewCompleted) {
@@ -2113,8 +2092,8 @@
           flowGps = flow;
           document.getElementById("scaleWeight").textContent = weightG.toFixed(1);
           document.getElementById("scaleFlow").textContent = flowGps.toFixed(1);
-          document.getElementById("fsWeight").textContent = weightG.toFixed(1);
-          document.getElementById("fsFlow").textContent = flowGps.toFixed(1);
+          const _fsw = document.getElementById("fsWeight"); if (_fsw) _fsw.textContent = weightG.toFixed(1);
+          const _fsf = document.getElementById("fsFlow"); if (_fsf) _fsf.textContent = flowGps.toFixed(1);
           if (brewPhase === "weigh") {
             renderWeighPanel();
           } else if (brewPhase === "waiting_pour" && w >= 1.0 && !timerInterval && !brewCompleted) {
@@ -2219,7 +2198,6 @@
       if (weighPanel && !recipeMode) weighPanel.classList.add("hidden");
       if (fsScaleGrid) {
         fsScaleGrid.querySelectorAll(".fs-scale-box").forEach((box, idx) => {
-          // 0: 현재무게, 1: 차수목표, 2: 총목표, 3: 유속
           if (!recipeMode && (idx === 1 || idx === 2)) box.classList.add("hidden");
           else box.classList.remove("hidden");
         });
@@ -2232,7 +2210,7 @@
       renderSteps();
       renderTimer();
     }
-        let lastCountdownSec = 0;
+    let lastCountdownSec = 0;
     function renderStepCountdown() {
       const modal = document.getElementById("fsCountdownModal");
       const numEl = document.getElementById("fsCountdownNum");
@@ -2339,7 +2317,7 @@
         fsRecipeName.textContent = "선택된 레시피 없음";
         fsScaleHint.textContent = "대기 중";
         fsStepCounter.textContent = "0 / 0";
-        fsTargetWeight.textContent = "0";
+        if (fsTargetWeight) fsTargetWeight.textContent = "0";
         const fsTotalEmpty = document.getElementById("fsTotalTargetWeight");
         if (fsTotalEmpty) fsTotalEmpty.textContent = "0";
         const mainTargetEmpty = document.getElementById("scaleTargetInfo");
@@ -2348,8 +2326,8 @@
           if (el) { el.className = "pour-grade-badge neutral"; el.textContent = "-"; }
         }
         fsTitle.textContent = "레시피를 먼저 선택하세요";
-        fsMeta.textContent = "-";
-        fsFinishRule.textContent = "";
+        if (fsMeta) fsMeta.textContent = "-";
+        if (fsFinishRule) if (fsFinishRule) fsFinishRule.textContent = "";
         fsFill.style.width = "0%";
         fsList.innerHTML = "";
         return;
@@ -2360,7 +2338,7 @@
       const infoText = `${formatRecipeDisplayName(activeRecipe)} · ${rInfo.grinder?.name || "-"} / ${rInfo.beanName} · ${activeRecipe.clicks}클릭(${pm != null ? Math.round(pm) + " ±" + (rInfo.errPlusMinus ?? 0).toFixed(1) + "μm" : "-"}) · ${activeRecipe.temp}℃`;
       banner.textContent = infoText;
       fsRecipeName.textContent = recipeMode ? infoText : "타이머/저울";
-      fsScaleHint.textContent = bleWriteChar ? "BLE 연결됨" : "BLE 미연결";
+      if (fsScaleHint) fsScaleHint.textContent = bleWriteChar ? "BLE 연결됨" : "BLE 미연결";
 
       const totalSteps = activeRecipe.steps.length;
       const isLastStep = stepIdx === totalSteps - 1;
@@ -2376,7 +2354,7 @@
       const stopNotice = document.getElementById("fsStopNotice");
       if (stopNotice) stopNotice.classList.toggle("hidden", !isNearTarget);
       fsStepCounter.textContent = `${stepIdx + 1} / ${totalSteps} 차수`;
-      fsTargetWeight.textContent = String(stepPourG);
+      if (fsTargetWeight) fsTargetWeight.textContent = String(stepPourG);
       const fsTotalEl = document.getElementById("fsTotalTargetWeight");
       if (fsTotalEl) fsTotalEl.textContent = String(stepCumG);
       const mainTargetEl = document.getElementById("scaleTargetInfo");
@@ -2421,16 +2399,16 @@
 
       if (isLastStep) {
         const gPct = cur.targetG > 0 ? Math.min(100, Math.round((weightG / cur.targetG) * 100)) : 100;
-        fsMeta.textContent = `목표 시간 없음 · 누적 ${cur.targetG}g (남은 ${remainG.toFixed(0)}g)`;
-        fsFinishRule.textContent = "서버·드리퍼 분리 시 자동 종료 또는 [추출종료]";
+        if (fsMeta) fsMeta.textContent = `목표 시간 없음 · 누적 ${cur.targetG}g (남은 ${remainG.toFixed(0)}g)`;
+        if (fsFinishRule) fsFinishRule.textContent = "서버·드리퍼 분리 시 자동 종료 또는 [추출종료]";
         fsFill.style.width = gPct + "%";
       } else {
         const stepDur = Math.max(1, cur.sec - prevSec);
         const elapsedInStep = Math.max(0, Math.min(stepDur, timerSec - prevSec));
         const pct = Math.round((elapsedInStep / stepDur) * 100);
         const remainSec = Math.max(0, cur.sec - timerSec);
-        fsMeta.textContent = `목표 ${formatMinSec(cur.sec)} (남은 ${formatMinSec(remainSec)}) · 남은 ${remainG.toFixed(0)}g`;
-        fsFinishRule.textContent = "";
+        if (fsMeta) fsMeta.textContent = `목표 ${formatMinSec(cur.sec)} (남은 ${formatMinSec(remainSec)}) · 남은 ${remainG.toFixed(0)}g`;
+        if (fsFinishRule) if (fsFinishRule) fsFinishRule.textContent = "";
         fsFill.style.width = pct + "%";
       }
 
@@ -2489,11 +2467,10 @@
       weighMonitorInterval = setInterval(() => {
         if (brewPhase !== "weigh" || weighAutoAdvancing) return;
         const target = Math.max(0.1, parseFloat(activeRecipe?.beanDoseG) || 17);
-        const diff = weightG - target; // +초과, -부족
+        const diff = weightG - target;
         const absDiff = Math.abs(diff);
         const now = Date.now();
 
-        // 원두량과 일치하거나 0.3g 미만 오차로 1초 이상 경과 시 자동 다음 단계
         if (weightG > 0.5 && absDiff < 0.3) {
           weighUnderSince = null;
           weighOverSince = null;
@@ -2508,7 +2485,6 @@
           weighMatchSince = null;
         }
 
-        // 목표량보다 부족한 상태로 3초 이상 경과 (무게가 올라온 뒤 멈췄거나 0.5g 이상 감지된 경우)
         if (weightG > 0.5 && diff <= -0.3) {
           if (!weighUnderSince) weighUnderSince = now;
           if (now - weighUnderSince >= 3000 && weighLastSpoken !== "under") {
@@ -2520,7 +2496,6 @@
           if (diff > -0.3 && weighLastSpoken === "under") weighLastSpoken = "";
         }
 
-        // 0.3g 이상 초과된 상태로 3초 이상 경과
         if (diff >= 0.3) {
           if (!weighOverSince) weighOverSince = now;
           if (now - weighOverSince >= 3000 && weighLastSpoken !== "over") {
