@@ -1735,11 +1735,15 @@
   <script>
     setTimeout(function () {
       var s = document.getElementById('splashScreen');
+      var m = document.getElementById('modeSelectScreen');
       if (s) {
         s.classList.add('hide');
         s.style.display = 'none';
       }
-    }, 1800);
+      if (m && !window.__appEntered) {
+        m.classList.remove('hidden');
+      }
+    }, 1600);
   </script>
   <header>
     <div class="wrap">
@@ -2254,6 +2258,12 @@
   </div>
 
   <script>
+    function cloneData(obj) {
+      if (typeof structuredClone === "function") {
+        try { return cloneData(obj); } catch {}
+      }
+      return JSON.parse(JSON.stringify(obj));
+    }
     const STORAGE_KEY = "homecafe_hub_v1";
     const defaultData = {
       activeGrinderId: "g1",
@@ -2493,16 +2503,16 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(defaultData);
+        if (!raw) return cloneData(defaultData);
         const parsed = JSON.parse(raw);
         if (!Array.isArray(parsed.grinders) || !parsed.grinders.length) {
-          return structuredClone(defaultData);
+          return cloneData(defaultData);
         }
         if (!Array.isArray(parsed.recipes)) parsed.recipes = [];
         return parsed;
       } catch (err) {
         console.warn("loadState fallback:", err);
-        return structuredClone(defaultData);
+        return cloneData(defaultData);
       }
     }
     function saveState() {
@@ -4149,7 +4159,7 @@
       { label: "2차 푸어", sec: 95, pourG: 50 },
       { label: "3차 푸어", sec: 130, pourG: 40 }
     ];
-    let draftSteps = structuredClone(defaultDraftSteps);
+    let draftSteps = cloneData(defaultDraftSteps);
 
     function splitMinSec(totalSec) {
       const s = Math.max(0, parseInt(totalSec, 10) || 0);
@@ -4266,7 +4276,7 @@
           recipe.grinderId || state.grinders.find(x => x.name === recipe.grinderName)?.id || currentGrinder().id,
           recipe.beanName || "기본 블랜드"
         );
-        draftSteps = recipe.steps?.length ? stepsToPourDrafts(recipe.steps) : structuredClone(defaultDraftSteps);
+        draftSteps = recipe.steps?.length ? stepsToPourDrafts(recipe.steps) : cloneData(defaultDraftSteps);
       } else {
         editingRecipeId = null;
         titleEl.textContent = "새 브루잉 레시피 추가";
@@ -4284,7 +4294,7 @@
         if (dripElNew) dripElNew.value = "";
         document.getElementById("recNote").value = "";
         populateRecipeSelectors(currentGrinder().id, activeBeanFilter !== "ALL" ? activeBeanFilter : "기본 블랜드");
-        draftSteps = structuredClone(defaultDraftSteps);
+        draftSteps = cloneData(defaultDraftSteps);
       }
       updateRecipePreviewMicron();
       renderStepBuilder();
@@ -4568,6 +4578,7 @@
       function enterApp() {
         if (entered) return;
         entered = true;
+        window.__appEntered = true;
         try {
           document.documentElement.classList.add("app-ready");
           const themeMeta = document.getElementById("themeColorMeta");
@@ -4591,6 +4602,9 @@
         splash.addEventListener("click", enterApp, { once: true });
         splash.addEventListener("pointerdown", enterApp, { once: true });
       }
+      document.addEventListener("DOMContentLoaded", function () {
+        setTimeout(enterApp, 1000);
+      }, { once: true });
 
       // Primary 1.0s auto transition + hard safety fallback at 2.0s
       const autoTimer = setTimeout(enterApp, 1000);
