@@ -3358,6 +3358,11 @@
     function enterPourStageFromWeigh() {
       stopWeighMonitor();
       weighedBeanG = Math.max(0, weightG);
+      // 원두 계량 후 푸어 단계로 넘어갈 때 앱 오프셋을 현재 무게로 리셋(0.0g 시작) + BLE 0x0D 동기화 시도
+      applySoftTare("푸어 단계 진입 영점");
+      if (bleWriteChar || bleWriteChars.length) {
+        sendCmd(0x0D, "푸어 진입 영점(0x0D)").catch(() => {});
+      }
       brewPhase = "waiting_pour";
       timerSec = 0;
       stepIdx = 0;
@@ -3496,6 +3501,8 @@
     document.getElementById("fsWeighNextBtn").addEventListener("click", enterPourStageFromWeigh);
     document.getElementById("fsWeighDirectStartBtn").addEventListener("click", () => {
       stopWeighMonitor();
+      weighedBeanG = Math.max(0, weightG);
+      applySoftTare("푸어 직접 시작 영점");
       brewPhase = "pouring";
       timerSec = 0;
       stepIdx = 0;
