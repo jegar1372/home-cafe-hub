@@ -2366,27 +2366,82 @@
       try {
         bleDevice = await navigator.bluetooth.requestDevice({
           acceptAllDevices: true,
-          optionalServices: [0x181D, "0000181d-0000-1000-8000-00805f9b34fb", "6e400001-b5a3-f393-e0a9-e50e24dcca9e"]
+          optionalServices: [
+            0x181D, "0000181d-0000-1000-8000-00805f9b34fb", // Weight Scale
+            0x180F, "0000180f-0000-1000-8000-00805f9b34fb", // Battery Service
+            0x180A, "0000180a-0000-1000-8000-00805f9b34fb", // Device Info
+            "6e400001-b5a3-f393-e0a9-e50e24dcca9e",         // Nordic UART
+            "0000fff0-0000-1000-8000-00805f9b34fb",         // Common Vendor UART (FFF0)
+            "0000ffe0-0000-1000-8000-00805f9b34fb",         // Common Vendor UART (FFE0)
+            "0000ffb0-0000-1000-8000-00805f9b34fb",         // Common Vendor Scale (FFB0)
+            "0000fee0-0000-1000-8000-00805f9b34fb",         // Common Vendor (FEE0)
+            "0000ae30-0000-1000-8000-00805f9b34fb"          // Timemore / Alternative Vendor
+          ]
         });
+        const deviceName = bleDevice.name || "BLE Scale";
+        bleDevice.addEventListener("gattserverdisconnected", () => {
+          bleWriteChar = null;
+          syncBleConnectionUI(false, "BLE 미연결");
+          logBle("기기 연결 끊김: " + deviceName);
+        });
+
         const server = await bleDevice.gatt.connect();
-        logBle("GATT 연결됨: " + (bleDevice.name || "BLE Scale"));
-        const services = await server.getPrimaryServices();
+        syncBleConnectionUI(true, `연결됨 (${deviceName})`);
+        logBle("GATT 연결됨: " + deviceName);
+
+        let services = [];
+        try {
+          services = await server.getPrimaryServices();
+          logBle(`서비스 ${services.length}개 검색됨`);
+        } catch (svcErr) {
+          logBle("전체 서비스 탐색 오류: " + svcErr.message);
+          syncBleConnectionUI(true, `연결됨 (${deviceName} · 서비스 제한)`);
+          return;
+        }
+
+        let notifyCount = 0;
+        let writeCount = 0;
         for (const svc of services) {
-          const chars = await svc.getCharacteristics();
+          logBle("서비스 UUID: " + svc.uuid);
+          let chars = [];
+          try {
+            chars = await svc.getCharacteristics();
+          } catch (chErr) {
+            logBle(`  특성 탐색 건너뜀 (${svc.uuid}): ${chErr.message}`);
+            continue;
+          }
           for (const ch of chars) {
+            const props = [];
+            if (ch.properties.read) props.push("read");
+            if (ch.properties.write) props.push("write");
+            if (ch.properties.writeWithoutResponse) props.push("writeNoResp");
+            if (ch.properties.notify) props.push("notify");
+            if (ch.properties.indicate) props.push("indicate");
+            logBle(`  특성: ${ch.uuid} [${props.join(",")}]`);
+
             if (ch.properties.notify) {
-              await ch.startNotifications();
-              ch.addEventListener("characteristicvaluechanged", e => parseTimemoreNotify(e.target.value));
-              logBle("Notify 구독: " + ch.uuid);
+              try {
+                await ch.startNotifications();
+                ch.addEventListener("characteristicvaluechanged", e => parseTimemoreNotify(e.target.value));
+                notifyCount++;
+                logBle("  ✓ Notify 구독 성공: " + ch.uuid);
+              } catch (nErr) {
+                logBle("  ✗ Notify 구독 실패: " + nErr.message);
+              }
             }
-            if (ch.properties.write || ch.properties.writeWithoutResponse) {
+            if ((ch.properties.write || ch.properties.writeWithoutResponse) && !bleWriteChar) {
               bleWriteChar = ch;
+              writeCount++;
+              logBle("  ✓ Write 특성 설정: " + ch.uuid);
             }
           }
         }
-        syncBleConnectionUI(true, `연결됨 (${bleDevice.name || "BLE Scale"})`);
+        syncBleConnectionUI(true, `연결됨 (${deviceName}${notifyCount ? " · 수신 준비" : ""})`);
+        if (notifyCount === 0) {
+          logBle("주의: Notify 가능한 특성이 발견되지 않았습니다. 위 서비스/특성 UUID를 확인하세요.");
+        }
       } catch (err) {
-        logBle("연결 오류: " + err.message);
+        logBle("연결 오류: " + (err?.message || err));
       }
     }
 
