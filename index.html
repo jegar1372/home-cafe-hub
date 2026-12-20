@@ -2533,7 +2533,7 @@
         logBle(`초기 기준점 자동 영점: ${tareOffsetG.toFixed(1)}g`);
       }
       const nextG = Number((rawWeightG - tareOffsetG).toFixed(1));
-      flowGps = explicitFlow != null ? explicitFlow : Math.max(0, (nextG - prevWeightG) / 0.25);
+      flowGps = explicitFlow != null ? explicitFlow : (Math.abs(nextG - prevWeightG) < 0.15 ? 0 : Math.max(0, (nextG - prevWeightG) / 0.25));
       prevWeightG = nextG;
       weightG = nextG;
       document.getElementById("scaleWeight").textContent = weightG.toFixed(1);
@@ -2590,11 +2590,24 @@
       const sane = candidates.find(c => c.w >= -2000 && c.w <= 5000 && Math.abs(c.flow) <= 200);
       return sane || candidates[0] || { name: "none", w: 0, flow: 0 };
     }
+    let lastRawBytes = null;
     function parseTimemoreNotify(dv) {
       try {
       if (!dv || dv.byteLength < 2) return;
       const bytes = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
       const now = Date.now();
+      let diffs = [];
+      if (lastRawBytes && lastRawBytes.length === bytes.length) {
+        for (let i = 0; i < bytes.length; i++) {
+          if (bytes[i] !== lastRawBytes[i]) {
+            diffs.push(`[${i}]${lastRawBytes[i].toString(16).padStart(2,"0").toUpperCase()}→${bytes[i].toString(16).padStart(2,"0").toUpperCase()}`);
+          }
+        }
+      }
+      lastRawBytes = new Uint8Array(bytes);
+      if (diffs.length > 0) {
+        logBle("DIFF: " + diffs.join(" "));
+      }
       if (now - bleRawLogThrottle >= 600) {
         bleRawLogThrottle = now;
         const hex = Array.from(bytes).map(b => b.toString(16).padStart(2, "0").toUpperCase()).join(" ");
@@ -2608,7 +2621,8 @@
             bleParserMode = decoded.name;
             logBle("파서 자동 선택: " + decoded.name + " (rawW=" + decoded.w + ")");
           }
-          commitScaleReading(decoded.w, decoded.flow);
+          // 패킷 내 바이트[5]를 유속으로 오인해 0.9g/s가 고정되는 문제 방지: 유속은 무게 변화량으로 계산
+          commitScaleReading(decoded.w, null);
         } else if (cmd === 0x05) {
           const batt = dv.getUint8(3);
           if (battWaitTimer) { clearTimeout(battWaitTimer); battWaitTimer = null; }
