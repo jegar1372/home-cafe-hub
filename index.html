@@ -1732,6 +1732,15 @@
       </button>
     </div>
   </div>
+  <script>
+    setTimeout(function () {
+      var s = document.getElementById('splashScreen');
+      if (s) {
+        s.classList.add('hide');
+        s.style.display = 'none';
+      }
+    }, 1800);
+  </script>
   <header>
     <div class="wrap">
       <div class="top-row">
@@ -2361,7 +2370,7 @@
         requestWakeLock();
       }
     });
-    document.getElementById("wakeToggle").addEventListener("change", e => {
+    document.getElementById("wakeToggle")?.addEventListener("change", e => {
       if (e.target.checked && timerInterval) requestWakeLock();
       else if (!e.target.checked) releaseWakeLock();
     });
@@ -2519,7 +2528,7 @@
     };
 
     // Backup & Restore
-    document.getElementById("exportBtn").addEventListener("click", () => {
+    document.getElementById("exportBtn")?.addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -2527,7 +2536,7 @@
       a.click();
       URL.revokeObjectURL(a.href);
     });
-    document.getElementById("importBtn").addEventListener("click", () => {
+    document.getElementById("importBtn")?.addEventListener("click", () => {
       document.getElementById("importFile").click();
     });
     document.getElementById("importFile").addEventListener("change", e => {
@@ -2821,7 +2830,7 @@
       renderGrinderUI();
       syncGrinderLinkedViews();
     });
-    document.getElementById("addGrinderBtn").addEventListener("click", () => {
+    document.getElementById("addGrinderBtn")?.addEventListener("click", () => {
       const name = prompt("새 그라인더 이름:");
       if (!name) return;
       const id = "g_" + Date.now();
@@ -2830,7 +2839,7 @@
       renderGrinderUI();
       syncGrinderLinkedViews();
     });
-    document.getElementById("delGrinderBtn").addEventListener("click", () => {
+    document.getElementById("delGrinderBtn")?.addEventListener("click", () => {
       if (state.grinders.length <= 1) return alert("최소 1대의 그라인더가 필요합니다.");
       state.grinders = state.grinders.filter(g => g.id !== state.activeGrinderId);
       state.activeGrinderId = state.grinders[0].id;
@@ -2841,7 +2850,7 @@
       activeBeanFilter = e.target.value;
       renderGrinderUI();
     });
-    document.getElementById("addBeanBtn").addEventListener("click", () => {
+    document.getElementById("addBeanBtn")?.addEventListener("click", () => {
       const name = prompt("등록할 원두 이름:");
       if (!name || !name.trim()) return;
       const bean = name.trim();
@@ -2849,7 +2858,7 @@
       document.getElementById("mBean").value = bean;
       renderGrinderUI();
     });
-    document.getElementById("addMeasBtn").addEventListener("click", () => {
+    document.getElementById("addMeasBtn")?.addEventListener("click", () => {
       const beanInput = document.getElementById("mBean").value.trim();
       const bean = beanInput || (activeBeanFilter !== "ALL" ? activeBeanFilter : "기본 블랜드");
       const clicks = parseFloat(document.getElementById("mClick").value);
@@ -2883,7 +2892,7 @@
       populateRecipeSelectors();
     });
     ["calcMode", "clickInput", "micronInput"].forEach(id =>
-      document.getElementById(id).addEventListener("input", renderGrinderUI)
+      document.getElementById(id)?.addEventListener("input", renderGrinderUI)
     );
 
     // Timemore Dot (TES017) 0xA55A BLE protocol helpers
@@ -3258,10 +3267,10 @@
       logBle("연결 해제됨");
     }
 
-    document.getElementById("bleConnectBtn").addEventListener("click", connectBleScale);
-    document.getElementById("bleDisconnectBtn").addEventListener("click", disconnectBleScale);
-    document.getElementById("settingsBleConnectBtn").addEventListener("click", connectBleScale);
-    document.getElementById("settingsBleDisconnectBtn").addEventListener("click", disconnectBleScale);
+    document.getElementById("bleConnectBtn")?.addEventListener("click", connectBleScale);
+    document.getElementById("bleDisconnectBtn")?.addEventListener("click", disconnectBleScale);
+    document.getElementById("settingsBleConnectBtn")?.addEventListener("click", connectBleScale);
+    document.getElementById("settingsBleDisconnectBtn")?.addEventListener("click", disconnectBleScale);
 
     async function writeBleBytes(bytes) {
       const targets = bleWriteChars.length ? bleWriteChars : (bleWriteChar ? [bleWriteChar] : []);
@@ -3354,12 +3363,12 @@
         logBle("BLE 미연결 상태 — 배터리 조회 불가");
       }
     }
-    document.getElementById("tareBtn").addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
-    document.getElementById("timerTareBtn").addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
-    document.getElementById("fsTareBtn").addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
-    document.getElementById("battBtn").addEventListener("click", () => sendCmd(0x05, "배터리(0x05)"));
-    document.getElementById("settingsTareBtn").addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
-    document.getElementById("settingsBattBtn").addEventListener("click", () => sendCmd(0x05, "배터리(0x05)"));
+    document.getElementById("tareBtn")?.addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
+    document.getElementById("timerTareBtn")?.addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
+    document.getElementById("fsTareBtn")?.addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
+    document.getElementById("battBtn")?.addEventListener("click", () => sendCmd(0x05, "배터리(0x05)"));
+    document.getElementById("settingsTareBtn")?.addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
+    document.getElementById("settingsBattBtn")?.addEventListener("click", () => sendCmd(0x05, "배터리(0x05)"));
 
     // Fullscreen Overlay Controls
     function syncTimerStandaloneUI() {
@@ -4036,7 +4045,7 @@
       renderSteps();
     }
 
-    document.getElementById("testVoiceBtn").addEventListener("click", () => {
+    document.getElementById("testVoiceBtn")?.addEventListener("click", () => {
       if (!("speechSynthesis" in window)) return alert("이 브라우저는 음성 안내(TTS)를 지원하지 않습니다.");
       const st = activeRecipe?.steps?.[stepIdx];
       const label = (st?.label || "1차 푸어").replace(/\s*\(.*?\)/g, "").trim();
@@ -4044,8 +4053,8 @@
       const preset = getVolumePreset();
       speakText(`${label}, ${timeStr} ${preset.label} 음성 가이드 테스트입니다.`, true);
     });
-    document.getElementById("testSoundBtn").addEventListener("click", () => { playStepSound("test"); });
-    document.getElementById("startTimerBtn").addEventListener("click", () => {
+    document.getElementById("testSoundBtn")?.addEventListener("click", () => { playStepSound("test"); });
+    document.getElementById("startTimerBtn")?.addEventListener("click", () => {
       recipeMode = false;
       overlayManualGo = false;
       resetBrewSession();
@@ -4053,7 +4062,7 @@
       startTimer(false);
       document.getElementById("fsRecipeName").textContent = "타이머/저울";
     });
-    document.getElementById("fsStartBtn").addEventListener("click", () => {
+    document.getElementById("fsStartBtn")?.addEventListener("click", () => {
       const btn = document.getElementById("fsStartBtn");
       if (timerInterval) {
         pauseTimer();
@@ -4065,9 +4074,9 @@
         if (btn) btn.textContent = "정지";
       }
     });
-    document.getElementById("pauseTimerBtn").addEventListener("click", pauseTimer);
-    document.getElementById("resetTimerBtn").addEventListener("click", resetTimer);
-    document.getElementById("nextStepBtn").addEventListener("click", nextStep);
+    document.getElementById("pauseTimerBtn")?.addEventListener("click", pauseTimer);
+    document.getElementById("resetTimerBtn")?.addEventListener("click", resetTimer);
+    document.getElementById("nextStepBtn")?.addEventListener("click", nextStep);
 
     function openFsInfoFloat() {
       document.getElementById("fsInfoFloat")?.classList.remove("hidden");
@@ -4094,24 +4103,24 @@
       const hidden = body.classList.toggle("hidden");
       e.currentTarget.textContent = hidden ? "펼치기" : "접기";
     });
-    document.getElementById("fsCloseBtn").addEventListener("click", closeBrewOverlay);
+    document.getElementById("fsCloseBtn")?.addEventListener("click", closeBrewOverlay);
     document.addEventListener("fullscreenchange", () => {
       const ov = document.getElementById("brewOverlay");
       if (!document.fullscreenElement && ov && !ov.classList.contains("hidden")) {
         closeBrewOverlay();
       }
     });
-    document.getElementById("fsPauseBtn").addEventListener("click", () => {
+    document.getElementById("fsPauseBtn")?.addEventListener("click", () => {
       if (timerInterval) pauseTimer();
       else startTimer(true);
     });
-    document.getElementById("fsNextBtn").addEventListener("click", nextStep);
-    document.getElementById("fsResetBtn").addEventListener("click", resetTimer);
-    document.getElementById("fsWeighTareBtn").addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
+    document.getElementById("fsNextBtn")?.addEventListener("click", nextStep);
+    document.getElementById("fsResetBtn")?.addEventListener("click", resetTimer);
+    document.getElementById("fsWeighTareBtn")?.addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
     document.getElementById("modeAutoBtn")?.addEventListener("click", () => setStartMode("auto"));
     document.getElementById("modeManualBtn")?.addEventListener("click", () => setStartMode("manual"));
-    document.getElementById("fsWeighNextBtn").addEventListener("click", enterPourStageFromWeigh);
-    document.getElementById("fsWeighDirectStartBtn").addEventListener("click", () => {
+    document.getElementById("fsWeighNextBtn")?.addEventListener("click", enterPourStageFromWeigh);
+    document.getElementById("fsWeighDirectStartBtn")?.addEventListener("click", () => {
       stopWeighMonitor();
       weighedBeanG = Math.max(0, weightG);
       applySoftTare("푸어 직접 시작 영점");
@@ -4126,8 +4135,8 @@
       renderSteps();
       beginPourTimerInterval();
     });
-    document.getElementById("fsFinishBtn").addEventListener("click", () => finishBrew("추출종료 버튼"));
-    document.getElementById("fsCloseAfterFinishBtn").addEventListener("click", closeBrewOverlay);
+    document.getElementById("fsFinishBtn")?.addEventListener("click", () => finishBrew("추출종료 버튼"));
+    document.getElementById("fsCloseAfterFinishBtn")?.addEventListener("click", closeBrewOverlay);
     document.getElementById("fsIcedTareBtn")?.addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
     document.getElementById("fsIcedNextBtn")?.addEventListener("click", advanceIcedPhase);
     document.getElementById("fsIcedCloseBtn")?.addEventListener("click", closeBrewOverlay);
@@ -4220,7 +4229,7 @@
       draftSteps.splice(i, 1);
       renderStepBuilder();
     };
-    document.getElementById("addStepRowBtn").addEventListener("click", () => {
+    document.getElementById("addStepRowBtn")?.addEventListener("click", () => {
       const last = draftSteps[draftSteps.length - 1] || { sec: 0, pourG: 40 };
       const nextNum = draftSteps.length;
       draftSteps.push({
@@ -4291,11 +4300,11 @@
       if (modal) modal.classList.add("hidden");
       editingRecipeId = null;
     }
-    document.getElementById("openRecipeModalBtn").addEventListener("click", () => openRecipeModal(null));
-    document.getElementById("closeRecipeModalBtn").addEventListener("click", closeRecipeModal);
-    document.getElementById("cancelEditRecipeBtn").addEventListener("click", closeRecipeModal);
-    document.getElementById("newRecipeModeBtn").addEventListener("click", () => setRecipeFormMode(null));
-    document.getElementById("recipeModal").addEventListener("click", (e) => {
+    document.getElementById("openRecipeModalBtn")?.addEventListener("click", () => openRecipeModal(null));
+    document.getElementById("closeRecipeModalBtn")?.addEventListener("click", closeRecipeModal);
+    document.getElementById("cancelEditRecipeBtn")?.addEventListener("click", closeRecipeModal);
+    document.getElementById("newRecipeModeBtn")?.addEventListener("click", () => setRecipeFormMode(null));
+    document.getElementById("recipeModal")?.addEventListener("click", (e) => {
       if (e.target.id === "recipeModal") closeRecipeModal();
     });
 
@@ -4329,15 +4338,15 @@
       const pe = predictError(clicks, pool);
       badge.textContent = pm != null ? `예상 ${Math.round(pm)} ±${(pe ?? 0).toFixed(1)} μm` : "예상 - μm";
     }
-    document.getElementById("recGrinderSelect").addEventListener("change", () => {
+    document.getElementById("recGrinderSelect")?.addEventListener("change", () => {
       const g = state.grinders.find(x => x.id === document.getElementById("recGrinderSelect").value) || currentGrinder();
       const beans = getGrinderBeans(g);
       const bSel = document.getElementById("recBeanSelect");
       bSel.innerHTML = beans.map(b => `<option value="${escapeAttr(b)}">${b}</option>`).join("");
       updateRecipePreviewMicron();
     });
-    document.getElementById("recBeanSelect").addEventListener("change", updateRecipePreviewMicron);
-    document.getElementById("recClicks").addEventListener("input", updateRecipePreviewMicron);
+    document.getElementById("recBeanSelect")?.addEventListener("change", updateRecipePreviewMicron);
+    document.getElementById("recClicks")?.addEventListener("input", updateRecipePreviewMicron);
     let expandedRecipeId = null;
     let activeRecipeSubType = "iced"; // "iced" | "hot"
     let recipeSearchQuery = "";
@@ -4512,7 +4521,7 @@
       if (activeRecipe?.id === target?.id) activeRecipe = state.recipes[0] || null;
       saveState(); renderRecipes();
     };
-    document.getElementById("saveRecipeBtn").addEventListener("click", () => {
+    document.getElementById("saveRecipeBtn")?.addEventListener("click", () => {
       const name = document.getElementById("recName").value.trim() || "새 레시피";
       const clicks = parseFloat(document.getElementById("recClicks").value) || 32;
       const beanDoseG = parseFloat(document.getElementById("recBeanDose").value) || 17;
@@ -4583,13 +4592,13 @@
         splash.addEventListener("pointerdown", enterApp, { once: true });
       }
 
-      // Primary 1.4s auto transition + hard safety fallback at 2.6s
-      const autoTimer = setTimeout(enterApp, 1400);
-      window.addEventListener("load", () => setTimeout(enterApp, 1400), { once: true });
+      // Primary 1.0s auto transition + hard safety fallback at 2.0s
+      const autoTimer = setTimeout(enterApp, 1000);
+      window.addEventListener("load", () => setTimeout(enterApp, 1000), { once: true });
       setTimeout(() => {
         clearTimeout(autoTimer);
         enterApp();
-      }, 2600);
+      }, 2000);
     })();
 
 
