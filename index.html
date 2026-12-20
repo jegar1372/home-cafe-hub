@@ -2,8 +2,12 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#3e2723" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="홈카페 허브" />
   <title>홈카페 허브 — 분쇄도 · 타이머 · 레시피</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
@@ -1210,9 +1214,103 @@
       font-variant-numeric: tabular-nums;
     }
 
+
+    /* App Launch Splash Screen (Logo Intro -> Fullscreen Main) */
+    .splash-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at 50% 38%, #4a2e23 0%, #231612 62%, #140d0a 100%);
+      color: #f6f2ec;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+    }
+    .splash-overlay.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-logo-wrap {
+      width: 124px;
+      height: 124px;
+      border-radius: 30px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1.5px solid rgba(243, 181, 142, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+      animation: splashPop 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .splash-title {
+      margin-top: 22px;
+      font-size: 1.85rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: #fff;
+      opacity: 0;
+      animation: splashFadeUp 0.7s ease 0.25s forwards;
+    }
+    .splash-sub {
+      margin-top: 8px;
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: #d7c7bb;
+      opacity: 0;
+      animation: splashFadeUp 0.7s ease 0.45s forwards;
+    }
+    .splash-enter-btn {
+      margin-top: 34px;
+      padding: 13px 34px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(243, 181, 142, 0.65);
+      background: linear-gradient(135deg, #c46d3b, #8c4420);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      box-shadow: 0 10px 28px rgba(196, 109, 59, 0.38);
+      opacity: 0;
+      animation: splashFadeUp 0.7s ease 0.65s forwards;
+    }
+    .splash-hint {
+      margin-top: 12px;
+      font-size: 0.78rem;
+      color: rgba(215, 199, 187, 0.72);
+      opacity: 0;
+      animation: splashFadeUp 0.7s ease 0.85s forwards;
+    }
+    @keyframes splashPop {
+      0% { opacity: 0; transform: scale(0.76) translateY(14px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes splashFadeUp {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
   </style>
 </head>
 <body>
+  <!-- APP LAUNCH SPLASH SCREEN -->
+  <div id="splashScreen" class="splash-overlay" role="dialog" aria-label="홈카페 허브 시작 화면">
+    <div class="splash-logo-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="88" height="88" aria-hidden="true">
+        <path d="M24 46h60v26c0 17-13 30-30 30S24 89 24 72V46z" fill="#f6f2ec"/>
+        <path d="M84 52h10c9 0 15 6 15 14s-6 14-15 14H84v-9h9c4 0 6-2 6-5s-2-5-6-5h-9v-9z" fill="#c46d3b"/>
+        <path d="M40 32c0-7 6-9 6-15M54 30c0-7 6-9 6-15M68 32c0-7 6-9 6-15" fill="none" stroke="#f3b58e" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="splash-title">홈카페 허브</div>
+    <div class="splash-sub">분쇄도 예측 · 브루잉 타이머 · 레시피</div>
+    <button type="button" id="splashEnterBtn" class="splash-enter-btn">전체화면으로 시작하기</button>
+    <div class="splash-hint">화면을 터치해도 메인 화면으로 이동합니다</div>
+  </div>
   <header>
     <div class="wrap">
       <div class="top-row">
@@ -1220,6 +1318,7 @@
           <h1>홈카페 허브</h1>
         </div>
         <div class="row">
+          <button id="globalFsBtn" title="전체화면 전환">전체화면</button>
           <button id="exportBtn" title="데이터 백업">백업</button>
           <button id="importBtn" title="데이터 복원">복원</button>
           <input id="importFile" type="file" accept=".json" class="hidden" />
@@ -2312,13 +2411,62 @@
       evaluateFinalStepLiftOff();
       renderSteps();
     }
+    let bleRawLogThrottle = 0;
+    let bleParserMode = "auto"; // "auto" | "le32" | "be32" | "be24" | "le24" | "be16" | "le16"
+    function decodeScalePayload(bytes, mode) {
+      const len = bytes.length;
+      const toInt24 = (b0, b1, b2, big) => {
+        let v = big ? ((b0 << 16) | (b1 << 8) | b2) : ((b2 << 16) | (b1 << 8) | b0);
+        if (v & 0x800000) v |= ~0xFFFFFF;
+        return v;
+      };
+      const toInt16 = (b0, b1, big) => {
+        const dvTmp = new DataView(new Uint8Array(big ? [b0, b1] : [b1, b0]).buffer);
+        return dvTmp.getInt16(0, false);
+      };
+      const toInt32 = (b0, b1, b2, b3, big) => {
+        const dvTmp = new DataView(new Uint8Array(big ? [b0, b1, b2, b3] : [b3, b2, b1, b0]).buffer);
+        return dvTmp.getInt32(0, false);
+      };
+      const candidates = [];
+      if (len >= 9) {
+        candidates.push({ name: "le32", w: toInt32(bytes[3], bytes[4], bytes[5], bytes[6], false) / 10, flow: toInt16(bytes[7], bytes[8], false) / 10 });
+        candidates.push({ name: "be32", w: toInt32(bytes[3], bytes[4], bytes[5], bytes[6], true) / 10, flow: toInt16(bytes[7], bytes[8], true) / 10 });
+      }
+      if (len >= 7) {
+        candidates.push({ name: "be24", w: toInt24(bytes[3], bytes[4], bytes[5], true) / 10, flow: toInt16(bytes[6], bytes[7] ?? 0, true) / 10 });
+        candidates.push({ name: "le24", w: toInt24(bytes[3], bytes[4], bytes[5], false) / 10, flow: toInt16(bytes[6], bytes[7] ?? 0, false) / 10 });
+      }
+      if (len >= 6) {
+        candidates.push({ name: "be16", w: toInt16(bytes[3], bytes[4], true) / 10, flow: (bytes[5] ?? 0) / 10 });
+        candidates.push({ name: "le16", w: toInt16(bytes[3], bytes[4], false) / 10, flow: (bytes[5] ?? 0) / 10 });
+      }
+      if (mode !== "auto") {
+        const hit = candidates.find(c => c.name === mode);
+        if (hit) return hit;
+      }
+      const sane = candidates.find(c => Math.abs(c.w) <= 10000 && Math.abs(c.flow) <= 200);
+      return sane || candidates[0] || { name: "none", w: 0, flow: 0 };
+    }
     function parseTimemoreNotify(dv) {
-      if (dv.byteLength < 8) return;
-      if (dv.getUint8(0) === 0xA5 && dv.getUint8(1) === 0x5A) {
-        const cmd = dv.getUint8(2);
-        if (cmd === 0x01 && dv.byteLength >= 10) {
-          const w = dv.getInt32(3, true) / 10;
-          const flow = dv.getInt16(7, true) / 10;
+      if (dv.byteLength < 4) return;
+      const bytes = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+      const now = Date.now();
+      if (now - bleRawLogThrottle >= 600) {
+        bleRawLogThrottle = now;
+        const hex = Array.from(bytes).map(b => b.toString(16).padStart(2, "0").toUpperCase()).join(" ");
+        logBle("RAW: " + hex);
+      }
+      if (bytes[0] === 0xA5 && bytes[1] === 0x5A) {
+        const cmd = bytes[2];
+        if (cmd === 0x01 && bytes.length >= 6) {
+          const decoded = decodeScalePayload(bytes, bleParserMode);
+          if (bleParserMode === "auto" && decoded.name !== "none") {
+            bleParserMode = decoded.name;
+            logBle("파서 자동 선택: " + decoded.name);
+          }
+          const w = decoded.w;
+          const flow = decoded.flow;
           prevWeightG = weightG;
           weightG = w;
           flowGps = flow;
@@ -3420,6 +3568,49 @@
       renderRecipes();
       renderSteps();
     });
+
+    // App Launch Splash Screen
+    (function setupSplash() {
+      const splash = document.getElementById("splashScreen");
+      const enterBtn = document.getElementById("splashEnterBtn");
+      if (!splash) return;
+      let entered = false;
+      function enterApp() {
+        if (entered) return;
+        entered = true;
+        try {
+          if (document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+          }
+        } catch {}
+        splash.classList.add("hide");
+        setTimeout(() => { splash.remove(); }, 600);
+      }
+      if (enterBtn) enterBtn.addEventListener("click", (e) => { e.stopPropagation(); enterApp(); });
+      splash.addEventListener("click", enterApp);
+    })();
+
+    // Global Fullscreen / Standalone helper
+    const globalFsBtn = document.getElementById("globalFsBtn");
+    function updateGlobalFsBtn() {
+      if (!globalFsBtn) return;
+      const isFs = !!document.fullscreenElement || window.matchMedia("(display-mode: fullscreen)").matches || window.matchMedia("(display-mode: standalone)").matches;
+      globalFsBtn.textContent = isFs ? "전체화면 해제" : "전체화면";
+      if (window.matchMedia("(display-mode: fullscreen)").matches || window.matchMedia("(display-mode: standalone)").matches) {
+        globalFsBtn.classList.add("hidden");
+      }
+    }
+    if (globalFsBtn) {
+      globalFsBtn.addEventListener("click", () => {
+        if (document.fullscreenElement) {
+          document.exitFullscreen?.().catch(() => {});
+        } else {
+          document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => {});
+        }
+      });
+    }
+    document.addEventListener("fullscreenchange", updateGlobalFsBtn);
+    updateGlobalFsBtn();
 
     // Init
     renderGrinderUI();
