@@ -2482,9 +2482,10 @@
       const isLastStep = stepIdx === activeRecipe.steps.length - 1;
       if (!isLastStep) return;
       if (weightG > peakWeightG) peakWeightG = weightG;
+      if (weightG < 0 || rawWeightG < 0) return;
       const lastStep = activeRecipe.steps[stepIdx];
       const reachedTarget = peakWeightG >= Math.max(10, lastStep.targetG * 0.75);
-      const liftedOff = peakWeightG >= 25 && weightG <= peakWeightG * 0.35;
+      const liftedOff = peakWeightG >= 25 && weightG >= 0 && weightG <= peakWeightG * 0.35;
       if (reachedTarget && liftedOff) {
         finishBrew("서버/드리퍼 분리 감지 — 추출 자동 종료");
       }
@@ -2539,6 +2540,12 @@
       }
       let nextG = Number((rawWeightG - tareOffsetG).toFixed(1));
       if (Math.abs(nextG) <= 0.2) nextG = 0.0;
+      if (nextG < -5.0 && (brewCompleted || stepIdx >= (activeRecipe?.steps?.length || 1) - 1)) {
+        tareOffsetG = rawWeightG;
+        prevWeightG = 0;
+        nextG = 0.0;
+        logBle(`분리 후 음수 보정: tareOffsetG=${tareOffsetG.toFixed(1)}g`);
+      }
       flowGps = explicitFlow != null ? explicitFlow : (Math.abs(nextG - prevWeightG) < 0.15 ? 0 : Math.max(0, (nextG - prevWeightG) / 0.25));
       prevWeightG = nextG;
       weightG = nextG;
@@ -3134,7 +3141,8 @@
         : cur.label;
 
       const stepSpan = Math.max(1, stepPourG);
-      const pouredInStep = Math.max(0, weightG - stepStartWeightG);
+      const safeWeightG = Math.max(0, weightG);
+      const pouredInStep = Math.max(0, safeWeightG - stepStartWeightG);
       const waterPct = Math.max(0, Math.min(100, (pouredInStep / stepSpan) * 100));
       const carafeWater = document.getElementById("fsCarafeWater");
       const carafePct = document.getElementById("fsCarafePct");
@@ -3149,7 +3157,7 @@
       if (circleW) circleW.textContent = pouredInStep.toFixed(1);
       if (circleF) circleF.textContent = flowGps.toFixed(1);
       if (circleStepTarget) circleStepTarget.textContent = `목표 ${stepPourG}g`;
-      if (circleCumWeight) circleCumWeight.textContent = `누적푸어량 ${weightG.toFixed(0)}g`;
+      if (circleCumWeight) circleCumWeight.textContent = `누적푸어량 ${safeWeightG.toFixed(0)}g`;
       if (carafePct) carafePct.textContent = String(Math.round(waterPct));
       if (carafeSub) carafeSub.textContent = `${pouredInStep.toFixed(0)} / ${stepSpan}g`;
       const streamEl = document.getElementById("fsPourStream");
@@ -3161,7 +3169,7 @@
       const remPill = document.getElementById("fsPourRemainPill");
       if (remPill) remPill.textContent = `남은 ${remainG.toFixed(0)}g`;
       const cumPill = document.getElementById("fsPourCumPill");
-      if (cumPill) cumPill.textContent = `누적 ${weightG.toFixed(0)} / ${stepCumG}g`;
+      if (cumPill) cumPill.textContent = `누적 ${safeWeightG.toFixed(0)} / ${stepCumG}g`;
       if (timerWaterFill) {
         timerWaterFill.style.width = waterPct + "%";
         timerWaterFill.classList.remove("perfect", "over");
