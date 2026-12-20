@@ -2495,6 +2495,7 @@
     let stallWarned = false;
 
     function applySoftTare(modeLabel = "소프트 영점") {
+      bleParserMode = "auto";
       tareOffsetG = rawWeightG;
       prevWeightG = 0;
       weightG = 0;
@@ -2513,6 +2514,10 @@
     }
 
     function commitScaleReading(rawW, explicitFlow = null) {
+      if (Math.abs(rawW) > 5000) {
+        logBle("SPIKE_DROP: rawW=" + rawW.toFixed(1));
+        return;
+      }
       let normalizedRaw = rawW > 6000 ? (rawW - 6553.6) : rawW;
       if (Math.abs(normalizedRaw) < 0.3) normalizedRaw = 0;
       const now = Date.now();
@@ -2559,6 +2564,10 @@
         const dvTmp = new DataView(new Uint8Array(big ? [b0, b1] : [b1, b0]).buffer);
         return dvTmp.getInt16(0, false);
       };
+      const toUint16 = (b0, b1, big) => {
+        const dvTmp = new DataView(new Uint8Array(big ? [b0, b1] : [b1, b0]).buffer);
+        return dvTmp.getUint16(0, false);
+      };
       const toInt24 = (b0, b1, b2, big) => {
         let v = big ? ((b0 << 16) | (b1 << 8) | b2) : ((b2 << 16) | (b1 << 8) | b0);
         if (v & 0x800000) v |= ~0xFFFFFF;
@@ -2569,13 +2578,17 @@
         return dvTmp.getInt32(0, false);
       };
 
-      // 타임모어 0xA5 0x5A 0x01 패킷에서 25.6g(256) 및 가변 바이트 위치를 우선 탐색
+      // 타임모어 0xA5 0x5A 0x01 패킷 로그 기준:
+      // [0..2]=A5 5A 01, [3]=01, [4]=00, [5]=09, [6]=00, [7]=00, [8]=05, [9]=75->A8->8D->13->33->4D->70 (실시간 무게 변화 바이트)
       const candidates = [];
+      if (len >= 10) {
+        candidates.push({ name: "b8_9_be",  w: toInt16(bytes[8],  bytes[9],  true) / 10, flow: 0 });
+        candidates.push({ name: "b8_9_u_be",w: toUint16(bytes[8], bytes[9],  true) / 10, flow: 0 });
+        candidates.push({ name: "b9_only",  w: bytes[9] / 10, flow: 0 });
+      }
       if (len >= 12) {
-        candidates.push({ name: "b10_11_be", w: toInt16(bytes[10], bytes[11], true) / 10, flow: 0 });
-        candidates.push({ name: "b10_11_le", w: toInt16(bytes[10], bytes[11], false) / 10, flow: 0 });
-        candidates.push({ name: "b9_10_be",  w: toInt16(bytes[9],  bytes[10], true) / 10, flow: 0 });
-        candidates.push({ name: "b9_10_le",  w: toInt16(bytes[9],  bytes[10], false) / 10, flow: 0 });
+        candidates.push({ name: "b9_10_be", w: toInt16(bytes[9],  bytes[10], true) / 10, flow: 0 });
+        candidates.push({ name: "b10_11_be",w: toInt16(bytes[10], bytes[11], true) / 10, flow: 0 });
       }
       if (len >= 9) {
         candidates.push({ name: "le32", w: toInt32(bytes[3], bytes[4], bytes[5], bytes[6], false) / 10, flow: 0 });
@@ -2595,10 +2608,10 @@
         if (hit) return hit;
       }
 
-      // 초기 기준점(25.6g) 또는 0이 아닌 유효 무게 후보 우선 선택
-      const nonZero = candidates.find(c => Math.abs(c.w) >= 0.5 && Math.abs(c.w) <= 3000);
-      if (nonZero) return nonZero;
-      const sane = candidates.find(c => c.w >= -2000 && c.w <= 3000);
+      // 0~2500g 현실 범위 내 후보 우선 선택
+      const realistic = candidates.find(c => c.w >= 0 && c.w <= 2500);
+      if (realistic) return realistic;
+      const sane = candidates.find(c => c.w >= -200 && c.w <= 3000);
       return sane || candidates[0] || { name: "none", w: 0, flow: 0 };
     }
     let lastRawBytes = null;
