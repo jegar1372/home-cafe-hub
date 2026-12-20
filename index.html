@@ -41,16 +41,16 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --bg: #0c0a09;
-      --surface: #171311;
-      --surface-soft: #241d19;
-      --ink: #f7f3ee;
-      --muted: #b8a89d;
-      --accent: #d97736;
-      --accent-2: #f59e0b;
-      --border: #332924;
-      --ok: #34d399;
-      --radius: 14px;
+      --bg: #050505;
+      --surface: #111111;
+      --surface-soft: #1c1c1c;
+      --ink: #f5f5f5;
+      --muted: #9a9a9a;
+      --accent: #ff7a00;
+      --accent-2: #ff9500;
+      --border: #262626;
+      --ok: #10b981;
+      --radius: 16px;
     }
     * { box-sizing: border-box; }
     html {
@@ -1368,6 +1368,169 @@
     body {
       padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
     }
+
+    /* Reference-inspired Scale Dial & 3-Button Controls */
+    .ref-scale-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      padding: 8px 0 4px;
+    }
+    .ref-dial {
+      position: relative;
+      width: min(296px, 78vw);
+      height: min(296px, 78vw);
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 50% 50%, #141414 0%, #090909 72%, #050505 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 0 0 2px #262626, 0 14px 36px rgba(0,0,0,0.75);
+    }
+    .ref-dial::before {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border-radius: 50%;
+      background: repeating-conic-gradient(
+        from -90deg,
+        rgba(255,255,255,0.42) 0deg 1.4deg,
+        transparent 1.4deg 6deg
+      );
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+      pointer-events: none;
+    }
+    .ref-dial-dot {
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      width: 12px;
+      height: 12px;
+      margin-left: -6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px rgba(255, 122, 0, 0.9);
+      z-index: 2;
+    }
+    .ref-dial-weight {
+      font-size: clamp(2.8rem, 11vw, 3.85rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      z-index: 2;
+    }
+    .ref-dial-unit {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+      z-index: 2;
+    }
+    .ref-dial-subgrid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 14px;
+      margin-top: 14px;
+      width: 78%;
+      z-index: 2;
+    }
+    .ref-dial-divider {
+      width: 1px;
+      height: 30px;
+      background: #2c2c2c;
+    }
+    .ref-dial-metric {
+      text-align: center;
+    }
+    .ref-dial-metric .v {
+      font-size: 1.35rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .ref-dial-metric .v.time { color: #ffffff; }
+    .ref-dial-metric .v.flow { color: #38bdf8; }
+    .ref-dial-metric .l {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .ref-three-actions {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      justify-items: center;
+      gap: 18px;
+      width: 100%;
+      max-width: 360px;
+    }
+    .ref-action-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+    }
+    .ref-btn-circle {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: 1px solid #2e2e2e;
+      background: #171717;
+      color: #f5f5f5;
+      font-size: 1.25rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .ref-btn-circle.main {
+      width: 84px;
+      height: 84px;
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #050505;
+      font-size: 1.05rem;
+      font-weight: 900;
+      box-shadow: 0 8px 26px rgba(255, 122, 0, 0.35);
+    }
+    .ref-btn-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .ref-chart-card {
+      width: 100%;
+      background: #101010;
+      border: 1px solid #242424;
+      border-radius: 16px;
+      padding: 12px 12px 8px;
+    }
+    .ref-chart-legend {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .ref-chart-legend span::before {
+      content: "";
+      display: inline-block;
+      width: 10px;
+      height: 3px;
+      border-radius: 2px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+    .ref-chart-legend .lg-w::before { background: #3b82f6; }
+    .ref-chart-legend .lg-f::before { background: #10b981; }
+
     .bottom-nav {
       position: fixed;
       left: 0;
@@ -1857,7 +2020,7 @@
     </button>
     <button type="button" class="tab-btn" data-tab="timer">
       <span class="nav-icon">⚖️</span>
-      <span>타이머</span>
+      <span>저울</span>
     </button>
     <button type="button" class="tab-btn" data-tab="settings">
       <span class="nav-icon">🔧</span>
@@ -1959,15 +2122,26 @@
         </div>
       </div>
 
-      <div class="row" style="justify-content:stretch;">
-        <button id="fsStartBtn" class="fs-primary-action-btn" style="background:#2563eb;color:#fff;border-color:#60a5fa;">시작</button>
+      <div class="ref-three-actions" style="margin:2px auto 0;">
+        <div class="ref-action-wrap">
+          <button type="button" id="fsTareBtn" class="ref-btn-circle" aria-label="영점">⇄</button>
+          <span class="ref-btn-label">영점</span>
+        </div>
+        <div class="ref-action-wrap">
+          <button type="button" id="fsStartBtn" class="ref-btn-circle main" aria-label="시작">시작</button>
+          <span id="fsPauseBtn" class="ref-btn-label">정지</span>
+        </div>
+        <div class="ref-action-wrap">
+          <button type="button" id="fsResetBtn" class="ref-btn-circle" aria-label="초기화">↺</button>
+          <span class="ref-btn-label">초기화</span>
+        </div>
       </div>
-      <div class="fs-controls">
-        <button id="fsTareBtn" style="background:#3a2c25;color:#fff;border-color:#5a463c;">저울<br>영점</button>
-        <button id="fsPauseBtn" class="primary">일시정지</button>
-        <button id="fsNextBtn" class="warn">다음<br>단계</button>
-        <button id="fsFinishBtn" style="background:#2e6f4e;color:#fff;border-color:#53a87d;">추출<br>종료</button>
-        <button id="fsResetBtn" class="danger">전체<br>초기화</button>
+      <div class="ref-chart-card">
+        <canvas id="brewTelemetryChart" height="125"></canvas>
+        <div class="ref-chart-legend">
+          <span class="lg-w">무게</span>
+          <span class="lg-f">유량</span>
+        </div>
       </div>
       <div class="fs-diag-bar" id="fsDiagBar">
         <div class="fs-diag-head">
@@ -3268,7 +3442,7 @@
       { const _el = document.getElementById("fsWeight"); if (_el) _el.textContent = "0.0"; }
       { const _el = document.getElementById("fsFlow"); if (_el) _el.textContent = "0.0"; }
       syncTimerWeightCard();
-      document.getElementById("fsPauseBtn").textContent = "일시정지";
+      document.getElementById("fsPauseBtn").textContent = "정지";
       renderTimer();
       renderSteps();
     }
@@ -3766,7 +3940,7 @@
       ensureAudioCtx();
       requestWakeLock();
       openBrewOverlay();
-      document.getElementById("fsPauseBtn").textContent = "일시정지";
+      document.getElementById("fsPauseBtn").textContent = "정지";
       if (!fromOverlayButton && brewPhase === "weigh") {
         setOverlayPhaseUI();
         return;
@@ -3833,9 +4007,16 @@
       document.getElementById("fsRecipeName").textContent = "타이머/저울";
     });
     document.getElementById("fsStartBtn").addEventListener("click", () => {
-      overlayManualGo = true;
-      brewPhase = "pouring";
-      startTimer(true);
+      const btn = document.getElementById("fsStartBtn");
+      if (timerInterval) {
+        pauseTimer();
+        if (btn) btn.textContent = "시작";
+      } else {
+        overlayManualGo = true;
+        brewPhase = "pouring";
+        startTimer(true);
+        if (btn) btn.textContent = "정지";
+      }
     });
     document.getElementById("pauseTimerBtn").addEventListener("click", pauseTimer);
     document.getElementById("resetTimerBtn").addEventListener("click", resetTimer);
@@ -3875,7 +4056,7 @@
     });
     document.getElementById("fsPauseBtn").addEventListener("click", () => {
       if (timerInterval) pauseTimer();
-      else startTimer();
+      else startTimer(true);
     });
     document.getElementById("fsNextBtn").addEventListener("click", nextStep);
     document.getElementById("fsResetBtn").addEventListener("click", resetTimer);
@@ -4327,6 +4508,50 @@
       const recTabBtn = document.querySelector('.bottom-nav .tab-btn[data-tab="recipes"]');
       if (recTabBtn) recTabBtn.click();
     });
+
+
+    let telemetryChart = null;
+    const telemetryHistory = [];
+    function pushTelemetrySample() {
+      telemetryHistory.push({ t: timerSec, w: Math.max(0, weightG), f: Math.max(0, flowGps) });
+      if (telemetryHistory.length > 180) telemetryHistory.shift();
+      const canvas = document.getElementById("brewTelemetryChart");
+      if (!canvas || typeof Chart === "undefined") return;
+      const labels = telemetryHistory.map(p => formatMinSec(p.t));
+      const wData = telemetryHistory.map(p => p.w);
+      const fData = telemetryHistory.map(p => p.f);
+      if (!telemetryChart) {
+        telemetryChart = new Chart(canvas, {
+          type: "line",
+          data: {
+            labels,
+            datasets: [
+              { label: "무게", data: wData, borderColor: "#3b82f6", borderWidth: 2, pointRadius: 0, tension: 0.2, yAxisID: "y" },
+              { label: "유량", data: fData, borderColor: "#10b981", borderWidth: 2, fill: true, backgroundColor: "rgba(16,185,129,0.16)", pointRadius: 0, tension: 0.25, yAxisID: "y1" }
+            ]
+          },
+          options: {
+            animation: false,
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: "#888", maxTicksLimit: 4 }, grid: { color: "#1d1d1d" } },
+              y: { position: "left", min: 0, ticks: { color: "#60a5fa", maxTicksLimit: 3 }, grid: { color: "#1d1d1d" } },
+              y1: { position: "right", min: 0, ticks: { color: "#34d399", maxTicksLimit: 3 }, grid: { drawOnChartArea: false } }
+            }
+          }
+        });
+      } else {
+        telemetryChart.data.labels = labels;
+        telemetryChart.data.datasets[0].data = wData;
+        telemetryChart.data.datasets[1].data = fData;
+        telemetryChart.update("none");
+      }
+    }
+    setInterval(() => {
+      const ov = document.getElementById("brewOverlay");
+      if (ov && !ov.classList.contains("hidden")) pushTelemetrySample();
+    }, 1000);
 
     // Init
     renderGrinderUI();
