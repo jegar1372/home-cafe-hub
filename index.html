@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#231612" id="themeColorMeta" />
+  <meta name="theme-color" content="#050505" id="themeColorMeta" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -55,7 +55,7 @@
     * { box-sizing: border-box; }
     html {
       min-height: 100dvh;
-      background-color: #0c0a09;
+      background-color: #050505;
       transition: background-color 0.45s ease;
     }
     html.app-ready {
@@ -389,7 +389,7 @@
       position: fixed;
       inset: 0;
       z-index: 1000;
-      background: #1c1512;
+      background: #050505;
       color: #f6f2ec;
       display: flex;
       flex-direction: column;
@@ -578,8 +578,8 @@
     .fs-pour-panel {
       position: relative;
       overflow: hidden;
-      background: linear-gradient(135deg, #3f261b, #261812);
-      border: 2px solid #c46d3b;
+      background: linear-gradient(135deg, #161616, #0b0b0b);
+      border: 2px solid #2e2e2e;
       border-radius: 20px;
       padding: 16px 16px;
     }
@@ -1289,8 +1289,8 @@
       position: fixed;
       inset: 0;
       z-index: 9999;
-      background: radial-gradient(circle at 50% 38%, #4a2e23 0%, #231612 62%, #140d0a 100%);
-      color: #f6f2ec;
+      background: radial-gradient(circle at 50% 36%, #181818 0%, #090909 62%, #050505 100%);
+      color: #f5f5f5;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1310,7 +1310,7 @@
       height: 124px;
       border-radius: 30px;
       background: rgba(255, 255, 255, 0.06);
-      border: 1.5px solid rgba(243, 181, 142, 0.35);
+      border: 1.5px solid rgba(255, 122, 0, 0.45);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1339,7 +1339,7 @@
       padding: 13px 34px;
       border-radius: 999px;
       border: 1.5px solid rgba(243, 181, 142, 0.65);
-      background: linear-gradient(135deg, #c46d3b, #8c4420);
+      background: linear-gradient(135deg, #ff7a00, #d96400);
       color: #fff;
       font-size: 1rem;
       font-weight: 800;
@@ -1569,12 +1569,51 @@
       border-color: var(--accent);
     }
 
-    /* Top Sub-Tabs for Recipes (Ice / Hot) */
+    /* Top Sub-Tabs for Recipes (Ice / Hot + Search) */
     .sub-tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr 1fr 44px;
       gap: 8px;
       margin-top: 10px;
+      align-items: stretch;
+    }
+    .sub-search-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 12px;
+      font-size: 1rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .sub-search-btn.active {
+      border-color: var(--accent);
+      background: rgba(255, 122, 0, 0.18);
+      color: #ffb36b;
+    }
+    .recipe-search-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .recipe-search-bar input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: 0;
+      padding: 4px 6px;
+      color: var(--ink);
+      font-size: 0.92rem;
+      outline: none;
     }
     .sub-tab-btn {
       border: 1px solid var(--border);
@@ -1602,8 +1641,8 @@
       position: fixed;
       inset: 0;
       z-index: 9500;
-      background: radial-gradient(circle at 50% 35%, #3d261c 0%, #1c120e 75%);
-      color: #f6f2ec;
+      background: radial-gradient(circle at 50% 35%, #161616 0%, #050505 78%);
+      color: #f5f5f5;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1637,7 +1676,7 @@
       gap: 10px;
       padding: 28px 16px;
       border-radius: 20px;
-      border: 1.5px solid rgba(243, 181, 142, 0.35);
+      border: 1.5px solid rgba(255, 122, 0, 0.45);
       background: rgba(255, 255, 255, 0.08);
       color: #fff;
       font-size: 1.1rem;
@@ -1646,8 +1685,8 @@
       transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
     }
     .mode-card-btn:hover, .mode-card-btn:active {
-      background: rgba(196, 109, 59, 0.32);
-      border-color: #f3b58e;
+      background: rgba(255, 122, 0, 0.16);
+      border-color: #ff7a00;
       transform: translateY(-2px);
     }
     .mode-card-icon {
@@ -1704,6 +1743,12 @@
       <div id="recipeSubTabs" class="sub-tabs">
         <button type="button" class="sub-tab-btn active" data-subtype="iced">🧊 아이스 레시피</button>
         <button type="button" class="sub-tab-btn" data-subtype="hot">☕ 핫 레시피</button>
+        <button type="button" id="recipeSearchToggleBtn" class="sub-search-btn" title="레시피 검색" aria-label="레시피 검색" aria-expanded="false">🔍</button>
+      </div>
+      <div id="recipeSearchBar" class="recipe-search-bar hidden" role="search">
+        <span aria-hidden="true">🔍</span>
+        <input id="recipeSearchInput" type="search" placeholder="레시피명, 드리퍼, 물온도, 원두, 그라인더, 클릭, 메모 검색..." autocomplete="off" />
+        <button type="button" id="recipeSearchClearBtn" style="padding:5px 9px;font-size:0.78rem;">지우기</button>
       </div>
     </div>
   </header>
@@ -1826,7 +1871,7 @@
             <button id="nextStepBtn" class="warn">다음 단계</button>
           </div>
           <div class="row" style="margin-bottom:12px;display:grid;grid-template-columns:repeat(2,1fr);gap:8px;">
-            <button id="timerTareBtn" style="background:#efe9e0;">저울 영점 (Tare)</button>
+            <button id="timerTareBtn" style="background:#1c1c1c;">저울 영점 (Tare)</button>
             <button id="resetTimerBtn">전체 초기화</button>
           </div>
 
@@ -2539,7 +2584,9 @@
           document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
         });
         const subTabsEl = document.getElementById("recipeSubTabs");
+        const searchBarEl = document.getElementById("recipeSearchBar");
         if (subTabsEl) subTabsEl.classList.toggle("hidden", tab !== "recipes");
+        if (searchBarEl && tab !== "recipes") searchBarEl.classList.add("hidden");
         if (tab === "recipes") renderRecipes();
       });
     });
@@ -3358,7 +3405,7 @@
       }
       ov.classList.remove("hidden");
       const themeMetaOpen = document.getElementById("themeColorMeta");
-      if (themeMetaOpen) themeMetaOpen.setAttribute("content", "#1c1512");
+      if (themeMetaOpen) themeMetaOpen.setAttribute("content", "#050505");
       document.body.style.overflow = "hidden";
       if (document.documentElement.requestFullscreen) {
         document.documentElement.requestFullscreen().catch(() => {});
@@ -3451,7 +3498,7 @@
       resetBrewSession();
       document.getElementById("brewOverlay").classList.add("hidden");
       const themeMetaClose = document.getElementById("themeColorMeta");
-      if (themeMetaClose) themeMetaClose.setAttribute("content", "#f6f2ec");
+      if (themeMetaClose) themeMetaClose.setAttribute("content", "#050505");
       document.body.style.overflow = "";
       if (document.fullscreenElement && document.exitFullscreen) {
         document.exitFullscreen().catch(() => {});
@@ -4293,6 +4340,36 @@
     document.getElementById("recClicks").addEventListener("input", updateRecipePreviewMicron);
     let expandedRecipeId = null;
     let activeRecipeSubType = "iced"; // "iced" | "hot"
+    let recipeSearchQuery = "";
+
+    function toggleRecipeSearchBar(forceOpen = null) {
+      const bar = document.getElementById("recipeSearchBar");
+      const btn = document.getElementById("recipeSearchToggleBtn");
+      const inp = document.getElementById("recipeSearchInput");
+      if (!bar || !btn) return;
+      const shouldOpen = forceOpen !== null ? forceOpen : bar.classList.contains("hidden");
+      bar.classList.toggle("hidden", !shouldOpen);
+      btn.classList.toggle("active", shouldOpen || Boolean(recipeSearchQuery.trim()));
+      btn.setAttribute("aria-expanded", String(shouldOpen));
+      if (shouldOpen && inp) {
+        setTimeout(() => inp.focus(), 20);
+      }
+    }
+    document.getElementById("recipeSearchToggleBtn")?.addEventListener("click", () => toggleRecipeSearchBar());
+    document.getElementById("recipeSearchInput")?.addEventListener("input", (e) => {
+      recipeSearchQuery = e.target.value || "";
+      const btn = document.getElementById("recipeSearchToggleBtn");
+      if (btn) btn.classList.toggle("active", Boolean(recipeSearchQuery.trim()) || !document.getElementById("recipeSearchBar")?.classList.contains("hidden"));
+      renderRecipes();
+    });
+    document.getElementById("recipeSearchClearBtn")?.addEventListener("click", () => {
+      recipeSearchQuery = "";
+      const inp = document.getElementById("recipeSearchInput");
+      if (inp) { inp.value = ""; inp.focus(); }
+      const btn = document.getElementById("recipeSearchToggleBtn");
+      if (btn) btn.classList.remove("active");
+      renderRecipes();
+    });
     function getRecipeBrewType(r) {
       if (r?.brewType === "hot" || r?.brewType === "iced") return r.brewType;
       return (parseFloat(r?.iceG) || 0) > 0 || (r?.name || "").includes("아이스") ? "iced" : "hot";
@@ -4337,11 +4414,40 @@
     }
     function renderRecipes() {
       const box = document.getElementById("recipeList");
+      const q = recipeSearchQuery.trim().toLowerCase();
       const filtered = state.recipes
         .map((r, idx) => ({ r, idx }))
-        .filter(({ r }) => getRecipeBrewType(r) === activeRecipeSubType);
+        .filter(({ r }) => {
+          if (getRecipeBrewType(r) !== activeRecipeSubType) return false;
+          if (!q) return true;
+          const info = getRecipeMicron(r);
+          const totalWater = getRecipeTotalWaterG(r);
+          const ratioStr = formatRecipeRatio(r.beanDoseG, totalWater);
+          const stepsText = (r.steps || []).map(st => st.label || "").join(" ");
+          const searchable = [
+            r.name || "",
+            formatRecipeDisplayName(r),
+            r.dripper || "",
+            r.beanName || "",
+            info.beanName || "",
+            r.grinderName || "",
+            info.grinder?.name || "",
+            r.temp != null ? `${r.temp}℃ ${r.temp}도 ${r.temp}` : "",
+            r.clicks != null ? `${r.clicks}클릭 ${r.clicks}` : "",
+            r.beanDoseG != null ? `${r.beanDoseG}g ${r.beanDoseG}` : "",
+            r.iceG != null && Number(r.iceG) > 0 ? `얼음 ${r.iceG}g ${r.iceG}` : "",
+            totalWater > 0 ? `${totalWater}g ${totalWater}` : "",
+            ratioStr,
+            r.note || "",
+            stepsText
+          ].join(" ").toLowerCase();
+          return q.split(/\s+/).filter(Boolean).every(term => searchable.includes(term));
+        });
       if (!filtered.length) {
-        box.innerHTML = `<div class="muted" style="text-align:center;padding:24px 8px;">저장된 ${activeRecipeSubType === "iced" ? "아이스" : "핫"} 레시피가 없습니다. [+ 레시피 추가]로 새로 만들어 보세요.</div>`;
+        const emptyMsg = q
+          ? `"${escapeAttr(recipeSearchQuery.trim())}"에 일치하는 ${activeRecipeSubType === "iced" ? "아이스" : "핫"} 레시피가 없습니다.`
+          : `저장된 ${activeRecipeSubType === "iced" ? "아이스" : "핫"} 레시피가 없습니다. [+ 레시피 추가]로 새로 만들어 보세요.`;
+        box.innerHTML = `<div class="muted" style="text-align:center;padding:24px 8px;">${emptyMsg}</div>`;
         return;
       }
       box.innerHTML = filtered.map(({ r, idx }) => {
@@ -4448,52 +4554,42 @@
     // App Launch Splash Screen (auto fullscreen attempt + 1.6s auto transition + first-gesture fallback)
     (function setupSplash() {
       const splash = document.getElementById("splashScreen");
-      const isStandalone = window.matchMedia("(display-mode: fullscreen)").matches
-        || window.matchMedia("(display-mode: standalone)").matches
-        || navigator.standalone === true;
-
-      function tryFullscreen() {
-        if (isStandalone) return;
-        try {
-          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-            document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
-          }
-        } catch {}
-      }
-
-      tryFullscreen();
-
-      // Browser policy fallback: if automatic fullscreen on load was blocked, enter fullscreen on the very first touch/click anywhere
-      if (!isStandalone) {
-        const onFirstGesture = () => {
-          tryFullscreen();
-          document.removeEventListener("pointerdown", onFirstGesture, true);
-          document.removeEventListener("touchstart", onFirstGesture, true);
-        };
-        document.addEventListener("pointerdown", onFirstGesture, { capture: true, once: true });
-        document.addEventListener("touchstart", onFirstGesture, { capture: true, once: true });
-      }
-
-      if (!splash) return;
       let entered = false;
+
       function enterApp() {
         if (entered) return;
         entered = true;
-        tryFullscreen();
-        document.documentElement.classList.add("app-ready");
-        const themeMeta = document.getElementById("themeColorMeta");
-        if (themeMeta) themeMeta.setAttribute("content", "#f6f2ec");
-        splash.classList.add("hide");
-        const modeScreen = document.getElementById("modeSelectScreen");
-        if (modeScreen) modeScreen.classList.remove("hidden");
-        setTimeout(() => { splash.remove(); }, 600);
+        try {
+          document.documentElement.classList.add("app-ready");
+          const themeMeta = document.getElementById("themeColorMeta");
+          if (themeMeta) themeMeta.setAttribute("content", "#050505");
+          const modeScreen = document.getElementById("modeSelectScreen");
+          if (modeScreen) modeScreen.classList.remove("hidden");
+        } catch {}
+        if (splash) {
+          splash.classList.add("hide");
+          splash.style.opacity = "0";
+          splash.style.visibility = "hidden";
+          splash.style.pointerEvents = "none";
+          setTimeout(() => { try { splash.remove(); } catch {} }, 350);
+        }
       }
 
-      const autoTimer = setTimeout(enterApp, 1600);
-      splash.addEventListener("click", () => {
+      // Expose emergency dismiss helper
+      window.__dismissSplash = enterApp;
+
+      if (splash) {
+        splash.addEventListener("click", enterApp, { once: true });
+        splash.addEventListener("pointerdown", enterApp, { once: true });
+      }
+
+      // Primary 1.4s auto transition + hard safety fallback at 2.6s
+      const autoTimer = setTimeout(enterApp, 1400);
+      window.addEventListener("load", () => setTimeout(enterApp, 1400), { once: true });
+      setTimeout(() => {
         clearTimeout(autoTimer);
         enterApp();
-      });
+      }, 2600);
     })();
 
 
@@ -4553,12 +4649,12 @@
       if (ov && !ov.classList.contains("hidden")) pushTelemetrySample();
     }, 1000);
 
-    // Init
-    renderGrinderUI();
-    renderTimer();
-    renderSteps();
-    renderStepBuilder();
-    renderRecipes();
+    // Init (safe guards)
+    try { renderGrinderUI(); } catch (e) { console.warn("renderGrinderUI:", e); }
+    try { renderTimer(); } catch (e) { console.warn("renderTimer:", e); }
+    try { renderSteps(); } catch (e) { console.warn("renderSteps:", e); }
+    try { renderStepBuilder(); } catch (e) { console.warn("renderStepBuilder:", e); }
+    try { renderRecipes(); } catch (e) { console.warn("renderRecipes:", e); }
   </script>
 </body>
 </html>
