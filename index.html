@@ -917,6 +917,33 @@
       color: #f6ede6;
       white-space: nowrap;
     }
+        .fs-diag-bar {
+      margin-top: 6px;
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.72rem;
+      color: #e8ddd3;
+    }
+    .fs-diag-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+      color: #fde68a;
+      font-weight: 700;
+    }
+    .fs-diag-body {
+      max-height: 76px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+      line-height: 1.35;
+    }
+
     .fs-controls {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -1756,6 +1783,13 @@
         <button id="fsFinishBtn" style="background:#2e6f4e;color:#fff;border-color:#53a87d;">추출<br>종료</button>
         <button id="fsResetBtn" class="danger">전체<br>초기화</button>
       </div>
+      <div class="fs-diag-bar" id="fsDiagBar">
+        <div class="fs-diag-head">
+          <span id="fsDiagStatus">BLE 진단 · 대기</span>
+          <button type="button" id="fsDiagToggleBtn" style="padding:2px 8px;font-size:0.7rem;border-radius:6px;">접기</button>
+        </div>
+        <div class="fs-diag-body" id="fsDiagLog">로그 대기 중...</div>
+      </div>
       </div>
     </div>
   </div>
@@ -2399,9 +2433,25 @@
 
     // Timemore Dot (TES017) 0xA55A BLE protocol helpers
     function logBle(msg) {
+      const line = `[${new Date().toLocaleTimeString()}] ${msg}`;
       const el = document.getElementById("bleLog");
-      el.textContent = `[${new Date().toLocaleTimeString()}] ${msg}\n` + el.textContent;
+      if (el) el.textContent = line + "\n" + el.textContent;
+      const fsLog = document.getElementById("fsDiagLog");
+      if (fsLog) {
+        const lines = (line + "\n" + fsLog.textContent).split("\n").slice(0, 12);
+        fsLog.textContent = lines.join("\n");
+      }
+      const fsStatus = document.getElementById("fsDiagStatus");
+      if (fsStatus) {
+        fsStatus.textContent = `BLE:${bleParserMode} · ${weightG.toFixed(1)}g · ${flowGps.toFixed(1)}g/s`;
+      }
     }
+    window.addEventListener("error", (ev) => {
+      try { logBle("ERR: " + (ev.message || "unknown") + " @" + (ev.lineno || 0)); } catch {}
+    });
+    window.addEventListener("unhandledrejection", (ev) => {
+      try { logBle("PROMISE_ERR: " + (ev.reason?.message || ev.reason || "unknown")); } catch {}
+    });
     function buildTimemoreCmd(cmdByte) {
       const buf = new Uint8Array([0xA5, 0x5A, cmdByte, 0x00, 0x00, 0x00]);
       let sum = 0;
@@ -2438,11 +2488,54 @@
         finishBrew("서버/드리퍼 분리 감지 — 추출 자동 종료");
       }
     }
-    function updateWeight(newG) {
-      const normalizedG = newG > 6000 ? Number((newG - 6553.6).toFixed(1)) : Number(newG.toFixed(1));
-      flowGps = Math.max(0, (normalizedG - prevWeightG) / 0.25);
-      prevWeightG = normalizedG;
-      weightG = normalizedG;
+    let rawWeightG = 0;
+    let tareOffsetG = 0;
+    let autoTareDone = false;
+    let lastRawChangeAt = Date.now();
+    let stallWarned = false;
+
+    function applySoftTare(modeLabel = "소프트 영점") {
+      tareOffsetG = rawWeightG;
+      prevWeightG = 0;
+      weightG = 0;
+      flowGps = 0;
+      autoTareDone = true;
+      stallWarned = false;
+      lastRawChangeAt = Date.now();
+      document.getElementById("scaleWeight").textContent = "0.0";
+      document.getElementById("scaleFlow").textContent = "0.0";
+      const _fsw = document.getElementById("fsWeight"); if (_fsw) _fsw.textContent = "0.0";
+      const _fsf = document.getElementById("fsFlow"); if (_fsf) _fsf.textContent = "0.0";
+      syncTimerWeightCard();
+      if (brewPhase === "weigh") renderWeighPanel();
+      renderSteps();
+      logBle(`${modeLabel} 적용 (offset=${tareOffsetG.toFixed(1)}g)`);
+    }
+
+    function commitScaleReading(rawW, explicitFlow = null) {
+      let normalizedRaw = rawW > 6000 ? (rawW - 6553.6) : rawW;
+      if (Math.abs(normalizedRaw) < 0.3) normalizedRaw = 0;
+      const now = Date.now();
+      if (Math.abs(normalizedRaw - rawWeightG) >= 0.2) {
+        rawWeightG = normalizedRaw;
+        lastRawChangeAt = now;
+        stallWarned = false;
+      } else {
+        rawWeightG = normalizedRaw;
+        if (!stallWarned && rawWeightG !== 0 && (now - lastRawChangeAt) >= 3000) {
+          stallWarned = true;
+          logBle(`STALL: ${rawWeightG.toFixed(1)}g 고정 감지 (저울 홀드/영점 확인)`);
+        }
+      }
+      if (!autoTareDone) {
+        tareOffsetG = rawWeightG;
+        autoTareDone = true;
+        logBle(`초기 기준점 자동 영점: ${tareOffsetG.toFixed(1)}g`);
+      }
+      const nextG = Number((rawWeightG - tareOffsetG).toFixed(1));
+      flowGps = explicitFlow != null ? explicitFlow : Math.max(0, (nextG - prevWeightG) / 0.25);
+      prevWeightG = nextG;
+      weightG = nextG;
       document.getElementById("scaleWeight").textContent = weightG.toFixed(1);
       document.getElementById("scaleFlow").textContent = flowGps.toFixed(1);
       const _fsw = document.getElementById("fsWeight"); if (_fsw) _fsw.textContent = weightG.toFixed(1);
@@ -2450,12 +2543,14 @@
       syncTimerWeightCard();
       if (brewPhase === "weigh") {
         renderWeighPanel();
-      } else if (brewPhase === "waiting_pour" && normalizedG >= 1.5 && normalizedG <= 5000 && !timerInterval && !brewCompleted) {
+      } else if (brewPhase === "waiting_pour" && weightG >= 1.5 && weightG <= 5000 && !timerInterval && !brewCompleted) {
         beginPourTimerInterval();
       }
       evaluateFinalStepLiftOff();
       renderSteps();
     }
+
+    function updateWeight(newG) { commitScaleReading(newG, null); }
     let bleRawLogThrottle = 0;
     let bleParserMode = "auto"; // "auto" | "le32" | "be32" | "be24" | "le24" | "be16" | "le16"
     function decodeScalePayload(bytes, mode) {
@@ -2496,7 +2591,8 @@
       return sane || candidates[0] || { name: "none", w: 0, flow: 0 };
     }
     function parseTimemoreNotify(dv) {
-      if (dv.byteLength < 4) return;
+      try {
+      if (!dv || dv.byteLength < 2) return;
       const bytes = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
       const now = Date.now();
       if (now - bleRawLogThrottle >= 600) {
@@ -2512,26 +2608,7 @@
             bleParserMode = decoded.name;
             logBle("파서 자동 선택: " + decoded.name + " (rawW=" + decoded.w + ")");
           }
-          const rawW = decoded.w;
-          // signed 16-bit 음수(-0.1g ~ -5.0g)가 6553.5g 근처로 튀는 경우 보정
-          let w = rawW > 6000 ? (rawW - 6553.6) : rawW;
-          if (Math.abs(w) < 0.3) w = 0;
-          const flow = decoded.flow;
-          prevWeightG = weightG;
-          weightG = Number(w.toFixed(1));
-          flowGps = flow;
-          document.getElementById("scaleWeight").textContent = weightG.toFixed(1);
-          document.getElementById("scaleFlow").textContent = flowGps.toFixed(1);
-          const _fsw = document.getElementById("fsWeight"); if (_fsw) _fsw.textContent = weightG.toFixed(1);
-          const _fsf = document.getElementById("fsFlow"); if (_fsf) _fsf.textContent = flowGps.toFixed(1);
-          syncTimerWeightCard();
-          if (brewPhase === "weigh") {
-            renderWeighPanel();
-          } else if (brewPhase === "waiting_pour" && w >= 1.5 && w <= 5000 && !timerInterval && !brewCompleted) {
-            beginPourTimerInterval();
-          }
-          evaluateFinalStepLiftOff();
-          renderSteps();
+          commitScaleReading(decoded.w, decoded.flow);
         } else if (cmd === 0x05) {
           const batt = dv.getUint8(3);
           if (battWaitTimer) { clearTimeout(battWaitTimer); battWaitTimer = null; }
@@ -2540,6 +2617,9 @@
           if (_sbs) _sbs.textContent = `연결됨 · 배터리 ${batt}%`;
           logBle(`배터리 수신: ${batt}%`);
         }
+      }
+      } catch (err) {
+        logBle("PARSE_ERR: " + (err?.message || err));
       }
     }
 
@@ -2750,13 +2830,7 @@
         }
       }
       if (cmdByte === 0x0D) {
-        weightG = 0; prevWeightG = 0; flowGps = 0;
-        document.getElementById("scaleWeight").textContent = "0.0";
-        document.getElementById("scaleFlow").textContent = "0.0";
-        { const _el = document.getElementById("fsWeight"); if (_el) _el.textContent = "0.0"; }
-        { const _el = document.getElementById("fsFlow"); if (_el) _el.textContent = "0.0"; }
-        syncTimerWeightCard();
-        logBle("영점(Tare) 완료 (BLE 미연결)");
+        applySoftTare(bleWriteChar || bleWriteChars.length ? "영점(0x0D)+소프트영점" : "영점(Tare) 완료 (BLE 미연결)");
       } else if (cmdByte === 0x05) {
         logBle("BLE 미연결 상태 — 배터리 조회 불가");
       }
@@ -2885,6 +2959,8 @@
       weightG = 0;
       prevWeightG = 0;
       flowGps = 0;
+      tareOffsetG = rawWeightG;
+      stallWarned = false;
       const finBanner = document.getElementById("fsFinishBanner");
       if (finBanner) finBanner.classList.add("hidden");
       releaseWakeLock();
@@ -3351,6 +3427,12 @@
     document.getElementById("fsInfoFloatCloseBtn")?.addEventListener("click", closeFsInfoFloat);
     document.getElementById("fsInfoFloat")?.addEventListener("click", (e) => {
       if (e.target.id === "fsInfoFloat") closeFsInfoFloat();
+    });
+    document.getElementById("fsDiagToggleBtn")?.addEventListener("click", (e) => {
+      const body = document.getElementById("fsDiagLog");
+      if (!body) return;
+      const hidden = body.classList.toggle("hidden");
+      e.currentTarget.textContent = hidden ? "펼치기" : "접기";
     });
     document.getElementById("fsCloseBtn").addEventListener("click", closeBrewOverlay);
     document.addEventListener("fullscreenchange", () => {
