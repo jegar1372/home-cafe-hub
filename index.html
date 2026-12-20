@@ -1490,6 +1490,25 @@
             <button type="button" id="testSoundBtn" class="warn" style="flex:1;padding:12px;">소리 테스트</button>
           </div>
         </div>
+
+        <div class="card">
+          <h2>블루투스 저울 연결 (타임모어 닷)</h2>
+          <div class="muted" style="margin-bottom:10px;">
+            Web Bluetooth로 저울을 연결하거나 영점(Tare)·배터리를 바로 확인할 수 있습니다.
+          </div>
+          <div class="row" style="justify-content:space-between;margin-bottom:12px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#fcfaf7;">
+            <strong>연결 상태</strong>
+            <span id="settingsBleStatus" class="badge">BLE 미연결</span>
+          </div>
+          <div class="row" style="gap:8px;margin-bottom:8px;">
+            <button type="button" id="settingsBleConnectBtn" class="primary" style="flex:1;padding:11px;">BLE 저울 연결</button>
+            <button type="button" id="settingsBleDisconnectBtn" class="danger hidden" style="flex:1;padding:11px;">연결 해제</button>
+          </div>
+          <div class="row" style="gap:8px;">
+            <button type="button" id="settingsTareBtn" style="flex:1;padding:10px;">영점 (Tare)</button>
+            <button type="button" id="settingsBattBtn" style="flex:1;padding:10px;">배터리 확인</button>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -2318,11 +2337,29 @@
         } else if (cmd === 0x05) {
           const batt = dv.getUint8(3);
           document.getElementById("battDisplay").textContent = `배터리 ${batt}%`;
+          const _sbs = document.getElementById("settingsBleStatus");
+          if (_sbs) _sbs.textContent = `연결됨 · 배터리 ${batt}%`;
         }
       }
     }
 
-    document.getElementById("bleConnectBtn").addEventListener("click", async () => {
+    function syncBleConnectionUI(connected, statusText) {
+      const c1 = document.getElementById("bleConnectBtn");
+      const d1 = document.getElementById("bleDisconnectBtn");
+      const c2 = document.getElementById("settingsBleConnectBtn");
+      const d2 = document.getElementById("settingsBleDisconnectBtn");
+      const b1 = document.getElementById("battDisplay");
+      const b2 = document.getElementById("settingsBleStatus");
+      if (c1) c1.classList.toggle("hidden", connected);
+      if (d1) d1.classList.toggle("hidden", !connected);
+      if (c2) c2.classList.toggle("hidden", connected);
+      if (d2) d2.classList.toggle("hidden", !connected);
+      const text = statusText || (connected ? "BLE 연결됨" : "BLE 미연결");
+      if (b1) b1.textContent = text;
+      if (b2) b2.textContent = text;
+    }
+
+    async function connectBleScale() {
       if (!navigator.bluetooth) {
         return alert("이 브라우저는 Web Bluetooth를 지원하지 않습니다. 안드로이드/PC 크롬 또는 가상 시뮬레이션을 사용해 주세요.");
       }
@@ -2347,22 +2384,23 @@
             }
           }
         }
-        document.getElementById("bleConnectBtn").classList.add("hidden");
-        document.getElementById("bleDisconnectBtn").classList.remove("hidden");
-        document.getElementById("battDisplay").textContent = "BLE 연결됨";
+        syncBleConnectionUI(true, `연결됨 (${bleDevice.name || "BLE Scale"})`);
       } catch (err) {
         logBle("연결 오류: " + err.message);
       }
-    });
+    }
 
-    document.getElementById("bleDisconnectBtn").addEventListener("click", () => {
+    function disconnectBleScale() {
       bleDevice?.gatt?.disconnect();
       bleWriteChar = null;
-      document.getElementById("bleConnectBtn").classList.remove("hidden");
-      document.getElementById("bleDisconnectBtn").classList.add("hidden");
-      document.getElementById("battDisplay").textContent = "BLE 미연결";
+      syncBleConnectionUI(false, "BLE 미연결");
       logBle("연결 해제됨");
-    });
+    }
+
+    document.getElementById("bleConnectBtn").addEventListener("click", connectBleScale);
+    document.getElementById("bleDisconnectBtn").addEventListener("click", disconnectBleScale);
+    document.getElementById("settingsBleConnectBtn").addEventListener("click", connectBleScale);
+    document.getElementById("settingsBleDisconnectBtn").addEventListener("click", disconnectBleScale);
 
     async function sendCmd(cmdByte, label) {
       if (bleWriteChar) {
@@ -2386,6 +2424,8 @@
     document.getElementById("timerTareBtn").addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
     document.getElementById("fsTareBtn").addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
     document.getElementById("battBtn").addEventListener("click", () => sendCmd(0x05, "배터리(0x05)"));
+    document.getElementById("settingsTareBtn").addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
+    document.getElementById("settingsBattBtn").addEventListener("click", () => sendCmd(0x05, "배터리(0x05)"));
 
     // Fullscreen Overlay Controls
     function syncTimerStandaloneUI() {
