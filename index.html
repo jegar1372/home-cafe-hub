@@ -1308,8 +1308,7 @@
     </div>
     <div class="splash-title">홈카페 허브</div>
     <div class="splash-sub">분쇄도 예측 · 브루잉 타이머 · 레시피</div>
-    <button type="button" id="splashEnterBtn" class="splash-enter-btn">전체화면으로 시작하기</button>
-    <div class="splash-hint">화면을 터치해도 메인 화면으로 이동합니다</div>
+
   </div>
   <header>
     <div class="wrap">
@@ -3569,25 +3568,39 @@
       renderSteps();
     });
 
-    // App Launch Splash Screen
+    // App Launch Splash Screen (auto fullscreen attempt + 1.6s auto transition)
     (function setupSplash() {
       const splash = document.getElementById("splashScreen");
-      const enterBtn = document.getElementById("splashEnterBtn");
       if (!splash) return;
       let entered = false;
-      function enterApp() {
-        if (entered) return;
-        entered = true;
+
+      function tryFullscreen() {
         try {
-          if (document.documentElement.requestFullscreen) {
+          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
             document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
           }
         } catch {}
+      }
+
+      // Opening screen itself attempts fullscreen immediately on load
+      tryFullscreen();
+
+      function enterApp() {
+        if (entered) return;
+        entered = true;
+        tryFullscreen();
         splash.classList.add("hide");
         setTimeout(() => { splash.remove(); }, 600);
       }
-      if (enterBtn) enterBtn.addEventListener("click", (e) => { e.stopPropagation(); enterApp(); });
-      splash.addEventListener("click", enterApp);
+
+      // Auto-transition to main screen after 1.6 seconds
+      const autoTimer = setTimeout(enterApp, 1600);
+
+      // Tap anywhere during opening to skip immediately & trigger fullscreen
+      splash.addEventListener("click", () => {
+        clearTimeout(autoTimer);
+        enterApp();
+      });
     })();
 
     // Global Fullscreen / Standalone helper
