@@ -3529,7 +3529,7 @@
     }
     function resetBrewSession() {
       clearPrepTimers();
-      prepLastWeight = 0; prepStableSince = 0; prepRinsingStarted = false; prepRinsingLastChangeAt = 0; prepMeasured = { server: 0, dripper: 0, rinsing: 0 };
+      prepLastWeight = 0; prepStableSince = 0; prepRinsingStarted = false; prepRinsingLastChangeAt = 0; prepRinsingFlowStartAt = 0; prepRinsingFlowStopAt = 0; prepMeasured = { server: 0, dripper: 0, rinsing: 0 };
       stopWeighMonitor();
       clearInterval(timerInterval);
       timerInterval = null;
@@ -3867,6 +3867,8 @@
     let prepStableSince = 0;
     let prepRinsingStarted = false;
     let prepRinsingLastChangeAt = 0;
+    let prepRinsingFlowStartAt = 0;
+    let prepRinsingFlowStopAt = 0;
     let prepMeasured = { server: 0, dripper: 0, rinsing: 0 };
 
     function clearPrepTimers() {
@@ -3929,9 +3931,9 @@
         floatBtn?.classList.add("hidden");
       } else if (brewPhase === "prep_rinsing") {
         lbl.textContent = "사전 준비 · 3/3 린싱";
-        st.textContent = prepRinsingStarted ? "린싱 물 측정 중" : "필터 넣고 린싱 시작";
-        sub.textContent = prepRinsingStarted ? `린싱물 ${shownW.toFixed(1)}g` : "린싱 물을 부어주세요";
-        hint.textContent = "필터를 넣고 물을 부은 뒤, 물줄기가 멈추고 약 3초 지나면 자동 영점 후 다음 버튼이 뜹니다.";
+        st.textContent = prepRinsingStarted ? (prepRinsingFlowStopAt ? "유량 정지 대기 중 (3초)" : "린싱 유량 감지됨") : (prepRinsingFlowStartAt ? "유량 감지 중 (3초 이상)" : "필터 넣고 린싱 시작");
+        sub.textContent = prepRinsingStarted ? `유속 ${flowGps.toFixed(1)} g/s · ${shownW.toFixed(1)}g` : `유속 ${flowGps.toFixed(1)} g/s`;
+        hint.textContent = "유량이 3초 이상 이어진 뒤 멈추고 3초가 지나면 자동 영점 후 린싱 완료로 진행됩니다.";
         fill.style.height = Math.min(100, (shownW / 120) * 100) + "%";
         floatBtn?.classList.add("hidden");
       } else if (brewPhase === "prep_rinsing_done") {
@@ -3958,7 +3960,7 @@
         prepMeasured.dripper = Math.max(0, weightG);
         applySoftTare("드리퍼 수동 영점");
         brewPhase = "prep_rinsing";
-        prepRinsingStarted = false; prepRinsingLastChangeAt = Date.now(); prepLastWeight = 0;
+        prepRinsingStarted = false; prepRinsingLastChangeAt = Date.now(); prepRinsingFlowStartAt = 0; prepRinsingFlowStopAt = 0; prepLastWeight = 0;
         setOverlayPhaseUI();
         speakText("필터를 넣고 린싱을 시작해 주세요.");
       } else if (brewPhase === "prep_rinsing") {
@@ -4020,6 +4022,8 @@
             prepStableSince = 0;
             prepRinsingStarted = false;
             prepRinsingLastChangeAt = Date.now();
+            prepRinsingFlowStartAt = 0;
+            prepRinsingFlowStopAt = 0;
             setOverlayPhaseUI();
             renderPrepPanel();
           });
@@ -4027,26 +4031,33 @@
           renderPrepPanel();
         }
       } else if (brewPhase === "prep_rinsing") {
+        const hasFlow = flowGps >= 0.4;
         if (!prepRinsingStarted) {
-          if (weightG >= 5) {
-            prepRinsingStarted = true;
-            prepRinsingLastChangeAt = now;
-            prepLastWeight = weightG;
+          if (hasFlow) {
+            if (!prepRinsingFlowStartAt) prepRinsingFlowStartAt = now;
+            if (now - prepRinsingFlowStartAt >= 3000) {
+              prepRinsingStarted = true;
+              prepRinsingFlowStopAt = 0;
+            }
+          } else {
+            prepRinsingFlowStartAt = 0;
           }
           renderPrepPanel();
           return;
         }
-        if (diff > 0.6) {
-          prepLastWeight = weightG;
-          prepRinsingLastChangeAt = now;
-        } else if (now - prepRinsingLastChangeAt >= 3000) {
-          prepMeasured.rinsing = Math.max(0, weightG);
-          applySoftTare("린싱 완료 자동 영점");
-          if (bleWriteChar || bleWriteChars.length) sendCmd(0x0D, "린싱영점(0x0D)").catch(() => {});
-          brewPhase = "prep_rinsing_done";
-          playStepSound("next");
-          speakText("린싱이 완료되었습니다. 가운데 버튼을 눌러 원두 계량으로 넘어가세요.");
-          setOverlayPhaseUI();
+        if (hasFlow) {
+          prepRinsingFlowStopAt = 0;
+        } else {
+          if (!prepRinsingFlowStopAt) prepRinsingFlowStopAt = now;
+          if (now - prepRinsingFlowStopAt >= 3000) {
+            prepMeasured.rinsing = Math.max(0, weightG);
+            applySoftTare("린싱 완료 자동 영점");
+            if (bleWriteChar || bleWriteChars.length) sendCmd(0x0D, "린싱영점(0x0D)").catch(() => {});
+            brewPhase = "prep_rinsing_done";
+            playStepSound("next");
+            speakText("린싱이 완료되었습니다. 가운데 버튼을 눌러 원두 계량으로 넘어가세요.");
+            setOverlayPhaseUI();
+          }
         }
         renderPrepPanel();
       }
