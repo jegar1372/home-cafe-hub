@@ -1737,15 +1737,15 @@
     <h2 class="mode-select-title">홈카페 허브</h2>
     <p class="mode-select-sub">원하는 모드를 선택해 시작하세요</p>
     <div class="mode-select-grid">
-      <button type="button" id="chooseScaleModeBtn" class="mode-card-btn">
-        <span class="mode-card-icon">⚖️</span>
-        <span>저울 모드</span>
-        <span class="mode-card-desc">브루잉 타이머 · 저울</span>
-      </button>
       <button type="button" id="chooseRecipeModeBtn" class="mode-card-btn">
         <span class="mode-card-icon">☕</span>
-        <span>레시피 모드</span>
-        <span class="mode-card-desc">아이스 · 핫 레시피</span>
+        <span>쉽게따라내리기</span>
+        <span class="mode-card-desc">레시피 모드</span>
+      </button>
+      <button type="button" id="chooseScaleModeBtn" class="mode-card-btn">
+        <span class="mode-card-icon">⚖️</span>
+        <span>일반모드</span>
+        <span class="mode-card-desc">저울 모드</span>
       </button>
     </div>
   </div>
@@ -2115,6 +2115,15 @@
           </div>
         </div>
         <button id="fsCloseBtn" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.2);">닫기</button>
+      </div>
+
+      <div id="fsNormalModeBar" class="hidden" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);border-radius:12px;padding:8px 10px;">
+        <div style="display:flex;gap:6px;flex:1;min-width:190px;">
+          <button type="button" id="fsNoRecipeTabBtn" class="primary" style="flex:1;padding:7px 10px;font-size:0.84rem;border-radius:9px;">레시피없이</button>
+          <button type="button" id="fsWithRecipeTabBtn" style="flex:1;padding:7px 10px;font-size:0.84rem;border-radius:9px;">레시피 따라하기</button>
+        </div>
+        <select id="fsQuickRecipeSelect" class="hidden" style="flex:1;min-width:150px;background:#141414;color:#fff;border:1px solid rgba(255,122,0,0.55);border-radius:9px;padding:7px 8px;font-size:0.84rem;">
+        </select>
       </div>
 
       <div id="fsPrepPanel" class="fs-weigh-panel hidden">
@@ -2635,6 +2644,7 @@
         btn.classList.add("active");
         const tab = btn.dataset.tab;
         if (tab === "timer") {
+          isNormalModeOverlay = true;
           recipeMode = false;
           overlayManualGo = false;
           resetBrewSession();
@@ -2642,8 +2652,9 @@
           startMode = "auto";
           syncTimerStandaloneUI();
           openBrewOverlay();
-          document.getElementById("fsRecipeName").textContent = "타이머/저울";
+          document.getElementById("fsRecipeName").textContent = "일반모드 · 레시피없이";
           setOverlayPhaseUI();
+          syncNormalModeBarUI();
           return;
         }
         ["grinder", "timer", "recipes", "settings"].forEach(t => {
@@ -3931,9 +3942,9 @@
         floatBtn?.classList.add("hidden");
       } else if (brewPhase === "prep_rinsing") {
         lbl.textContent = "사전 준비 · 3/3 린싱";
-        st.textContent = prepRinsingStarted ? (prepRinsingFlowStopAt ? "유량 정지 대기 중 (3초)" : "린싱 유량 감지됨") : (prepRinsingFlowStartAt ? "유량 감지 중 (3초 이상)" : "필터 넣고 린싱 시작");
+        st.textContent = prepRinsingStarted ? (prepRinsingFlowStopAt ? "유량·유속 정지 대기 중 (3초)" : "린싱 유량·유속 변화 감지됨") : (prepRinsingFlowStartAt ? "유량·유속 변화 감지 중 (3초 이상)" : "필터 넣고 린싱 시작");
         sub.textContent = prepRinsingStarted ? `유속 ${flowGps.toFixed(1)} g/s · ${shownW.toFixed(1)}g` : `유속 ${flowGps.toFixed(1)} g/s`;
-        hint.textContent = "유량이 3초 이상 이어진 뒤 멈추고 3초가 지나면 자동 영점 후 린싱 완료로 진행됩니다.";
+        hint.textContent = "유량과 유속 변화가 3초 이상 이어진 뒤 멈추고 3초가 지나면 자동 영점 후 린싱 완료로 진행됩니다.";
         fill.style.height = Math.min(100, (shownW / 120) * 100) + "%";
         floatBtn?.classList.add("hidden");
       } else if (brewPhase === "prep_rinsing_done") {
@@ -4031,9 +4042,10 @@
           renderPrepPanel();
         }
       } else if (brewPhase === "prep_rinsing") {
-        const hasFlow = flowGps >= 0.4;
+        const hasFlowChange = (flowGps >= 0.35) || (diff >= 0.4);
+        if (diff >= 0.2) prepLastWeight = weightG;
         if (!prepRinsingStarted) {
-          if (hasFlow) {
+          if (hasFlowChange) {
             if (!prepRinsingFlowStartAt) prepRinsingFlowStartAt = now;
             if (now - prepRinsingFlowStartAt >= 3000) {
               prepRinsingStarted = true;
@@ -4045,7 +4057,7 @@
           renderPrepPanel();
           return;
         }
-        if (hasFlow) {
+        if (hasFlowChange) {
           prepRinsingFlowStopAt = 0;
         } else {
           if (!prepRinsingFlowStopAt) prepRinsingFlowStopAt = now;
@@ -4255,6 +4267,13 @@
       finishedNotified = false;
       brewCompleted = false;
       peakWeightG = 0;
+      telemetryHistory.length = 0;
+      if (telemetryChart) {
+        telemetryChart.data.labels = [];
+        telemetryChart.data.datasets[0].data = [];
+        telemetryChart.data.datasets[1].data = [];
+        telemetryChart.update("none");
+      }
       setOverlayPhaseUI();
       renderTimer();
       renderSteps();
@@ -4780,6 +4799,7 @@
       openRecipeModal(r);
     };
     window.startRecipe = (idx) => {
+      isNormalModeOverlay = false;
       activeRecipe = state.recipes[idx];
       recipeMode = true;
       overlayManualGo = false;
@@ -4788,6 +4808,7 @@
       prepRinsingLastChangeAt = Date.now();
       openBrewOverlay();
       setOverlayPhaseUI();
+      syncNormalModeBarUI();
       speakText("저울에 서버를 올려 주세요.");
     };
     window.delRecipe = (idx) => {
@@ -4882,16 +4903,87 @@
     })();
 
 
+    
+    // Normal Mode (일반모드 / 저울모드) top bar: 레시피없이 vs 레시피 따라하기
+    let isNormalModeOverlay = false;
+    function syncNormalModeBarUI() {
+      const bar = document.getElementById("fsNormalModeBar");
+      const noBtn = document.getElementById("fsNoRecipeTabBtn");
+      const withBtn = document.getElementById("fsWithRecipeTabBtn");
+      const sel = document.getElementById("fsQuickRecipeSelect");
+      if (!bar || !noBtn || !withBtn || !sel) return;
+      bar.classList.toggle("hidden", !isNormalModeOverlay);
+      if (!isNormalModeOverlay) return;
+
+      noBtn.classList.toggle("primary", !recipeMode);
+      withBtn.classList.toggle("primary", recipeMode);
+      sel.classList.toggle("hidden", !recipeMode);
+
+      sel.innerHTML = (state.recipes || []).map((r, i) =>
+        `<option value="${i}" ${activeRecipe && activeRecipe.id === r.id ? "selected" : ""}>${escapeAttr(formatRecipeDisplayName(r))}</option>`
+      ).join("") || `<option value="">저장된 레시피 없음</option>`;
+    }
+
+    document.getElementById("fsNoRecipeTabBtn")?.addEventListener("click", () => {
+      recipeMode = false;
+      overlayManualGo = false;
+      resetBrewSession();
+      brewPhase = "waiting_pour";
+      syncTimerStandaloneUI();
+      openBrewOverlay();
+      document.getElementById("fsRecipeName").textContent = "일반모드 · 레시피없이";
+      setOverlayPhaseUI();
+      syncNormalModeBarUI();
+    });
+
+    document.getElementById("fsWithRecipeTabBtn")?.addEventListener("click", () => {
+      if (!state.recipes || !state.recipes.length) {
+        alert("저장된 레시피가 없습니다. 먼저 레시피를 추가해주세요.");
+        return;
+      }
+      recipeMode = true;
+      if (!activeRecipe) activeRecipe = state.recipes[0];
+      overlayManualGo = false;
+      resetBrewSession();
+      brewPhase = "prep_server";
+      prepRinsingLastChangeAt = Date.now();
+      syncTimerStandaloneUI();
+      openBrewOverlay();
+      setOverlayPhaseUI();
+      syncNormalModeBarUI();
+      speakText("레시피를 선택해 따라내리기를 진행하세요.");
+    });
+
+    document.getElementById("fsQuickRecipeSelect")?.addEventListener("change", (e) => {
+      const idx = parseInt(e.target.value, 10);
+      if (Number.isNaN(idx) || !state.recipes[idx]) return;
+      activeRecipe = state.recipes[idx];
+      recipeMode = true;
+      overlayManualGo = false;
+      resetBrewSession();
+      brewPhase = "prep_server";
+      prepRinsingLastChangeAt = Date.now();
+      syncTimerStandaloneUI();
+      openBrewOverlay();
+      setOverlayPhaseUI();
+      syncNormalModeBarUI();
+      speakText(`${activeRecipe.name} 따라내리기를 시작합니다. 서버를 올려 주세요.`);
+    });
+
     // Mode Select Screen Buttons
     document.getElementById("chooseScaleModeBtn")?.addEventListener("click", () => {
+      isNormalModeOverlay = true;
       document.getElementById("modeSelectScreen")?.classList.add("hidden");
       const timerTabBtn = document.querySelector('.bottom-nav .tab-btn[data-tab="timer"]');
       if (timerTabBtn) timerTabBtn.click();
+      syncNormalModeBarUI();
     });
     document.getElementById("chooseRecipeModeBtn")?.addEventListener("click", () => {
+      isNormalModeOverlay = false;
       document.getElementById("modeSelectScreen")?.classList.add("hidden");
       const recTabBtn = document.querySelector('.bottom-nav .tab-btn[data-tab="recipes"]');
       if (recTabBtn) recTabBtn.click();
+      syncNormalModeBarUI();
     });
 
 
@@ -4935,7 +5027,9 @@
     }
     setInterval(() => {
       const ov = document.getElementById("brewOverlay");
-      if (ov && !ov.classList.contains("hidden")) pushTelemetrySample();
+      if (!ov || ov.classList.contains("hidden")) return;
+      if (recipeMode && (brewPhase !== "waiting_pour" && brewPhase !== "pouring")) return;
+      pushTelemetrySample();
     }, 1000);
 
     // Init (safe guards)
