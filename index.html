@@ -1852,6 +1852,7 @@
     let timerInterval = null;
     let activeRecipe = state.recipes[0] || null;
     let stepIdx = 0;
+    let stepStartWeightG = 0;
     let weightG = 0;
     let prevWeightG = 0;
     let flowGps = 0;
@@ -2990,6 +2991,7 @@
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       timerSec = 0;
       stepIdx = 0;
+      stepStartWeightG = 0;
       finishedNotified = false;
       brewCompleted = false;
       peakWeightG = 0;
@@ -3132,7 +3134,7 @@
         : cur.label;
 
       const stepSpan = Math.max(1, stepPourG);
-      const pouredInStep = Math.max(0, weightG - prevTargetG);
+      const pouredInStep = Math.max(0, weightG - stepStartWeightG);
       const waterPct = Math.max(0, Math.min(100, (pouredInStep / stepSpan) * 100));
       const carafeWater = document.getElementById("fsCarafeWater");
       const carafePct = document.getElementById("fsCarafePct");
@@ -3346,6 +3348,7 @@
           const curStep = activeRecipe.steps[stepIdx];
           if (!isLastStep && timerSec >= curStep.sec) {
             stepIdx++;
+            stepStartWeightG = weightG;
             playStepSound("next");
             speakStep(stepIdx);
           }
@@ -3366,6 +3369,7 @@
       brewPhase = "waiting_pour";
       timerSec = 0;
       stepIdx = 0;
+      stepStartWeightG = 0;
       finishedNotified = false;
       brewCompleted = false;
       peakWeightG = 0;
@@ -3414,6 +3418,7 @@
     window.jumpToStep = (idx) => {
       if (!activeRecipe || !activeRecipe.steps?.length) return;
       stepIdx = Math.max(0, Math.min(activeRecipe.steps.length - 1, idx));
+      stepStartWeightG = weightG;
       renderSteps();
     };
     function nextStep() {
@@ -3421,6 +3426,7 @@
       if (!activeRecipe) return;
       if (stepIdx < activeRecipe.steps.length - 1) {
         stepIdx++;
+        stepStartWeightG = weightG;
         playStepSound("next");
         speakStep(stepIdx);
       } else {
