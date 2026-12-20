@@ -2495,7 +2495,6 @@
     let stallWarned = false;
 
     function applySoftTare(modeLabel = "소프트 영점") {
-      bleParserMode = "auto";
       tareOffsetG = rawWeightG;
       prevWeightG = 0;
       weightG = 0;
@@ -2537,7 +2536,8 @@
         autoTareDone = true;
         logBle(`초기 기준점 자동 영점: ${tareOffsetG.toFixed(1)}g`);
       }
-      const nextG = Number((rawWeightG - tareOffsetG).toFixed(1));
+      let nextG = Number((rawWeightG - tareOffsetG).toFixed(1));
+      if (Math.abs(nextG) <= 0.2) nextG = 0.0;
       flowGps = explicitFlow != null ? explicitFlow : (Math.abs(nextG - prevWeightG) < 0.15 ? 0 : Math.max(0, (nextG - prevWeightG) / 0.25));
       prevWeightG = nextG;
       weightG = nextG;
@@ -2846,6 +2846,23 @@
           const sent = await writeBleBytes(buildTimemoreCmd(cmdByte));
           if (sent) {
             logBle(label + " 전송 완료");
+            if (cmdByte === 0x0D) {
+              tareOffsetG = 0;
+              autoTareDone = true;
+              prevWeightG = 0;
+              weightG = 0;
+              flowGps = 0;
+              stallWarned = false;
+              lastRawChangeAt = Date.now();
+              document.getElementById("scaleWeight").textContent = "0.0";
+              document.getElementById("scaleFlow").textContent = "0.0";
+              const _fsw = document.getElementById("fsWeight"); if (_fsw) _fsw.textContent = "0.0";
+              const _fsf = document.getElementById("fsFlow"); if (_fsf) _fsf.textContent = "0.0";
+              syncTimerWeightCard();
+              if (brewPhase === "weigh") renderWeighPanel();
+              renderSteps();
+              logBle("하드웨어 영점(0x0D) 동기화: 앱 오프셋 0.0g 초기화");
+            }
             if (cmdByte === 0x05) {
               if (battWaitTimer) clearTimeout(battWaitTimer);
               battWaitTimer = setTimeout(() => {
@@ -2868,7 +2885,9 @@
         }
       }
       if (cmdByte === 0x0D) {
-        tareOffsetG = 0; autoTareDone = false; applySoftTare(bleWriteChar || bleWriteChars.length ? "영점(0x0D)+소프트영점" : "영점(Tare) 완료 (BLE 미연결)");
+        tareOffsetG = rawWeightG;
+        autoTareDone = true;
+        applySoftTare(bleWriteChar || bleWriteChars.length ? "영점(0x0D)+소프트영점" : "영점(Tare) 완료 (BLE 미연결)");
       } else if (cmdByte === 0x05) {
         logBle("BLE 미연결 상태 — 배터리 조회 불가");
       }
