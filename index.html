@@ -382,6 +382,23 @@
       white-space: pre-wrap;
     }
     .muted { color: var(--muted); font-size: 0.84rem; }
+    .prep-floating-next {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 1300;
+      padding: 16px 28px;
+      border-radius: 999px;
+      border: 1.5px solid #fde68a;
+      background: linear-gradient(135deg, #ff7a00, #d96400);
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 900;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+      cursor: pointer;
+      white-space: nowrap;
+    }
     .hidden { display: none !important; }
 
     /* Fullscreen Focus Brew Overlay */
@@ -1753,10 +1770,9 @@
         </div>
 
       </div>
-      <div id="recipeSubTabs" class="sub-tabs">
-        <button type="button" class="sub-tab-btn active" data-subtype="iced">🧊 아이스 레시피</button>
-        <button type="button" class="sub-tab-btn" data-subtype="hot">☕ 핫 레시피</button>
-        <button type="button" id="recipeSearchToggleBtn" class="sub-search-btn" title="레시피 검색" aria-label="레시피 검색" aria-expanded="false">🔍</button>
+      <div id="recipeSubTabs" class="row" style="justify-content:space-between;margin-top:10px;">
+        <span class="muted">전체 레시피 (아이스·핫 통합)</span>
+        <button type="button" id="recipeSearchToggleBtn" class="sub-search-btn" style="width:auto;padding:7px 12px;gap:6px;" title="레시피 검색" aria-label="레시피 검색" aria-expanded="false">🔍 검색</button>
       </div>
       <div id="recipeSearchBar" class="recipe-search-bar hidden" role="search">
         <span aria-hidden="true">🔍</span>
@@ -1989,11 +2005,11 @@
       <div class="grid">
         <div class="card">
           <h2>블루투스 저울 연결 (타임모어 닷)</h2>
-          <div class="muted" style="margin-bottom:10px;">
+          <div class="muted" style="margin-bottom:12px;">
             Web Bluetooth로 저울을 연결하거나 영점(Tare)·배터리를 바로 확인할 수 있습니다.
           </div>
-          <div class="row" style="justify-content:space-between;margin-bottom:12px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#fcfaf7;">
-            <strong>연결 상태</strong>
+          <div class="row" style="justify-content:space-between;margin-bottom:14px;padding:6px 0;">
+            <strong style="color:var(--ink);">연결 상태</strong>
             <span id="settingsBleStatus" class="badge">BLE 미연결</span>
           </div>
           <div class="row" style="gap:8px;margin-bottom:8px;">
@@ -2005,41 +2021,42 @@
             <button type="button" id="settingsBattBtn" style="flex:1;padding:10px;">배터리 확인</button>
           </div>
         </div>
+
         <div class="card">
           <h2>브루잉 · 알림 설정</h2>
-          <div style="display:flex;flex-direction:column;gap:12px;">
-            <label class="row" style="justify-content:space-between;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#fcfaf7;cursor:pointer;">
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <label class="row" style="justify-content:space-between;padding:4px 0;cursor:pointer;">
               <div>
-                <strong>음성 가이드 (TTS)</strong>
+                <strong style="color:var(--ink);">음성 가이드 (TTS)</strong>
                 <div class="muted">단계 시작 및 목표 푸어량을 음성으로 안내합니다.</div>
               </div>
-              <input id="voiceToggle" type="checkbox" checked style="width:20px;height:20px;" />
+              <input id="voiceToggle" type="checkbox" checked style="width:20px;height:20px;accent-color:var(--accent);" />
             </label>
-            <label class="row" style="justify-content:space-between;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#fcfaf7;cursor:pointer;">
+            <label class="row" style="justify-content:space-between;padding:4px 0;cursor:pointer;">
               <div>
-                <strong>단계 전환 알림음</strong>
+                <strong style="color:var(--ink);">단계 전환 알림음</strong>
                 <div class="muted">다음 단계로 넘어갈 때 알림음을 재생합니다.</div>
               </div>
-              <input id="soundToggle" type="checkbox" checked style="width:20px;height:20px;" />
+              <input id="soundToggle" type="checkbox" checked style="width:20px;height:20px;accent-color:var(--accent);" />
             </label>
-            <label class="row" style="justify-content:space-between;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#fcfaf7;cursor:pointer;">
+            <label class="row" style="justify-content:space-between;padding:4px 0;cursor:pointer;">
               <div>
-                <strong>화면 꺼짐 방지</strong>
+                <strong style="color:var(--ink);">화면 꺼짐 방지</strong>
                 <div class="muted">추출 중 화면이 자동으로 꺼지지 않도록 유지합니다.</div>
               </div>
-              <input id="wakeToggle" type="checkbox" checked style="width:20px;height:20px;" />
+              <input id="wakeToggle" type="checkbox" checked style="width:20px;height:20px;accent-color:var(--accent);" />
             </label>
           </div>
-          <div id="wakeStatus" class="muted" style="margin-top:10px;">화면 꺼짐 방지: 대기 중</div>
+          <div id="wakeStatus" class="muted" style="margin-top:12px;">화면 꺼짐 방지: 대기 중</div>
         </div>
 
         <div class="card">
           <h2>음성 · 소리 테스트</h2>
-          <div class="muted" style="margin-bottom:10px;">
+          <div class="muted" style="margin-bottom:12px;">
             3단계 레벨로 소리 크기를 조절하고, TTS 음성과 단계 전환 알림음을 각각 단독으로 테스트합니다.
           </div>
-          <div class="row" style="justify-content:space-between;margin-bottom:12px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#fcfaf7;">
-            <strong>소리 크기 (3단계)</strong>
+          <div class="row" style="justify-content:space-between;margin-bottom:14px;padding:6px 0;">
+            <strong style="color:var(--ink);">소리 크기 (3단계)</strong>
             <div class="row" style="gap:6px;" role="group" aria-label="소리 크기 3단계">
               <button type="button" class="vol-level-btn" data-vol="low" data-gain="0.08" data-tts="0.35">1단계 (작게)</button>
               <button type="button" class="vol-level-btn primary" data-vol="mid" data-gain="0.25" data-tts="0.72">2단계 (보통)</button>
@@ -2050,9 +2067,11 @@
             <button type="button" id="testVoiceBtn" class="primary" style="flex:1;padding:12px;">음성 테스트</button>
             <button type="button" id="testSoundBtn" class="warn" style="flex:1;padding:12px;">소리 테스트</button>
           </div>
+        </div>
+
         <div class="card">
           <h2>데이터 백업 · 복원</h2>
-          <div class="muted" style="margin-bottom:10px;">
+          <div class="muted" style="margin-bottom:12px;">
             그라인더 실측, 레시피, 설정 데이터를 JSON 파일로 내보내거나 불러옵니다.
           </div>
           <div class="row" style="gap:10px;">
@@ -2061,7 +2080,6 @@
             <input id="importFile" type="file" accept=".json" class="hidden" />
           </div>
         </div>
-
       </div>
     </section>
   </main>
@@ -2098,6 +2116,34 @@
         </div>
         <button id="fsCloseBtn" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.2);">닫기</button>
       </div>
+
+      <div id="fsPrepPanel" class="fs-weigh-panel hidden">
+        <div class="fs-section-tag">
+          <span id="fsPrepStepLabel">사전 준비 · 1/3 서버 올리기</span>
+          <span id="fsPrepStatus" style="color:#fde68a;font-weight:700;">무게 대기 중</span>
+        </div>
+        <div class="circle-water-wrap">
+          <div class="circle-water-stage" aria-label="사전 준비 무게 게이지">
+            <div class="circle-water-fill" id="fsPrepFill">
+              <div class="circle-water-wave"></div>
+            </div>
+            <div class="circle-water-center">
+              <div class="circle-water-weight"><span id="fsPrepWeight">0.0</span>g</div>
+              <div class="circle-water-sub" id="fsPrepSub">서버를 올려주세요</div>
+            </div>
+          </div>
+        </div>
+        <div class="muted" id="fsPrepHint" style="color:#e8ddd3;text-align:center;">
+          서버를 올리면 무게 측정 후 자동으로 영점을 맞추고 3초 뒤 다음 단계로 넘어갑니다.
+        </div>
+        <div id="fsPrepCountdown" class="fs-countdown-badge hidden" style="align-self:center;">3초 후 다음 단계로 이동</div>
+        <div class="weigh-actions">
+          <button type="button" id="fsPrepTareBtn" style="background:#3a2c25;color:#fff;border-color:#5a463c;">수동 영점 (Tare)</button>
+          <button type="button" id="fsPrepSkipBtn" class="primary">바로 다음 단계</button>
+        </div>
+      </div>
+
+      <button type="button" id="prepFloatingNextBtn" class="prep-floating-next hidden">린싱 완료 · 원두 계량으로 →</button>
 
       <div id="fsWeighPanel" class="fs-weigh-panel hidden">
         <div class="fs-section-tag">
@@ -2326,6 +2372,7 @@
     let brewCompleted = false;
     let peakWeightG = 0;
     let brewPhase = "pouring"; // "weigh" | "waiting_pour" | "pouring" | "iced_remove" | "iced_cup" | "iced_ice" | "iced_pour" | "iced_done"
+    // Pre-brew phases: "prep_server" | "prep_dripper" | "prep_rinsing" | "prep_rinsing_done"
     let icedCupG = 0;
     let icedIceG = 0;
     let icedCoffeeG = 0;
@@ -3039,7 +3086,9 @@
       const _fsw = document.getElementById("fsWeight"); if (_fsw) _fsw.textContent = weightG.toFixed(1);
       const _fsf = document.getElementById("fsFlow"); if (_fsf) _fsf.textContent = flowGps.toFixed(1);
       syncTimerWeightCard();
-      if (brewPhase === "weigh") {
+      if (brewPhase.startsWith("prep_")) {
+        handlePrepScaleTick();
+      } else if (brewPhase === "weigh") {
         renderWeighPanel();
       } else if (brewPhase.startsWith("iced_")) {
         renderIcedPanel();
@@ -3479,6 +3528,8 @@
       }
     }
     function resetBrewSession() {
+      clearPrepTimers();
+      prepLastWeight = 0; prepStableSince = 0; prepRinsingStarted = false; prepRinsingLastChangeAt = 0; prepMeasured = { server: 0, dripper: 0, rinsing: 0 };
       stopWeighMonitor();
       clearInterval(timerInterval);
       timerInterval = null;
@@ -3809,21 +3860,223 @@
         else statusEl.textContent = `원두 부족 (${diff.toFixed(1)}g)`;
       }
     }
+
+    let prepTimer = null;
+    let prepTransitioning = false;
+    let prepLastWeight = 0;
+    let prepStableSince = 0;
+    let prepRinsingStarted = false;
+    let prepRinsingLastChangeAt = 0;
+    let prepMeasured = { server: 0, dripper: 0, rinsing: 0 };
+
+    function clearPrepTimers() {
+      if (prepTimer) { clearInterval(prepTimer); prepTimer = null; }
+      prepTransitioning = false;
+      document.getElementById("fsPrepCountdown")?.classList.add("hidden");
+      document.getElementById("prepFloatingNextBtn")?.classList.add("hidden");
+    }
+
+    function startPrepCountdown(seconds, onDone) {
+      clearPrepTimers();
+      prepTransitioning = true;
+      let left = seconds;
+      const badge = document.getElementById("fsPrepCountdown");
+      if (badge) {
+        badge.classList.remove("hidden");
+        badge.innerHTML = `${left}초 후 다음 단계로 이동`;
+      }
+      prepTimer = setInterval(() => {
+        left -= 1;
+        if (left <= 0) {
+          clearInterval(prepTimer);
+          prepTimer = null;
+          if (badge) badge.classList.add("hidden");
+          prepTransitioning = false;
+          onDone();
+        } else if (badge) {
+          badge.innerHTML = `${left}초 후 다음 단계로 이동`;
+        }
+      }, 1000);
+    }
+
+    function renderPrepPanel() {
+      const lbl = document.getElementById("fsPrepStepLabel");
+      const st = document.getElementById("fsPrepStatus");
+      const wEl = document.getElementById("fsPrepWeight");
+      const sub = document.getElementById("fsPrepSub");
+      const hint = document.getElementById("fsPrepHint");
+      const fill = document.getElementById("fsPrepFill");
+      const floatBtn = document.getElementById("prepFloatingNextBtn");
+      if (!lbl || !wEl || !fill) return;
+
+      const shownW = Math.max(0, weightG);
+      wEl.textContent = shownW.toFixed(1);
+      fill.classList.remove("bean", "perfect", "over");
+
+      if (brewPhase === "prep_server") {
+        lbl.textContent = "사전 준비 · 1/3 서버 올리기";
+        st.textContent = prepTransitioning ? "자동 영점 완료" : "서버 대기 중";
+        sub.textContent = "서버를 올려주세요";
+        hint.textContent = "서버를 올리면 무게 측정 후 자동 영점되며, 3초 뒤 드리퍼 단계로 넘어갑니다.";
+        fill.style.height = Math.min(100, (shownW / 200) * 100) + "%";
+        floatBtn?.classList.add("hidden");
+      } else if (brewPhase === "prep_dripper") {
+        lbl.textContent = "사전 준비 · 2/3 드리퍼 올리기";
+        st.textContent = prepTransitioning ? "자동 영점 완료" : "드리퍼 대기 중";
+        sub.textContent = "드리퍼를 올려주세요";
+        hint.textContent = `서버 ${prepMeasured.server.toFixed(0)}g 영점 완료. 드리퍼를 올리면 측정 후 자동 영점 및 3초 뒤 린싱으로 넘어갑니다.`;
+        fill.style.height = Math.min(100, (shownW / 150) * 100) + "%";
+        floatBtn?.classList.add("hidden");
+      } else if (brewPhase === "prep_rinsing") {
+        lbl.textContent = "사전 준비 · 3/3 린싱";
+        st.textContent = prepRinsingStarted ? "린싱 물 측정 중" : "필터 넣고 린싱 시작";
+        sub.textContent = prepRinsingStarted ? `린싱물 ${shownW.toFixed(1)}g` : "린싱 물을 부어주세요";
+        hint.textContent = "필터를 넣고 물을 부은 뒤, 물줄기가 멈추고 약 3초 지나면 자동 영점 후 다음 버튼이 뜹니다.";
+        fill.style.height = Math.min(100, (shownW / 120) * 100) + "%";
+        floatBtn?.classList.add("hidden");
+      } else if (brewPhase === "prep_rinsing_done") {
+        lbl.textContent = "사전 준비 · 린싱 완료";
+        st.textContent = "자동 영점 완료";
+        sub.textContent = `필터+린싱 ${prepMeasured.rinsing.toFixed(1)}g 확인`;
+        hint.textContent = "가운데 버튼을 눌러 원두 계량 단계로 진행하세요.";
+        fill.style.height = "100%";
+        fill.classList.add("perfect");
+        floatBtn?.classList.remove("hidden");
+      }
+    }
+
+    function advancePrepSkip() {
+      clearPrepTimers();
+      if (brewPhase === "prep_server") {
+        prepMeasured.server = Math.max(0, weightG);
+        applySoftTare("서버 수동 영점");
+        brewPhase = "prep_dripper";
+        prepLastWeight = 0; prepStableSince = 0;
+        setOverlayPhaseUI();
+        speakText("드리퍼를 올려주세요.");
+      } else if (brewPhase === "prep_dripper") {
+        prepMeasured.dripper = Math.max(0, weightG);
+        applySoftTare("드리퍼 수동 영점");
+        brewPhase = "prep_rinsing";
+        prepRinsingStarted = false; prepRinsingLastChangeAt = Date.now(); prepLastWeight = 0;
+        setOverlayPhaseUI();
+        speakText("필터를 넣고 린싱을 시작해 주세요.");
+      } else if (brewPhase === "prep_rinsing") {
+        prepMeasured.rinsing = Math.max(0, weightG);
+        applySoftTare("린싱 완료 영점");
+        brewPhase = "prep_rinsing_done";
+        setOverlayPhaseUI();
+        speakText("린싱이 완료되었습니다. 가운데 버튼을 눌러 원두 계량으로 넘어가세요.");
+      } else if (brewPhase === "prep_rinsing_done") {
+        enterWeighStageFromPrep();
+      }
+    }
+
+    function enterWeighStageFromPrep() {
+      clearPrepTimers();
+      applySoftTare("원두 계량 시작 영점");
+      brewPhase = "weigh";
+      setOverlayPhaseUI();
+      startWeighMonitor();
+      speakText(`원두 ${activeRecipe?.beanDoseG || 17}그램을 계량해 주세요.`);
+    }
+
+    function handlePrepScaleTick() {
+      if (!recipeMode || !brewPhase.startsWith("prep_")) return;
+      if (brewPhase === "prep_rinsing_done") {
+        renderPrepPanel();
+        return;
+      }
+      if (prepTransitioning) return;
+
+      const now = Date.now();
+      const diff = Math.abs(weightG - prepLastWeight);
+
+      if (brewPhase === "prep_server" || brewPhase === "prep_dripper") {
+        const isServer = brewPhase === "prep_server";
+        if (weightG < 20) {
+          prepStableSince = 0;
+          renderPrepPanel();
+          return;
+        }
+        if (diff > 0.6) {
+          prepLastWeight = weightG;
+          prepStableSince = now;
+          renderPrepPanel();
+          return;
+        }
+        if (!prepStableSince) prepStableSince = now;
+        if (now - prepStableSince >= 800) {
+          const measured = Math.max(0, weightG);
+          if (isServer) prepMeasured.server = measured;
+          else prepMeasured.dripper = measured;
+          applySoftTare(isServer ? "서버 자동 영점" : "드리퍼 자동 영점");
+          if (bleWriteChar || bleWriteChars.length) sendCmd(0x0D, "자동영점(0x0D)").catch(() => {});
+          speakText(isServer ? "서버 무게 측정 완료, 자동 영점 후 3초 뒤 드리퍼를 올려주세요." : "드리퍼 무게 측정 완료, 자동 영점 후 3초 뒤 린싱을 시작해 주세요.");
+          renderPrepPanel();
+          startPrepCountdown(3, () => {
+            brewPhase = isServer ? "prep_dripper" : "prep_rinsing";
+            prepLastWeight = 0;
+            prepStableSince = 0;
+            prepRinsingStarted = false;
+            prepRinsingLastChangeAt = Date.now();
+            setOverlayPhaseUI();
+            renderPrepPanel();
+          });
+        } else {
+          renderPrepPanel();
+        }
+      } else if (brewPhase === "prep_rinsing") {
+        if (!prepRinsingStarted) {
+          if (weightG >= 5) {
+            prepRinsingStarted = true;
+            prepRinsingLastChangeAt = now;
+            prepLastWeight = weightG;
+          }
+          renderPrepPanel();
+          return;
+        }
+        if (diff > 0.6) {
+          prepLastWeight = weightG;
+          prepRinsingLastChangeAt = now;
+        } else if (now - prepRinsingLastChangeAt >= 3000) {
+          prepMeasured.rinsing = Math.max(0, weightG);
+          applySoftTare("린싱 완료 자동 영점");
+          if (bleWriteChar || bleWriteChars.length) sendCmd(0x0D, "린싱영점(0x0D)").catch(() => {});
+          brewPhase = "prep_rinsing_done";
+          playStepSound("next");
+          speakText("린싱이 완료되었습니다. 가운데 버튼을 눌러 원두 계량으로 넘어가세요.");
+          setOverlayPhaseUI();
+        }
+        renderPrepPanel();
+      }
+    }
+
     function setOverlayPhaseUI() {
+      const prepPanel = document.getElementById("fsPrepPanel");
       const panel = document.getElementById("fsWeighPanel");
       const brewGroup = document.getElementById("fsBrewStageGroup");
       const icedPanel = document.getElementById("fsIcedPanel");
-      if (brewPhase === "weigh") {
+      if (brewPhase.startsWith("prep_")) {
+        prepPanel?.classList.remove("hidden");
+        panel?.classList.add("hidden");
+        brewGroup?.classList.add("hidden");
+        icedPanel?.classList.add("hidden");
+        renderPrepPanel();
+      } else if (brewPhase === "weigh") {
+        prepPanel?.classList.add("hidden");
         panel?.classList.remove("hidden");
         brewGroup?.classList.add("hidden");
         icedPanel?.classList.add("hidden");
         renderWeighPanel();
       } else if (brewPhase.startsWith("iced_")) {
+        prepPanel?.classList.add("hidden");
         panel?.classList.add("hidden");
         brewGroup?.classList.add("hidden");
         icedPanel?.classList.remove("hidden");
         renderIcedPanel();
       } else {
+        prepPanel?.classList.add("hidden");
         panel?.classList.add("hidden");
         icedPanel?.classList.add("hidden");
         brewGroup?.classList.remove("hidden");
@@ -4126,6 +4379,9 @@
     });
     document.getElementById("fsNextBtn")?.addEventListener("click", nextStep);
     document.getElementById("fsResetBtn")?.addEventListener("click", resetTimer);
+    document.getElementById("fsPrepTareBtn")?.addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
+    document.getElementById("fsPrepSkipBtn")?.addEventListener("click", advancePrepSkip);
+    document.getElementById("prepFloatingNextBtn")?.addEventListener("click", enterWeighStageFromPrep);
     document.getElementById("fsWeighTareBtn")?.addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
     document.getElementById("modeAutoBtn")?.addEventListener("click", () => setStartMode("auto"));
     document.getElementById("modeManualBtn")?.addEventListener("click", () => setStartMode("manual"));
@@ -4437,7 +4693,6 @@
       const filtered = state.recipes
         .map((r, idx) => ({ r, idx }))
         .filter(({ r }) => {
-          if (getRecipeBrewType(r) !== activeRecipeSubType) return false;
           if (!q) return true;
           const info = getRecipeMicron(r);
           const totalWater = getRecipeTotalWaterG(r);
@@ -4465,7 +4720,7 @@
       if (!filtered.length) {
         const emptyMsg = q
           ? `"${escapeAttr(recipeSearchQuery.trim())}"에 일치하는 ${activeRecipeSubType === "iced" ? "아이스" : "핫"} 레시피가 없습니다.`
-          : `저장된 ${activeRecipeSubType === "iced" ? "아이스" : "핫"} 레시피가 없습니다. [+ 레시피 추가]로 새로 만들어 보세요.`;
+          : "저장된 레시피가 없습니다. [+ 레시피 추가]로 새로 만들어 보세요.";
         box.innerHTML = `<div class="muted" style="text-align:center;padding:24px 8px;">${emptyMsg}</div>`;
         return;
       }
@@ -4518,11 +4773,11 @@
       recipeMode = true;
       overlayManualGo = false;
       resetBrewSession();
-      brewPhase = "weigh";
+      brewPhase = "prep_server";
+      prepRinsingLastChangeAt = Date.now();
       openBrewOverlay();
       setOverlayPhaseUI();
-      startWeighMonitor();
-      speakText(`원두 ${activeRecipe.beanDoseG || 17}그램을 계량해 주세요.`);
+      speakText("저울에 서버를 올려 주세요.");
     };
     window.delRecipe = (idx) => {
       const target = state.recipes[idx];
