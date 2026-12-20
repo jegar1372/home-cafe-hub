@@ -1576,6 +1576,10 @@
             <span>물온도℃</span>
             <input id="recTemp" type="number" value="90" style="width:82px;" />
           </label>
+          <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
+            <span>얼음량g</span>
+            <input id="recIceG" type="number" step="1" min="0" value="0" placeholder="아이스" style="width:82px;" />
+          </label>
         </div>
         <div class="row" style="margin-bottom:8px;">
           <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);flex:1;min-width:140px;">
@@ -1791,6 +1795,40 @@
         <div class="fs-diag-body" id="fsDiagLog">로그 대기 중...</div>
       </div>
       </div>
+
+      <!-- ICED POST-BREW WORKFLOW PANEL -->
+      <div id="fsIcedPanel" class="fs-weigh-panel hidden">
+        <div class="fs-section-tag">
+          <span id="fsIcedStageTitle">아이스 마무리 · 1/5 서버 제거</span>
+          <span id="fsIcedStatus" style="color:#bae6fd;font-weight:700;">저울 무게 대기</span>
+        </div>
+        <div class="circle-water-wrap">
+          <div class="circle-water-stage" id="fsIcedCircleStage" aria-label="아이스 마무리 원형 게이지">
+            <div class="circle-water-fill" id="fsIcedFill">
+              <div class="circle-water-wave"></div>
+            </div>
+            <div class="circle-water-center">
+              <div class="circle-water-weight"><span id="fsIcedWeight">0.0</span>g</div>
+              <div class="circle-water-sub" id="fsIcedSub">서버를 저울에서 내려주세요</div>
+            </div>
+          </div>
+        </div>
+        <div id="fsIcedSummaryBox" class="hidden" style="background:rgba(0,0,0,0.34);border:1px solid rgba(125,211,252,0.38);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;font-size:0.95rem;">
+          <div style="display:flex;justify-content:space-between;"><span>컵 무게</span><strong id="sumCupG">-</strong></div>
+          <div style="display:flex;justify-content:space-between;"><span>얼음 양</span><strong id="sumIceG">-</strong></div>
+          <div style="display:flex;justify-content:space-between;"><span>추출액 양</span><strong id="sumCoffeeG">-</strong></div>
+          <div style="display:flex;justify-content:space-between;border-top:1px dashed rgba(255,255,255,0.18);padding-top:8px;"><span>총 음료 양 (얼음+추출액)</span><strong id="sumTotalG" style="color:#fde68a;">-</strong></div>
+          <div style="display:flex;justify-content:space-between;"><span>예상 TDS (원액 / 희석 후)</span><strong id="sumTds" style="color:#6ee7b7;">-</strong></div>
+        </div>
+        <div class="muted" id="fsIcedHint" style="color:#e8ddd3;text-align:center;">
+          드리퍼와 서버를 모두 제거한 뒤 영점을 확인합니다.
+        </div>
+        <div class="weigh-actions" id="fsIcedActions">
+          <button type="button" id="fsIcedTareBtn" style="background:#3a2c25;color:#fff;border-color:#5a463c;">영점 (Tare)</button>
+          <button type="button" id="fsIcedNextBtn" class="primary">다음 단계</button>
+        </div>
+        <button type="button" id="fsIcedCloseBtn" class="primary hidden" style="width:100%;padding:14px;border-radius:14px;">아이스 마무리 완료 · 닫기</button>
+      </div>
     </div>
   </div>
 
@@ -1827,6 +1865,7 @@
           id: "r1",
           name: "아이스 1:10 (17g → 170g)",
           beanDoseG: 17,
+          iceG: 100,
           grinderId: "g1",
           grinderName: "핸드 그라인더 (샘플)",
           beanName: "만개 블랜드",
@@ -1865,7 +1904,10 @@
     let finishedNotified = false;
     let brewCompleted = false;
     let peakWeightG = 0;
-    let brewPhase = "pouring"; // "weigh" | "waiting_pour" | "pouring"
+    let brewPhase = "pouring"; // "weigh" | "waiting_pour" | "pouring" | "iced_remove" | "iced_cup" | "iced_ice" | "iced_pour" | "iced_done"
+    let icedCupG = 0;
+    let icedIceG = 0;
+    let icedCoffeeG = 0;
     let startMode = "auto"; // "auto" (무게감지 자동) | "manual" (시작버튼 수동)
     let recipeMode = false; // true only when launched from 레시피 탭 '따라내리기'
     let overlayManualGo = false; // true once user presses 시작/재개 inside overlay
@@ -2470,6 +2512,18 @@
       releaseWakeLock();
       playStepSound("finish");
       speakText("추출을 종료합니다.");
+      const recipeIce = parseFloat(activeRecipe?.iceG) || 0;
+      if (recipeMode && recipeIce > 0) {
+        brewPhase = "iced_remove";
+        icedCupG = 0;
+        icedIceG = 0;
+        icedCoffeeG = 0;
+        setOverlayPhaseUI();
+        renderIcedPanel();
+        speakText("추출이 완료되었습니다. 드리퍼와 서버를 저울에서 내려 영점을 확인해 주세요.");
+        logBle(reason + " 완료 → 아이스 마무리 단계 진입");
+        return;
+      }
       const banner = document.getElementById("fsFinishBanner");
       const textEl = document.getElementById("fsFinishText");
       if (textEl) textEl.textContent = `${reason} · 총 ${formatMinSec(timerSec)} (최대 ${peakWeightG.toFixed(0)}g)`;
@@ -2556,6 +2610,8 @@
       syncTimerWeightCard();
       if (brewPhase === "weigh") {
         renderWeighPanel();
+      } else if (brewPhase.startsWith("iced_")) {
+        renderIcedPanel();
       } else if (brewPhase === "waiting_pour" && weightG >= 1.5 && weightG <= 5000 && !timerInterval && !brewCompleted) {
         beginPourTimerInterval();
       }
@@ -3325,12 +3381,20 @@
     function setOverlayPhaseUI() {
       const panel = document.getElementById("fsWeighPanel");
       const brewGroup = document.getElementById("fsBrewStageGroup");
+      const icedPanel = document.getElementById("fsIcedPanel");
       if (brewPhase === "weigh") {
         panel?.classList.remove("hidden");
         brewGroup?.classList.add("hidden");
+        icedPanel?.classList.add("hidden");
         renderWeighPanel();
+      } else if (brewPhase.startsWith("iced_")) {
+        panel?.classList.add("hidden");
+        brewGroup?.classList.add("hidden");
+        icedPanel?.classList.remove("hidden");
+        renderIcedPanel();
       } else {
         panel?.classList.add("hidden");
+        icedPanel?.classList.add("hidden");
         brewGroup?.classList.remove("hidden");
       }
       const lbl = document.getElementById("fsTimerLabel");
@@ -3342,6 +3406,121 @@
         }
       }
     }
+    function calcEstimatedTds(doseG, beverageG) {
+      // 핸드드립 평균 추출수율(EY) 20% 기준 근사치: TDS ≈ (원두g * 0.20 / 음료g) * 100
+      if (!doseG || !beverageG || beverageG <= 0) return null;
+      return (doseG * 0.20 / beverageG) * 100;
+    }
+
+    function renderIcedPanel() {
+      const titleEl = document.getElementById("fsIcedStageTitle");
+      const statusEl = document.getElementById("fsIcedStatus");
+      const weightEl = document.getElementById("fsIcedWeight");
+      const subEl = document.getElementById("fsIcedSub");
+      const fillEl = document.getElementById("fsIcedFill");
+      const hintEl = document.getElementById("fsIcedHint");
+      const nextBtn = document.getElementById("fsIcedNextBtn");
+      const actionsEl = document.getElementById("fsIcedActions");
+      const closeBtn = document.getElementById("fsIcedCloseBtn");
+      const sumBox = document.getElementById("fsIcedSummaryBox");
+      if (!titleEl || !weightEl || !fillEl) return;
+
+      const targetIce = Math.max(1, parseFloat(activeRecipe?.iceG) || 100);
+      const targetWater = Math.max(1, getRecipeTotalWaterG(activeRecipe));
+      const doseG = parseFloat(activeRecipe?.beanDoseG) || 17;
+
+      weightEl.textContent = Math.max(0, weightG).toFixed(1);
+      sumBox.classList.add("hidden");
+      actionsEl.classList.remove("hidden");
+      closeBtn.classList.add("hidden");
+      fillEl.classList.remove("bean", "perfect", "over");
+
+      if (brewPhase === "iced_remove") {
+        titleEl.textContent = "아이스 마무리 · 1/5 서버 제거";
+        statusEl.textContent = Math.abs(weightG) <= 1.0 ? "영점 확인됨" : "무게 남아있음";
+        subEl.textContent = "모두 제거 후 영점(0g)";
+        hintEl.textContent = "드리퍼와 서버를 모두 저울에서 내린 뒤 영점(Tare)을 확인하고 [다음]을 눌러주세요.";
+        nextBtn.textContent = "영점 확인 완료 · 컵 준비";
+        fillEl.style.height = "0%";
+      } else if (brewPhase === "iced_cup") {
+        titleEl.textContent = "아이스 마무리 · 2/5 컵 무게 측정";
+        statusEl.textContent = weightG >= 5 ? "컵 감지됨" : "컵 올려주세요";
+        subEl.textContent = "컵 올린 뒤 영점";
+        hintEl.textContent = "빈 컵을 올려 무게를 확인한 뒤 [컵 영점 잡고 얼음 담기]를 누르세요.";
+        nextBtn.textContent = "컵 영점 잡고 얼음 담기";
+        fillEl.style.height = weightG >= 5 ? "35%" : "0%";
+      } else if (brewPhase === "iced_ice") {
+        const pct = Math.max(0, Math.min(100, (weightG / targetIce) * 100));
+        titleEl.textContent = "아이스 마무리 · 3/5 얼음 담기";
+        const diff = weightG - targetIce;
+        statusEl.textContent = Math.abs(diff) <= 3 ? "목표 얼음량 근접" : (diff > 3 ? `초과 (+${diff.toFixed(0)}g)` : `부족 (${diff.toFixed(0)}g)`);
+        subEl.textContent = `목표 얼음 ${targetIce}g · ${Math.round(pct)}%`;
+        hintEl.textContent = `레시피 얼음량 ${targetIce}g만큼 담은 뒤 [얼음 영점 잡고 커피 붓기]를 누르세요.`;
+        nextBtn.textContent = "얼음 영점 잡고 커피 붓기";
+        fillEl.style.height = pct + "%";
+        if (Math.abs(diff) <= 3) fillEl.classList.add("perfect");
+        else if (diff > 3) fillEl.classList.add("over");
+      } else if (brewPhase === "iced_pour") {
+        const pct = Math.max(0, Math.min(100, (weightG / targetWater) * 100));
+        titleEl.textContent = "아이스 마무리 · 4/5 추출액 붓기";
+        statusEl.textContent = `추출액 ${Math.max(0, weightG).toFixed(1)}g`;
+        subEl.textContent = `얼음 ${icedIceG.toFixed(0)}g + 추출액 ${Math.max(0, weightG).toFixed(0)}g`;
+        hintEl.textContent = "추출된 커피를 얼음컵에 모두 부은 뒤 [측정 완료 · 결과 보기]를 누르세요.";
+        nextBtn.textContent = "측정 완료 · 결과 보기";
+        fillEl.style.height = pct + "%";
+        fillEl.classList.add("bean");
+      } else if (brewPhase === "iced_done") {
+        titleEl.textContent = "아이스 마무리 · 5/5 완료";
+        statusEl.textContent = "TDS 추정 완료";
+        const totalBev = icedIceG + icedCoffeeG;
+        weightEl.textContent = totalBev.toFixed(1);
+        subEl.textContent = "총 음료 양 (얼음+추출액)";
+        hintEl.textContent = "추출수율 20% 기준 근사 예상 TDS 수치입니다.";
+        fillEl.style.height = "100%";
+        fillEl.classList.add("perfect");
+        sumBox.classList.remove("hidden");
+        actionsEl.classList.add("hidden");
+        closeBtn.classList.remove("hidden");
+
+        const tdsRaw = calcEstimatedTds(doseG, icedCoffeeG);
+        const tdsDil = calcEstimatedTds(doseG, totalBev);
+        document.getElementById("sumCupG").textContent = `${icedCupG.toFixed(1)} g`;
+        document.getElementById("sumIceG").textContent = `${icedIceG.toFixed(1)} g`;
+        document.getElementById("sumCoffeeG").textContent = `${icedCoffeeG.toFixed(1)} g`;
+        document.getElementById("sumTotalG").textContent = `${totalBev.toFixed(1)} g`;
+        document.getElementById("sumTds").textContent =
+          (tdsRaw != null && tdsDil != null) ? `${tdsRaw.toFixed(2)}% / ${tdsDil.toFixed(2)}%` : "-";
+      }
+    }
+
+    function advanceIcedPhase() {
+      if (brewPhase === "iced_remove") {
+        applySoftTare("서버 제거 후 영점");
+        if (bleWriteChar || bleWriteChars.length) sendCmd(0x0D, "영점(0x0D)").catch(() => {});
+        brewPhase = "iced_cup";
+        speakText("빈 컵을 저울에 올려 주세요.");
+      } else if (brewPhase === "iced_cup") {
+        icedCupG = Math.max(0, weightG);
+        applySoftTare("컵 무게 영점");
+        if (bleWriteChar || bleWriteChars.length) sendCmd(0x0D, "컵 영점(0x0D)").catch(() => {});
+        brewPhase = "iced_ice";
+        const targetIce = parseFloat(activeRecipe?.iceG) || 100;
+        speakText(`얼음 ${targetIce}그램을 담아 주세요.`);
+      } else if (brewPhase === "iced_ice") {
+        icedIceG = Math.max(0, weightG);
+        applySoftTare("얼음컵 영점");
+        if (bleWriteChar || bleWriteChars.length) sendCmd(0x0D, "얼음 영점(0x0D)").catch(() => {});
+        brewPhase = "iced_pour";
+        speakText("추출된 커피를 얼음컵에 부어 주세요.");
+      } else if (brewPhase === "iced_pour") {
+        icedCoffeeG = Math.max(0, weightG);
+        brewPhase = "iced_done";
+        playStepSound("finish");
+        speakText(`총 음료 ${(icedIceG + icedCoffeeG).toFixed(0)}그램, 아이스 마무리가 완료되었습니다.`);
+      }
+      renderIcedPanel();
+    }
+
     function beginPourTimerInterval() {
       if (timerInterval || brewCompleted) return;
       brewPhase = "pouring";
@@ -3530,6 +3709,9 @@
     });
     document.getElementById("fsFinishBtn").addEventListener("click", () => finishBrew("추출종료 버튼"));
     document.getElementById("fsCloseAfterFinishBtn").addEventListener("click", closeBrewOverlay);
+    document.getElementById("fsIcedTareBtn")?.addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
+    document.getElementById("fsIcedNextBtn")?.addEventListener("click", advanceIcedPhase);
+    document.getElementById("fsIcedCloseBtn")?.addEventListener("click", closeBrewOverlay);
 
     // Recipes (structured step rows + create/edit)
     let editingRecipeId = null;
@@ -3646,6 +3828,7 @@
         document.getElementById("recClicks").value = recipe.clicks ?? 32;
         document.getElementById("recBeanDose").value = recipe.beanDoseG ?? 17;
         document.getElementById("recTemp").value = recipe.temp ?? 90;
+        document.getElementById("recIceG").value = recipe.iceG ?? 0;
         const dripElEdit = document.getElementById("recDripper");
         if (dripElEdit) dripElEdit.value = recipe.dripper || "";
         document.getElementById("recNote").value = recipe.note || "";
@@ -3664,6 +3847,7 @@
         document.getElementById("recClicks").value = 32;
         document.getElementById("recBeanDose").value = 17;
         document.getElementById("recTemp").value = 90;
+        document.getElementById("recIceG").value = 0;
         const dripElNew = document.getElementById("recDripper");
         if (dripElNew) dripElNew.value = "";
         document.getElementById("recNote").value = "";
@@ -3786,6 +3970,7 @@
                   <span class="spec-pill">그라인더 ${info.grinder?.name || "-"}</span>
                   <span class="spec-pill click">클릭 ${r.clicks} · ${pm != null ? Math.round(pm) + " ±" + (info.errPlusMinus ?? 0).toFixed(1) + "μm" : "-"}</span>
                   <span class="spec-pill temp">물온도 ${r.temp}℃</span>
+                  ${(parseFloat(r.iceG) || 0) > 0 ? `<span class="spec-pill temp">얼음 ${r.iceG}g</span>` : ""}
                   ${r.dripper ? `<span class="spec-pill">드리퍼 ${r.dripper}</span>` : ""}
                 </div>
                 <div class="step-chips">${chips}</div>
@@ -3829,6 +4014,7 @@
       const clicks = parseFloat(document.getElementById("recClicks").value) || 32;
       const beanDoseG = parseFloat(document.getElementById("recBeanDose").value) || 17;
       const temp = parseFloat(document.getElementById("recTemp").value) || 90;
+      const iceG = Math.max(0, parseFloat(document.getElementById("recIceG").value) || 0);
       const grinderId = document.getElementById("recGrinderSelect").value || currentGrinder().id;
       const grinderObj = state.grinders.find(g => g.id === grinderId) || currentGrinder();
       const beanName = document.getElementById("recBeanSelect").value || "기본 블랜드";
@@ -3840,13 +4026,13 @@
       if (editingRecipeId) {
         const idx = state.recipes.findIndex(r => r.id === editingRecipeId);
         if (idx !== -1) {
-          const updated = { ...state.recipes[idx], name, grinderId, grinderName: grinderObj.name, beanName, dripper, clicks, beanDoseG, temp, note, steps };
+          const updated = { ...state.recipes[idx], name, grinderId, grinderName: grinderObj.name, beanName, dripper, clicks, beanDoseG, iceG, temp, note, steps };
           state.recipes[idx] = updated;
           if (activeRecipe?.id === editingRecipeId) activeRecipe = updated;
         }
         setRecipeFormMode(null);
       } else {
-        const created = { id: "r_" + Date.now(), name, grinderId, grinderName: grinderObj.name, beanName, dripper, clicks, beanDoseG, temp, note, steps };
+        const created = { id: "r_" + Date.now(), name, grinderId, grinderName: grinderObj.name, beanName, dripper, clicks, beanDoseG, iceG, temp, note, steps };
         state.recipes.unshift(created);
         if (!activeRecipe) activeRecipe = created;
         setRecipeFormMode(null);
