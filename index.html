@@ -2847,21 +2847,7 @@
           if (sent) {
             logBle(label + " 전송 완료");
             if (cmdByte === 0x0D) {
-              tareOffsetG = 0;
-              autoTareDone = true;
-              prevWeightG = 0;
-              weightG = 0;
-              flowGps = 0;
-              stallWarned = false;
-              lastRawChangeAt = Date.now();
-              document.getElementById("scaleWeight").textContent = "0.0";
-              document.getElementById("scaleFlow").textContent = "0.0";
-              const _fsw = document.getElementById("fsWeight"); if (_fsw) _fsw.textContent = "0.0";
-              const _fsf = document.getElementById("fsFlow"); if (_fsf) _fsf.textContent = "0.0";
-              syncTimerWeightCard();
-              if (brewPhase === "weigh") renderWeighPanel();
-              renderSteps();
-              logBle("하드웨어 영점(0x0D) 동기화: 앱 오프셋 0.0g 초기화");
+              applySoftTare("영점(0x0D)+소프트영점");
             }
             if (cmdByte === 0x05) {
               if (battWaitTimer) clearTimeout(battWaitTimer);
