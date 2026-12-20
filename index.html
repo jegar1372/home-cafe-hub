@@ -1363,6 +1363,139 @@
       0% { opacity: 0; transform: translateY(10px); }
       100% { opacity: 1; transform: translateY(0); }
     }
+
+    /* Bottom Navigation Bar */
+    body {
+      padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    }
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 90;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      background: rgba(246, 242, 236, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+      box-shadow: 0 -4px 18px rgba(36, 25, 20, 0.08);
+    }
+    .bottom-nav .tab-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 7px 4px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+    }
+    .bottom-nav .tab-btn .nav-icon {
+      font-size: 1.1rem;
+      line-height: 1;
+    }
+    .bottom-nav .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* Top Sub-Tabs for Recipes (Ice / Hot) */
+    .sub-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .sub-tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    .sub-tab-btn.active[data-subtype="iced"] {
+      background: #0284c7;
+      color: #fff;
+      border-color: #0284c7;
+    }
+    .sub-tab-btn.active[data-subtype="hot"] {
+      background: #c46d3b;
+      color: #fff;
+      border-color: #c46d3b;
+    }
+
+    /* Post-Splash Mode Select Screen */
+    .mode-select-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9500;
+      background: radial-gradient(circle at 50% 35%, #3d261c 0%, #1c120e 75%);
+      color: #f6f2ec;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 20px;
+      text-align: center;
+    }
+    .mode-select-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+      margin: 0 0 8px;
+      color: #fff;
+    }
+    .mode-select-sub {
+      font-size: 0.92rem;
+      color: #d7c7bb;
+      margin: 0 0 28px;
+    }
+    .mode-select-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      width: 100%;
+      max-width: 420px;
+    }
+    .mode-card-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 28px 16px;
+      border-radius: 20px;
+      border: 1.5px solid rgba(243, 181, 142, 0.35);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .mode-card-btn:hover, .mode-card-btn:active {
+      background: rgba(196, 109, 59, 0.32);
+      border-color: #f3b58e;
+      transform: translateY(-2px);
+    }
+    .mode-card-icon {
+      font-size: 2.2rem;
+      line-height: 1;
+    }
+    .mode-card-desc {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: #e8ddd3;
+    }
   </style>
 </head>
 <body>
@@ -1379,6 +1512,24 @@
     <div class="splash-sub">분쇄도 예측 · 브루잉 타이머 · 레시피</div>
 
   </div>
+
+  <!-- POST-SPLASH MODE SELECTION SCREEN -->
+  <div id="modeSelectScreen" class="mode-select-overlay hidden" role="dialog" aria-label="시작 모드 선택">
+    <h2 class="mode-select-title">홈카페 허브</h2>
+    <p class="mode-select-sub">원하는 모드를 선택해 시작하세요</p>
+    <div class="mode-select-grid">
+      <button type="button" id="chooseScaleModeBtn" class="mode-card-btn">
+        <span class="mode-card-icon">⚖️</span>
+        <span>저울 모드</span>
+        <span class="mode-card-desc">브루잉 타이머 · 저울</span>
+      </button>
+      <button type="button" id="chooseRecipeModeBtn" class="mode-card-btn">
+        <span class="mode-card-icon">☕</span>
+        <span>레시피 모드</span>
+        <span class="mode-card-desc">아이스 · 핫 레시피</span>
+      </button>
+    </div>
+  </div>
   <header>
     <div class="wrap">
       <div class="top-row">
@@ -1391,11 +1542,9 @@
           <input id="importFile" type="file" accept=".json" class="hidden" />
         </div>
       </div>
-      <div class="tabs">
-        <button class="tab-btn active" data-tab="recipes">1. 레시피</button>
-        <button class="tab-btn" data-tab="grinder">2. 그라인더 분쇄도</button>
-        <button class="tab-btn" data-tab="timer">3. 브루잉 타이머 (저울)</button>
-        <button class="tab-btn" data-tab="settings">4. 설정</button>
+      <div id="recipeSubTabs" class="sub-tabs">
+        <button type="button" class="sub-tab-btn active" data-subtype="iced">🧊 아이스 레시피</button>
+        <button type="button" class="sub-tab-btn" data-subtype="hot">☕ 핫 레시피</button>
       </div>
     </div>
   </header>
@@ -1565,6 +1714,13 @@
         <div class="row" style="margin-bottom:8px;">
           <input id="recName" type="text" placeholder="레시피 이름 (예: 아이스 1:10)" style="flex:1;min-width:160px;" />
           <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
+            <span>종류</span>
+            <select id="recType" style="width:94px;">
+              <option value="iced">아이스</option>
+              <option value="hot">핫</option>
+            </select>
+          </label>
+          <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
             <span>클릭</span>
             <input id="recClicks" type="number" step="0.5" value="32" style="width:82px;" />
           </label>
@@ -1682,6 +1838,26 @@
       </div>
     </section>
   </main>
+
+  <!-- BOTTOM NAVIGATION BAR -->
+  <nav class="bottom-nav" aria-label="하단 메뉴바">
+    <button type="button" class="tab-btn active" data-tab="recipes">
+      <span class="nav-icon">☕</span>
+      <span>레시피</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="grinder">
+      <span class="nav-icon">⚙️</span>
+      <span>분쇄도</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="timer">
+      <span class="nav-icon">⚖️</span>
+      <span>타이머</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="settings">
+      <span class="nav-icon">🔧</span>
+      <span>설정</span>
+    </button>
+  </nav>
 
   <!-- FULLSCREEN BREW FOCUS OVERLAY -->
   <div id="brewOverlay" class="brew-overlay hidden" role="dialog" aria-modal="true" aria-label="브루잉 전체화면">
@@ -1865,6 +2041,7 @@
           id: "r1",
           name: "아이스 1:10 (17g → 170g)",
           beanDoseG: 17,
+          brewType: "iced",
           iceG: 100,
           grinderId: "g1",
           grinderName: "핸드 그라인더 (샘플)",
@@ -2175,6 +2352,8 @@
         ["grinder", "timer", "recipes", "settings"].forEach(t => {
           document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
         });
+        const subTabsEl = document.getElementById("recipeSubTabs");
+        if (subTabsEl) subTabsEl.classList.toggle("hidden", tab !== "recipes");
         if (tab === "recipes") renderRecipes();
       });
     });
@@ -3829,6 +4008,8 @@
         document.getElementById("recBeanDose").value = recipe.beanDoseG ?? 17;
         document.getElementById("recTemp").value = recipe.temp ?? 90;
         document.getElementById("recIceG").value = recipe.iceG ?? 0;
+        const tElEdit = document.getElementById("recType");
+        if (tElEdit) tElEdit.value = getRecipeBrewType(recipe);
         const dripElEdit = document.getElementById("recDripper");
         if (dripElEdit) dripElEdit.value = recipe.dripper || "";
         document.getElementById("recNote").value = recipe.note || "";
@@ -3847,7 +4028,9 @@
         document.getElementById("recClicks").value = 32;
         document.getElementById("recBeanDose").value = 17;
         document.getElementById("recTemp").value = 90;
-        document.getElementById("recIceG").value = 0;
+        document.getElementById("recIceG").value = activeRecipeSubType === "iced" ? 100 : 0;
+        const tElNew = document.getElementById("recType");
+        if (tElNew) tElNew.value = activeRecipeSubType;
         const dripElNew = document.getElementById("recDripper");
         if (dripElNew) dripElNew.value = "";
         document.getElementById("recNote").value = "";
@@ -3916,6 +4099,20 @@
     document.getElementById("recBeanSelect").addEventListener("change", updateRecipePreviewMicron);
     document.getElementById("recClicks").addEventListener("input", updateRecipePreviewMicron);
     let expandedRecipeId = null;
+    let activeRecipeSubType = "iced"; // "iced" | "hot"
+    function getRecipeBrewType(r) {
+      if (r?.brewType === "hot" || r?.brewType === "iced") return r.brewType;
+      return (parseFloat(r?.iceG) || 0) > 0 || (r?.name || "").includes("아이스") ? "iced" : "hot";
+    }
+    document.querySelectorAll(".sub-tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeRecipeSubType = btn.dataset.subtype === "hot" ? "hot" : "iced";
+        document.querySelectorAll(".sub-tab-btn").forEach(b => {
+          b.classList.toggle("active", b.dataset.subtype === activeRecipeSubType);
+        });
+        renderRecipes();
+      });
+    });
     window.toggleRecipeAccordion = (recipeId) => {
       expandedRecipeId = expandedRecipeId === recipeId ? null : recipeId;
       renderRecipes();
@@ -3947,7 +4144,14 @@
     }
     function renderRecipes() {
       const box = document.getElementById("recipeList");
-      box.innerHTML = state.recipes.map((r, idx) => {
+      const filtered = state.recipes
+        .map((r, idx) => ({ r, idx }))
+        .filter(({ r }) => getRecipeBrewType(r) === activeRecipeSubType);
+      if (!filtered.length) {
+        box.innerHTML = `<div class="muted" style="text-align:center;padding:24px 8px;">저장된 ${activeRecipeSubType === "iced" ? "아이스" : "핫"} 레시피가 없습니다. [+ 레시피 추가]로 새로 만들어 보세요.</div>`;
+        return;
+      }
+      box.innerHTML = filtered.map(({ r, idx }) => {
         const isOpen = expandedRecipeId === r.id;
         const info = getRecipeMicron(r);
         const pm = info.micron;
@@ -4014,7 +4218,8 @@
       const clicks = parseFloat(document.getElementById("recClicks").value) || 32;
       const beanDoseG = parseFloat(document.getElementById("recBeanDose").value) || 17;
       const temp = parseFloat(document.getElementById("recTemp").value) || 90;
-      const iceG = Math.max(0, parseFloat(document.getElementById("recIceG").value) || 0);
+      const brewType = document.getElementById("recType")?.value === "hot" ? "hot" : "iced";
+      const iceG = brewType === "hot" ? 0 : Math.max(0, parseFloat(document.getElementById("recIceG").value) || 0);
       const grinderId = document.getElementById("recGrinderSelect").value || currentGrinder().id;
       const grinderObj = state.grinders.find(g => g.id === grinderId) || currentGrinder();
       const beanName = document.getElementById("recBeanSelect").value || "기본 블랜드";
@@ -4026,17 +4231,21 @@
       if (editingRecipeId) {
         const idx = state.recipes.findIndex(r => r.id === editingRecipeId);
         if (idx !== -1) {
-          const updated = { ...state.recipes[idx], name, grinderId, grinderName: grinderObj.name, beanName, dripper, clicks, beanDoseG, iceG, temp, note, steps };
+          const updated = { ...state.recipes[idx], name, brewType, grinderId, grinderName: grinderObj.name, beanName, dripper, clicks, beanDoseG, iceG, temp, note, steps };
           state.recipes[idx] = updated;
           if (activeRecipe?.id === editingRecipeId) activeRecipe = updated;
         }
         setRecipeFormMode(null);
       } else {
-        const created = { id: "r_" + Date.now(), name, grinderId, grinderName: grinderObj.name, beanName, dripper, clicks, beanDoseG, iceG, temp, note, steps };
+        const created = { id: "r_" + Date.now(), name, brewType, grinderId, grinderName: grinderObj.name, beanName, dripper, clicks, beanDoseG, iceG, temp, note, steps };
         state.recipes.unshift(created);
         if (!activeRecipe) activeRecipe = created;
         setRecipeFormMode(null);
       }
+      activeRecipeSubType = brewType;
+      document.querySelectorAll(".sub-tab-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.subtype === activeRecipeSubType);
+      });
       saveState();
       closeRecipeModal();
       renderRecipes();
@@ -4082,6 +4291,8 @@
         const themeMeta = document.getElementById("themeColorMeta");
         if (themeMeta) themeMeta.setAttribute("content", "#f6f2ec");
         splash.classList.add("hide");
+        const modeScreen = document.getElementById("modeSelectScreen");
+        if (modeScreen) modeScreen.classList.remove("hidden");
         setTimeout(() => { splash.remove(); }, 600);
       }
 
@@ -4091,6 +4302,19 @@
         enterApp();
       });
     })();
+
+
+    // Mode Select Screen Buttons
+    document.getElementById("chooseScaleModeBtn")?.addEventListener("click", () => {
+      document.getElementById("modeSelectScreen")?.classList.add("hidden");
+      const timerTabBtn = document.querySelector('.bottom-nav .tab-btn[data-tab="timer"]');
+      if (timerTabBtn) timerTabBtn.click();
+    });
+    document.getElementById("chooseRecipeModeBtn")?.addEventListener("click", () => {
+      document.getElementById("modeSelectScreen")?.classList.add("hidden");
+      const recTabBtn = document.querySelector('.bottom-nav .tab-btn[data-tab="recipes"]');
+      if (recTabBtn) recTabBtn.click();
+    });
 
     // Init
     renderGrinderUI();
