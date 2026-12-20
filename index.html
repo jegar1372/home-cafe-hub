@@ -1715,6 +1715,95 @@
       font-weight: 500;
       color: #e8ddd3;
     }
+
+    /* Custom inline downward dropdown for recipe picker in normal mode */
+    .quick-recipe-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 150px;
+    }
+    .quick-recipe-trigger {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #141414;
+      color: #fff;
+      border: 1px solid rgba(255, 122, 0, 0.55);
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .quick-recipe-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      z-index: 1200;
+      background: #181818;
+      border: 1px solid rgba(255, 122, 0, 0.45);
+      border-radius: 10px;
+      padding: 5px;
+      max-height: 240px;
+      overflow-y: auto;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.65);
+    }
+    .quick-recipe-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      color: #f5f5f5;
+      border: 0;
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .quick-recipe-item:hover,
+    .quick-recipe-item.active {
+      background: rgba(255, 122, 0, 0.22);
+      color: #ffd9b8;
+    }
+
+    /* Unified light blur behind all floating menus */
+    .brew-overlay.is-menu-blurred .brew-overlay-inner {
+      filter: blur(3.5px);
+      opacity: 0.72;
+      transition: filter 0.18s ease, opacity 0.18s ease;
+    }
+    .fs-info-float {
+      background: rgba(12, 9, 7, 0.42);
+      backdrop-filter: blur(3.5px);
+    }
+    .fs-finish-choice-float {
+      position: fixed;
+      inset: 0;
+      z-index: 1250;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(12, 9, 7, 0.42);
+      backdrop-filter: blur(3.5px);
+    }
+    .fs-finish-choice-card {
+      width: 100%;
+      max-width: 320px;
+      background: rgba(28, 22, 19, 0.94);
+      border: 1.5px solid rgba(255, 122, 0, 0.65);
+      border-radius: 18px;
+      padding: 18px;
+      color: #fff;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
   </style>
 </head>
 <body>
@@ -2122,8 +2211,13 @@
           <button type="button" id="fsNoRecipeTabBtn" class="primary" style="flex:1;padding:7px 10px;font-size:0.84rem;border-radius:9px;">레시피없이</button>
           <button type="button" id="fsWithRecipeTabBtn" style="flex:1;padding:7px 10px;font-size:0.84rem;border-radius:9px;">레시피 따라하기</button>
         </div>
-        <select id="fsQuickRecipeSelect" class="hidden" style="flex:1;min-width:150px;background:#141414;color:#fff;border:1px solid rgba(255,122,0,0.55);border-radius:9px;padding:7px 8px;font-size:0.84rem;">
-        </select>
+        <div id="fsQuickRecipeWrap" class="quick-recipe-wrap hidden">
+          <button type="button" id="fsQuickRecipeTrigger" class="quick-recipe-trigger">
+            <span id="fsQuickRecipeLabel" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">레시피 선택</span>
+            <span aria-hidden="true">▾</span>
+          </button>
+          <div id="fsQuickRecipeMenu" class="quick-recipe-menu hidden" role="listbox" aria-label="레시피 목록"></div>
+        </div>
       </div>
 
       <div id="fsPrepPanel" class="fs-weigh-panel hidden">
@@ -2246,7 +2340,7 @@
         </div>
         <div class="ref-action-wrap">
           <button type="button" id="fsResetBtn" class="ref-btn-circle" aria-label="초기화">↺</button>
-          <span class="ref-btn-label">초기화</span>
+          <span id="fsResetLabel" class="ref-btn-label">초기화</span>
         </div>
       </div>
       <div class="ref-chart-card">
@@ -2298,6 +2392,20 @@
         </div>
         <button type="button" id="fsIcedCloseBtn" class="primary hidden" style="width:100%;padding:14px;border-radius:14px;">아이스 마무리 완료 · 닫기</button>
       </div>
+    </div>
+  </div>
+
+
+  <!-- FLOATING FINISH CHOICE MENU (따라내리기 추출종료) -->
+  <div id="fsFinishChoiceFloat" class="fs-finish-choice-float hidden" role="dialog" aria-modal="true" aria-label="추출 종료 선택">
+    <div class="fs-finish-choice-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:1.05rem;color:#ffd9b8;">추출 종료 메뉴</strong>
+        <button type="button" id="fsFinishChoiceCancelBtn" style="padding:4px 10px;font-size:0.8rem;background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.2);">닫기</button>
+      </div>
+      <div class="muted" style="color:#e8ddd3;font-size:0.84rem;">원하는 작업을 선택하세요.</div>
+      <button type="button" id="fsChoiceNextStepBtn" class="warn" style="width:100%;padding:12px;border-radius:12px;font-size:0.95rem;">다음단계</button>
+      <button type="button" id="fsChoiceFullFinishBtn" class="danger" style="width:100%;padding:12px;border-radius:12px;font-size:0.95rem;background:rgba(239,68,68,0.28);color:#fecaca;border-color:rgba(248,113,113,0.55);">완전종료</button>
     </div>
   </div>
 
@@ -3489,6 +3597,7 @@
       if (document.documentElement.requestFullscreen) {
         document.documentElement.requestFullscreen().catch(() => {});
       }
+      syncResetOrFinishButton();
       renderSteps();
       renderTimer();
     }
@@ -3557,6 +3666,7 @@
       document.getElementById("fsCountdownBadge")?.classList.add("hidden");
       document.querySelector(".circle-water-stage.lg-focus")?.classList.remove("is-countdown");
       closeFsInfoFloat();
+      closeFinishChoiceFloat();
       weightG = 0;
       prevWeightG = 0;
       flowGps = 0;
@@ -4371,15 +4481,46 @@
     document.getElementById("resetTimerBtn")?.addEventListener("click", resetTimer);
     document.getElementById("nextStepBtn")?.addEventListener("click", nextStep);
 
+    function syncOverlayMenuBlur() {
+      const ov = document.getElementById("brewOverlay");
+      if (!ov) return;
+      const infoOpen = !document.getElementById("fsInfoFloat")?.classList.contains("hidden");
+      const finishOpen = !document.getElementById("fsFinishChoiceFloat")?.classList.contains("hidden");
+      const anyOpen = infoOpen || finishOpen;
+      ov.classList.toggle("is-info-open", infoOpen);
+      ov.classList.toggle("is-menu-blurred", anyOpen);
+    }
+    function syncResetOrFinishButton() {
+      const btn = document.getElementById("fsResetBtn");
+      const lbl = document.getElementById("fsResetLabel");
+      if (!btn || !lbl) return;
+      if (recipeMode) {
+        btn.textContent = "■";
+        btn.setAttribute("aria-label", "추출종료");
+        lbl.textContent = "추출종료";
+      } else {
+        btn.textContent = "↺";
+        btn.setAttribute("aria-label", "초기화");
+        lbl.textContent = "초기화";
+      }
+    }
     function openFsInfoFloat() {
       document.getElementById("fsInfoFloat")?.classList.remove("hidden");
-      document.getElementById("brewOverlay")?.classList.add("is-info-open");
       document.getElementById("fsInfoBtn")?.classList.add("active");
+      syncOverlayMenuBlur();
     }
     function closeFsInfoFloat() {
       document.getElementById("fsInfoFloat")?.classList.add("hidden");
-      document.getElementById("brewOverlay")?.classList.remove("is-info-open");
       document.getElementById("fsInfoBtn")?.classList.remove("active");
+      syncOverlayMenuBlur();
+    }
+    function openFinishChoiceFloat() {
+      document.getElementById("fsFinishChoiceFloat")?.classList.remove("hidden");
+      syncOverlayMenuBlur();
+    }
+    function closeFinishChoiceFloat() {
+      document.getElementById("fsFinishChoiceFloat")?.classList.add("hidden");
+      syncOverlayMenuBlur();
     }
     document.getElementById("fsInfoBtn")?.addEventListener("click", () => {
       const floatEl = document.getElementById("fsInfoFloat");
@@ -4408,7 +4549,25 @@
       else startTimer(true);
     });
     document.getElementById("fsNextBtn")?.addEventListener("click", nextStep);
-    document.getElementById("fsResetBtn")?.addEventListener("click", resetTimer);
+    document.getElementById("fsResetBtn")?.addEventListener("click", () => {
+      if (recipeMode) {
+        openFinishChoiceFloat();
+      } else {
+        resetTimer();
+      }
+    });
+    document.getElementById("fsFinishChoiceCancelBtn")?.addEventListener("click", closeFinishChoiceFloat);
+    document.getElementById("fsFinishChoiceFloat")?.addEventListener("click", (e) => {
+      if (e.target.id === "fsFinishChoiceFloat") closeFinishChoiceFloat();
+    });
+    document.getElementById("fsChoiceNextStepBtn")?.addEventListener("click", () => {
+      closeFinishChoiceFloat();
+      nextStep();
+    });
+    document.getElementById("fsChoiceFullFinishBtn")?.addEventListener("click", () => {
+      closeFinishChoiceFloat();
+      finishBrew("추출 완전종료");
+    });
     document.getElementById("fsPrepTareBtn")?.addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
     document.getElementById("fsPrepSkipBtn")?.addEventListener("click", advancePrepSkip);
     document.getElementById("prepFloatingNextBtn")?.addEventListener("click", enterWeighStageFromPrep);
@@ -4907,22 +5066,62 @@
     // Normal Mode (일반모드 / 저울모드) top bar: 레시피없이 vs 레시피 따라하기
     let isNormalModeOverlay = false;
     function syncNormalModeBarUI() {
+      syncResetOrFinishButton();
       const bar = document.getElementById("fsNormalModeBar");
       const noBtn = document.getElementById("fsNoRecipeTabBtn");
       const withBtn = document.getElementById("fsWithRecipeTabBtn");
-      const sel = document.getElementById("fsQuickRecipeSelect");
-      if (!bar || !noBtn || !withBtn || !sel) return;
+      const wrap = document.getElementById("fsQuickRecipeWrap");
+      const lbl = document.getElementById("fsQuickRecipeLabel");
+      const menu = document.getElementById("fsQuickRecipeMenu");
+      if (!bar || !noBtn || !withBtn || !wrap || !lbl || !menu) return;
       bar.classList.toggle("hidden", !isNormalModeOverlay);
-      if (!isNormalModeOverlay) return;
+      if (!isNormalModeOverlay) {
+        menu.classList.add("hidden");
+        return;
+      }
 
       noBtn.classList.toggle("primary", !recipeMode);
       withBtn.classList.toggle("primary", recipeMode);
-      sel.classList.toggle("hidden", !recipeMode);
+      wrap.classList.toggle("hidden", !recipeMode);
+      if (!recipeMode) menu.classList.add("hidden");
 
-      sel.innerHTML = (state.recipes || []).map((r, i) =>
-        `<option value="${i}" ${activeRecipe && activeRecipe.id === r.id ? "selected" : ""}>${escapeAttr(formatRecipeDisplayName(r))}</option>`
-      ).join("") || `<option value="">저장된 레시피 없음</option>`;
+      lbl.textContent = activeRecipe ? formatRecipeDisplayName(activeRecipe) : "레시피 선택";
+      menu.innerHTML = (state.recipes || []).map((r, i) =>
+        `<button type="button" class="quick-recipe-item ${activeRecipe && activeRecipe.id === r.id ? "active" : ""}" data-idx="${i}">${escapeAttr(formatRecipeDisplayName(r))}</button>`
+      ).join("") || `<div class="muted" style="padding:8px 10px;">저장된 레시피 없음</div>`;
+
+      menu.querySelectorAll(".quick-recipe-item").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const idx = parseInt(btn.dataset.idx, 10);
+          if (Number.isNaN(idx) || !state.recipes[idx]) return;
+          activeRecipe = state.recipes[idx];
+          recipeMode = true;
+          overlayManualGo = false;
+          menu.classList.add("hidden");
+          resetBrewSession();
+          brewPhase = "prep_server";
+          prepRinsingLastChangeAt = Date.now();
+          syncTimerStandaloneUI();
+          openBrewOverlay();
+          setOverlayPhaseUI();
+          syncNormalModeBarUI();
+          speakText(`${activeRecipe.name} 따라내리기를 시작합니다. 서버를 올려 주세요.`);
+        });
+      });
     }
+    document.getElementById("fsQuickRecipeTrigger")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const menu = document.getElementById("fsQuickRecipeMenu");
+      if (!menu) return;
+      menu.classList.toggle("hidden");
+    });
+    document.addEventListener("click", (e) => {
+      const wrap = document.getElementById("fsQuickRecipeWrap");
+      const menu = document.getElementById("fsQuickRecipeMenu");
+      if (wrap && menu && !wrap.contains(e.target)) {
+        menu.classList.add("hidden");
+      }
+    });
 
     document.getElementById("fsNoRecipeTabBtn")?.addEventListener("click", () => {
       recipeMode = false;
