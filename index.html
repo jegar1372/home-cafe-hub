@@ -2555,39 +2555,50 @@
     let bleParserMode = "auto"; // "auto" | "le32" | "be32" | "be24" | "le24" | "be16" | "le16"
     function decodeScalePayload(bytes, mode) {
       const len = bytes.length;
+      const toInt16 = (b0, b1, big) => {
+        const dvTmp = new DataView(new Uint8Array(big ? [b0, b1] : [b1, b0]).buffer);
+        return dvTmp.getInt16(0, false);
+      };
       const toInt24 = (b0, b1, b2, big) => {
         let v = big ? ((b0 << 16) | (b1 << 8) | b2) : ((b2 << 16) | (b1 << 8) | b0);
         if (v & 0x800000) v |= ~0xFFFFFF;
         return v;
       };
-      const toInt16 = (b0, b1, big) => {
-        const dvTmp = new DataView(new Uint8Array(big ? [b0, b1] : [b1, b0]).buffer);
-        return dvTmp.getInt16(0, false);
-      };
       const toInt32 = (b0, b1, b2, b3, big) => {
         const dvTmp = new DataView(new Uint8Array(big ? [b0, b1, b2, b3] : [b3, b2, b1, b0]).buffer);
         return dvTmp.getInt32(0, false);
       };
-      // 0xA5 0x5A 0x01 패킷에서 부호 있는(-0.1g 등) 16/24/32bit 무게를 우선 디코딩
-      // 6554.5g(0xFFF9/10) 같은 uint16 wrap-around 오판을 막기 위해 signed 값과 [-2000g, 5000g] 범위를 우선 채택
+
+      // 타임모어 0xA5 0x5A 0x01 패킷에서 25.6g(256) 및 가변 바이트 위치를 우선 탐색
       const candidates = [];
+      if (len >= 12) {
+        candidates.push({ name: "b10_11_be", w: toInt16(bytes[10], bytes[11], true) / 10, flow: 0 });
+        candidates.push({ name: "b10_11_le", w: toInt16(bytes[10], bytes[11], false) / 10, flow: 0 });
+        candidates.push({ name: "b9_10_be",  w: toInt16(bytes[9],  bytes[10], true) / 10, flow: 0 });
+        candidates.push({ name: "b9_10_le",  w: toInt16(bytes[9],  bytes[10], false) / 10, flow: 0 });
+      }
       if (len >= 9) {
-        candidates.push({ name: "le32", w: toInt32(bytes[3], bytes[4], bytes[5], bytes[6], false) / 10, flow: toInt16(bytes[7], bytes[8], false) / 10 });
-        candidates.push({ name: "be32", w: toInt32(bytes[3], bytes[4], bytes[5], bytes[6], true) / 10, flow: toInt16(bytes[7], bytes[8], true) / 10 });
+        candidates.push({ name: "le32", w: toInt32(bytes[3], bytes[4], bytes[5], bytes[6], false) / 10, flow: 0 });
+        candidates.push({ name: "be32", w: toInt32(bytes[3], bytes[4], bytes[5], bytes[6], true) / 10, flow: 0 });
       }
       if (len >= 7) {
-        candidates.push({ name: "be24", w: toInt24(bytes[3], bytes[4], bytes[5], true) / 10, flow: toInt16(bytes[6], bytes[7] ?? 0, true) / 10 });
-        candidates.push({ name: "le24", w: toInt24(bytes[3], bytes[4], bytes[5], false) / 10, flow: toInt16(bytes[6], bytes[7] ?? 0, false) / 10 });
+        candidates.push({ name: "be24", w: toInt24(bytes[3], bytes[4], bytes[5], true) / 10, flow: 0 });
+        candidates.push({ name: "le24", w: toInt24(bytes[3], bytes[4], bytes[5], false) / 10, flow: 0 });
       }
       if (len >= 6) {
-        candidates.push({ name: "be16", w: toInt16(bytes[3], bytes[4], true) / 10, flow: (bytes[5] ?? 0) / 10 });
-        candidates.push({ name: "le16", w: toInt16(bytes[3], bytes[4], false) / 10, flow: (bytes[5] ?? 0) / 10 });
+        candidates.push({ name: "be16", w: toInt16(bytes[3], bytes[4], true) / 10, flow: 0 });
+        candidates.push({ name: "le16", w: toInt16(bytes[3], bytes[4], false) / 10, flow: 0 });
       }
+
       if (mode !== "auto") {
         const hit = candidates.find(c => c.name === mode);
         if (hit) return hit;
       }
-      const sane = candidates.find(c => c.w >= -2000 && c.w <= 5000 && Math.abs(c.flow) <= 200);
+
+      // 초기 기준점(25.6g) 또는 0이 아닌 유효 무게 후보 우선 선택
+      const nonZero = candidates.find(c => Math.abs(c.w) >= 0.5 && Math.abs(c.w) <= 3000);
+      if (nonZero) return nonZero;
+      const sane = candidates.find(c => c.w >= -2000 && c.w <= 3000);
       return sane || candidates[0] || { name: "none", w: 0, flow: 0 };
     }
     let lastRawBytes = null;
@@ -2844,7 +2855,7 @@
         }
       }
       if (cmdByte === 0x0D) {
-        applySoftTare(bleWriteChar || bleWriteChars.length ? "영점(0x0D)+소프트영점" : "영점(Tare) 완료 (BLE 미연결)");
+        tareOffsetG = 0; autoTareDone = false; applySoftTare(bleWriteChar || bleWriteChars.length ? "영점(0x0D)+소프트영점" : "영점(Tare) 완료 (BLE 미연결)");
       } else if (cmdByte === 0x05) {
         logBle("BLE 미연결 상태 — 배터리 조회 불가");
       }
