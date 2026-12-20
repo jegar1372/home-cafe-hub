@@ -9,6 +9,35 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="홈카페 허브" />
   <title>홈카페 허브 — 분쇄도 · 타이머 · 레시피</title>
+  <link rel="manifest" id="pwaManifestLink" />
+  <script>
+    (function injectManifest() {
+      const svgIcon = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="28" fill="#231612"/><path d="M24 46h60v26c0 17-13 30-30 30S24 89 24 72V46z" fill="#f6f2ec"/><path d="M84 52h10c9 0 15 6 15 14s-6 14-15 14H84v-9h9c4 0 6-2 6-5s-2-5-6-5h-9v-9z" fill="#c46d3b"/></svg>');
+      const iconUrl = 'data:image/svg+xml,' + svgIcon;
+      const appleLink = document.createElement('link');
+      appleLink.rel = 'apple-touch-icon';
+      appleLink.href = iconUrl;
+      document.head.appendChild(appleLink);
+      const manifest = {
+        name: '홈카페 허브',
+        short_name: '홈카페 허브',
+        start_url: './',
+        scope: './',
+        display: 'fullscreen',
+        display_override: ['fullscreen', 'standalone'],
+        orientation: 'portrait',
+        background_color: '#231612',
+        theme_color: '#3e2723',
+        icons: [{ src: iconUrl, sizes: '120x120', type: 'image/svg+xml', purpose: 'any maskable' }]
+      };
+      try {
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const url = URL.createObjectURL(blob);
+        const mLink = document.getElementById('pwaManifestLink');
+        if (mLink) mLink.href = url;
+      } catch {}
+    })();
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -24,12 +53,17 @@
       --radius: 14px;
     }
     * { box-sizing: border-box; }
+    html, body {
+      min-height: 100dvh;
+    }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
       background: var(--bg);
       color: var(--ink);
       line-height: 1.5;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
     header {
       position: sticky;
@@ -1317,7 +1351,6 @@
           <h1>홈카페 허브</h1>
         </div>
         <div class="row">
-          <button id="globalFsBtn" title="전체화면 전환">전체화면</button>
           <button id="exportBtn" title="데이터 백업">백업</button>
           <button id="importBtn" title="데이터 복원">복원</button>
           <input id="importFile" type="file" accept=".json" class="hidden" />
@@ -3568,13 +3601,15 @@
       renderSteps();
     });
 
-    // App Launch Splash Screen (auto fullscreen attempt + 1.6s auto transition)
+    // App Launch Splash Screen (auto fullscreen attempt + 1.6s auto transition + first-gesture fallback)
     (function setupSplash() {
       const splash = document.getElementById("splashScreen");
-      if (!splash) return;
-      let entered = false;
+      const isStandalone = window.matchMedia("(display-mode: fullscreen)").matches
+        || window.matchMedia("(display-mode: standalone)").matches
+        || navigator.standalone === true;
 
       function tryFullscreen() {
+        if (isStandalone) return;
         try {
           if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
             document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
@@ -3582,9 +3617,21 @@
         } catch {}
       }
 
-      // Opening screen itself attempts fullscreen immediately on load
       tryFullscreen();
 
+      // Browser policy fallback: if automatic fullscreen on load was blocked, enter fullscreen on the very first touch/click anywhere
+      if (!isStandalone) {
+        const onFirstGesture = () => {
+          tryFullscreen();
+          document.removeEventListener("pointerdown", onFirstGesture, true);
+          document.removeEventListener("touchstart", onFirstGesture, true);
+        };
+        document.addEventListener("pointerdown", onFirstGesture, { capture: true, once: true });
+        document.addEventListener("touchstart", onFirstGesture, { capture: true, once: true });
+      }
+
+      if (!splash) return;
+      let entered = false;
       function enterApp() {
         if (entered) return;
         entered = true;
@@ -3593,37 +3640,12 @@
         setTimeout(() => { splash.remove(); }, 600);
       }
 
-      // Auto-transition to main screen after 1.6 seconds
       const autoTimer = setTimeout(enterApp, 1600);
-
-      // Tap anywhere during opening to skip immediately & trigger fullscreen
       splash.addEventListener("click", () => {
         clearTimeout(autoTimer);
         enterApp();
       });
     })();
-
-    // Global Fullscreen / Standalone helper
-    const globalFsBtn = document.getElementById("globalFsBtn");
-    function updateGlobalFsBtn() {
-      if (!globalFsBtn) return;
-      const isFs = !!document.fullscreenElement || window.matchMedia("(display-mode: fullscreen)").matches || window.matchMedia("(display-mode: standalone)").matches;
-      globalFsBtn.textContent = isFs ? "전체화면 해제" : "전체화면";
-      if (window.matchMedia("(display-mode: fullscreen)").matches || window.matchMedia("(display-mode: standalone)").matches) {
-        globalFsBtn.classList.add("hidden");
-      }
-    }
-    if (globalFsBtn) {
-      globalFsBtn.addEventListener("click", () => {
-        if (document.fullscreenElement) {
-          document.exitFullscreen?.().catch(() => {});
-        } else {
-          document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => {});
-        }
-      });
-    }
-    document.addEventListener("fullscreenchange", updateGlobalFsBtn);
-    updateGlobalFsBtn();
 
     // Init
     renderGrinderUI();
