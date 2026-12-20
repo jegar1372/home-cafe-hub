@@ -2423,7 +2423,7 @@
   <script>
     function cloneData(obj) {
       if (typeof structuredClone === "function") {
-        try { return cloneData(obj); } catch {}
+        try { return structuredClone(obj); } catch {}
       }
       return JSON.parse(JSON.stringify(obj));
     }
