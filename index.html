@@ -1822,7 +1822,11 @@
     let prevWeightG = 0;
     let flowGps = 0;
     let bleDevice = null;
+    let bleServer = null;
     let bleWriteChar = null;
+    let bleWriteChars = [];
+    let bleBatteryChar = null;
+    let battWaitTimer = null;
     let finishedNotified = false;
     let brewCompleted = false;
     let peakWeightG = 0;
@@ -2435,9 +2439,10 @@
       }
     }
     function updateWeight(newG) {
-      flowGps = Math.max(0, (newG - prevWeightG) / 0.25);
-      prevWeightG = newG;
-      weightG = newG;
+      const normalizedG = newG > 6000 ? Number((newG - 6553.6).toFixed(1)) : Number(newG.toFixed(1));
+      flowGps = Math.max(0, (normalizedG - prevWeightG) / 0.25);
+      prevWeightG = normalizedG;
+      weightG = normalizedG;
       document.getElementById("scaleWeight").textContent = weightG.toFixed(1);
       document.getElementById("scaleFlow").textContent = flowGps.toFixed(1);
       const _fsw = document.getElementById("fsWeight"); if (_fsw) _fsw.textContent = weightG.toFixed(1);
@@ -2445,7 +2450,7 @@
       syncTimerWeightCard();
       if (brewPhase === "weigh") {
         renderWeighPanel();
-      } else if (brewPhase === "waiting_pour" && newG >= 1.0 && !timerInterval && !brewCompleted) {
+      } else if (brewPhase === "waiting_pour" && normalizedG >= 1.5 && normalizedG <= 5000 && !timerInterval && !brewCompleted) {
         beginPourTimerInterval();
       }
       evaluateFinalStepLiftOff();
@@ -2468,6 +2473,8 @@
         const dvTmp = new DataView(new Uint8Array(big ? [b0, b1, b2, b3] : [b3, b2, b1, b0]).buffer);
         return dvTmp.getInt32(0, false);
       };
+      // 0xA5 0x5A 0x01 패킷에서 부호 있는(-0.1g 등) 16/24/32bit 무게를 우선 디코딩
+      // 6554.5g(0xFFF9/10) 같은 uint16 wrap-around 오판을 막기 위해 signed 값과 [-2000g, 5000g] 범위를 우선 채택
       const candidates = [];
       if (len >= 9) {
         candidates.push({ name: "le32", w: toInt32(bytes[3], bytes[4], bytes[5], bytes[6], false) / 10, flow: toInt16(bytes[7], bytes[8], false) / 10 });
@@ -2485,7 +2492,7 @@
         const hit = candidates.find(c => c.name === mode);
         if (hit) return hit;
       }
-      const sane = candidates.find(c => Math.abs(c.w) <= 10000 && Math.abs(c.flow) <= 200);
+      const sane = candidates.find(c => c.w >= -2000 && c.w <= 5000 && Math.abs(c.flow) <= 200);
       return sane || candidates[0] || { name: "none", w: 0, flow: 0 };
     }
     function parseTimemoreNotify(dv) {
@@ -2503,12 +2510,15 @@
           const decoded = decodeScalePayload(bytes, bleParserMode);
           if (bleParserMode === "auto" && decoded.name !== "none") {
             bleParserMode = decoded.name;
-            logBle("파서 자동 선택: " + decoded.name);
+            logBle("파서 자동 선택: " + decoded.name + " (rawW=" + decoded.w + ")");
           }
-          const w = decoded.w;
+          const rawW = decoded.w;
+          // signed 16-bit 음수(-0.1g ~ -5.0g)가 6553.5g 근처로 튀는 경우 보정
+          let w = rawW > 6000 ? (rawW - 6553.6) : rawW;
+          if (Math.abs(w) < 0.3) w = 0;
           const flow = decoded.flow;
           prevWeightG = weightG;
-          weightG = w;
+          weightG = Number(w.toFixed(1));
           flowGps = flow;
           document.getElementById("scaleWeight").textContent = weightG.toFixed(1);
           document.getElementById("scaleFlow").textContent = flowGps.toFixed(1);
@@ -2517,16 +2527,18 @@
           syncTimerWeightCard();
           if (brewPhase === "weigh") {
             renderWeighPanel();
-          } else if (brewPhase === "waiting_pour" && w >= 1.0 && !timerInterval && !brewCompleted) {
+          } else if (brewPhase === "waiting_pour" && w >= 1.5 && w <= 5000 && !timerInterval && !brewCompleted) {
             beginPourTimerInterval();
           }
           evaluateFinalStepLiftOff();
           renderSteps();
         } else if (cmd === 0x05) {
           const batt = dv.getUint8(3);
+          if (battWaitTimer) { clearTimeout(battWaitTimer); battWaitTimer = null; }
           document.getElementById("battDisplay").textContent = `배터리 ${batt}%`;
           const _sbs = document.getElementById("settingsBleStatus");
           if (_sbs) _sbs.textContent = `연결됨 · 배터리 ${batt}%`;
+          logBle(`배터리 수신: ${batt}%`);
         }
       }
     }
@@ -2568,12 +2580,19 @@
         });
         const deviceName = bleDevice.name || "BLE Scale";
         bleDevice.addEventListener("gattserverdisconnected", () => {
+          bleServer = null;
           bleWriteChar = null;
+          bleWriteChars = [];
+          bleBatteryChar = null;
+          if (battWaitTimer) { clearTimeout(battWaitTimer); battWaitTimer = null; }
           syncBleConnectionUI(false, "BLE 미연결");
           logBle("기기 연결 끊김: " + deviceName);
         });
 
         const server = await bleDevice.gatt.connect();
+        bleServer = server;
+        bleWriteChars = [];
+        bleBatteryChar = null;
         syncBleConnectionUI(true, `연결됨 (${deviceName})`);
         logBle("GATT 연결됨: " + deviceName);
 
@@ -2617,8 +2636,13 @@
                 logBle("  ✗ Notify 구독 실패: " + nErr.message);
               }
             }
-            if ((ch.properties.write || ch.properties.writeWithoutResponse) && !bleWriteChar) {
-              bleWriteChar = ch;
+            if (ch.uuid === "00002a19-0000-1000-8000-00805f9b34fb" && ch.properties.read) {
+              bleBatteryChar = ch;
+              logBle("  ✓ 표준 배터리 특성 발견: " + ch.uuid);
+            }
+            if (ch.properties.write || ch.properties.writeWithoutResponse) {
+              bleWriteChars.push(ch);
+              if (!bleWriteChar) bleWriteChar = ch;
               writeCount++;
               logBle("  ✓ Write 특성 설정: " + ch.uuid);
             }
@@ -2645,13 +2669,85 @@
     document.getElementById("settingsBleConnectBtn").addEventListener("click", connectBleScale);
     document.getElementById("settingsBleDisconnectBtn").addEventListener("click", disconnectBleScale);
 
-    async function sendCmd(cmdByte, label) {
-      if (bleWriteChar) {
+    async function writeBleBytes(bytes) {
+      const targets = bleWriteChars.length ? bleWriteChars : (bleWriteChar ? [bleWriteChar] : []);
+      let lastErr = null;
+      for (const ch of targets) {
         try {
-          await bleWriteChar.writeValue(buildTimemoreCmd(cmdByte));
-          logBle(label + " 전송 완료");
+          if (ch.properties.write && typeof ch.writeValueWithResponse === "function") {
+            await ch.writeValueWithResponse(bytes);
+            return true;
+          }
+          if (ch.properties.writeWithoutResponse && typeof ch.writeValueWithoutResponse === "function") {
+            await ch.writeValueWithoutResponse(bytes);
+            return true;
+          }
+          await ch.writeValue(bytes);
+          return true;
+        } catch (e) {
+          lastErr = e;
+        }
+      }
+      if (lastErr) throw lastErr;
+      return false;
+    }
+
+    async function readStandardBattery() {
+      try {
+        let ch = bleBatteryChar;
+        if (!ch && bleServer) {
+          const svc = await bleServer.getPrimaryService("battery_service");
+          ch = await svc.getCharacteristic("battery_level");
+          bleBatteryChar = ch;
+        }
+        if (!ch) return false;
+        const dv = await ch.readValue();
+        const batt = dv.getUint8(0);
+        if (battWaitTimer) { clearTimeout(battWaitTimer); battWaitTimer = null; }
+        document.getElementById("battDisplay").textContent = `배터리 ${batt}%`;
+        const _sbs = document.getElementById("settingsBleStatus");
+        if (_sbs) _sbs.textContent = `연결됨 · 배터리 ${batt}%`;
+        logBle(`표준 배터리 서비스 조회: ${batt}%`);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    async function sendCmd(cmdByte, label) {
+      if (cmdByte === 0x05) {
+        const b1 = document.getElementById("battDisplay");
+        const b2 = document.getElementById("settingsBleStatus");
+        if (b1 && bleDevice?.gatt?.connected) b1.textContent = "배터리 조회 중...";
+        if (b2 && bleDevice?.gatt?.connected) b2.textContent = "연결됨 · 배터리 조회 중...";
+        const okStd = await readStandardBattery();
+        if (okStd) return;
+      }
+      if (bleWriteChar || bleWriteChars.length) {
+        try {
+          const sent = await writeBleBytes(buildTimemoreCmd(cmdByte));
+          if (sent) {
+            logBle(label + " 전송 완료");
+            if (cmdByte === 0x05) {
+              if (battWaitTimer) clearTimeout(battWaitTimer);
+              battWaitTimer = setTimeout(() => {
+                const b1 = document.getElementById("battDisplay");
+                const b2 = document.getElementById("settingsBleStatus");
+                if (b1 && b1.textContent === "배터리 조회 중...") b1.textContent = "배터리 응답 없음";
+                if (b2 && b2.textContent.includes("조회 중")) b2.textContent = "연결됨 · 배터리 미지원";
+                logBle("배터리(0x05) 응답 없음 — 기기 프로토콜 미지원일 수 있음");
+              }, 2500);
+            }
+            return;
+          }
+        } catch (e) {
+          logBle(label + " 실패: " + e.message);
+          if (cmdByte === 0x05) {
+            const b1 = document.getElementById("battDisplay");
+            if (b1 && bleDevice?.gatt?.connected) b1.textContent = "배터리 조회 실패";
+          }
           return;
-        } catch (e) { logBle(label + " 실패: " + e.message); }
+        }
       }
       if (cmdByte === 0x0D) {
         weightG = 0; prevWeightG = 0; flowGps = 0;
@@ -2661,6 +2757,8 @@
         { const _el = document.getElementById("fsFlow"); if (_el) _el.textContent = "0.0"; }
         syncTimerWeightCard();
         logBle("영점(Tare) 완료 (BLE 미연결)");
+      } else if (cmdByte === 0x05) {
+        logBle("BLE 미연결 상태 — 배터리 조회 불가");
       }
     }
     document.getElementById("tareBtn").addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
