@@ -63,8 +63,6 @@
     }
     body {
       min-height: 100dvh;
-    }
-    body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
       background: var(--bg);
@@ -3767,7 +3765,7 @@
         fsRecipeName.textContent = "선택된 레시피 없음";
         const fsRecipeMetaEmpty = document.getElementById("fsRecipeMeta");
         if (fsRecipeMetaEmpty) { fsRecipeMetaEmpty.classList.add("hidden"); fsRecipeMetaEmpty.innerHTML = ""; }
-        fsScaleHint.textContent = "대기 중";
+        if (fsScaleHint) fsScaleHint.textContent = "대기 중";
         fsStepCounter.textContent = "0 / 0";
         if (fsTargetWeight) fsTargetWeight.textContent = "0";
         const fsTotalEmpty = document.getElementById("fsTotalTargetWeight");
@@ -3779,7 +3777,7 @@
         }
         fsTitle.textContent = "레시피를 먼저 선택하세요";
         if (fsMeta) fsMeta.textContent = "-";
-        if (fsFinishRule) if (fsFinishRule) fsFinishRule.textContent = "";
+        if (fsFinishRule) fsFinishRule.textContent = "";
         fsFill.style.width = "0%";
         fsList.innerHTML = "";
         return;
@@ -3885,7 +3883,7 @@
         const pct = Math.round((elapsedInStep / stepDur) * 100);
         const remainSec = Math.max(0, cur.sec - timerSec);
         if (fsMeta) fsMeta.textContent = `목표 ${formatMinSec(cur.sec)} (남은 ${formatMinSec(remainSec)}) · 남은 ${remainG.toFixed(0)}g`;
-        if (fsFinishRule) if (fsFinishRule) fsFinishRule.textContent = "";
+        if (fsFinishRule) fsFinishRule.textContent = "";
         fsFill.style.width = pct + "%";
       }
 
