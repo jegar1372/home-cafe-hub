@@ -408,7 +408,7 @@
       color: #f6f2ec;
       display: flex;
       flex-direction: column;
-      padding: 18px 18px calc(92px + env(safe-area-inset-bottom, 0px));
+      padding: 18px 18px calc(128px + env(safe-area-inset-bottom, 0px));
       overflow-y: auto;
     }
     .brew-overlay-inner {
@@ -1546,6 +1546,58 @@
     .ref-chart-legend .lg-w::before { background: #3b82f6; }
     .ref-chart-legend .lg-f::before { background: #10b981; }
     .ref-chart-legend .lg-v::before { background: #f59e0b; }
+    .flow-summary-card {
+      margin-top: 10px;
+      background: #141414;
+      border: 1px solid #2c2c2c;
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .flow-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .flow-summary-box {
+      background: #0c0c0c;
+      border: 1px solid #222222;
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+    .flow-summary-box.highlight {
+      border-color: rgba(255, 122, 0, 0.55);
+      background: rgba(255, 122, 0, 0.08);
+    }
+    .flow-summary-label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .flow-summary-box.highlight .flow-summary-label {
+      color: #ff9a3c;
+    }
+    .flow-summary-val {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+      line-height: 1.15;
+    }
+    .flow-summary-box.highlight .flow-summary-val {
+      color: #ff8a1f;
+    }
+    .flow-summary-unit {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .flow-summary-sub {
+      font-size: 0.72rem;
+      color: #777777;
+      margin-top: 3px;
+    }
 
     .bottom-nav {
       position: fixed;
@@ -2389,15 +2441,25 @@
         </div>
       </div>
       <div class="ref-chart-card">
-        <canvas id="brewTelemetryChart" height="130"></canvas>
+        <canvas id="brewTelemetryChart" height="135"></canvas>
         <div class="ref-chart-legend">
           <span class="lg-w">무게 (g)</span>
           <span class="lg-f">유량 (g/s)</span>
           <span class="lg-v">유속 (평균 g/s)</span>
         </div>
-        <div id="brewAvgFlowSummary" style="margin-top:8px;padding-top:8px;border-top:1px solid #242424;display:flex;justify-content:center;align-items:center;gap:14px;font-size:0.84rem;color:#e8ddd3;">
-          <span>평균 유속: <strong id="brewAvgFlowVal" style="color:#f59e0b;font-variant-numeric:tabular-nums;">0.00 g/s</strong></span>
-          <span class="muted" style="font-size:0.76rem;">(실제 푸어 구간 기준)</span>
+      </div>
+      <div class="flow-summary-card" id="brewAvgFlowSummary" aria-label="평균 유량 및 유속 요약">
+        <div class="flow-summary-grid">
+          <div class="flow-summary-box">
+            <div class="flow-summary-label">평균 유량 (전체)</div>
+            <div class="flow-summary-val"><span id="brewAvgFlowAllVal">0.00</span> <span class="flow-summary-unit">g/s</span></div>
+            <div class="flow-summary-sub">추출 시작~현재 평균</div>
+          </div>
+          <div class="flow-summary-box highlight">
+            <div class="flow-summary-label">평균 유속 (푸어 중)</div>
+            <div class="flow-summary-val"><span id="brewAvgFlowVal">0.00</span> <span class="flow-summary-unit">g/s</span></div>
+            <div class="flow-summary-sub">조절밸브 실측 기준</div>
+          </div>
         </div>
       </div>
       </div>
@@ -4597,7 +4659,9 @@
         telemetryChart.update("none");
       }
       const avgFlowResetEl = document.getElementById("brewAvgFlowVal");
-      if (avgFlowResetEl) avgFlowResetEl.textContent = "0.00 g/s";
+      if (avgFlowResetEl) avgFlowResetEl.textContent = "0.00";
+      const avgFlowAllResetEl = document.getElementById("brewAvgFlowAllVal");
+      if (avgFlowAllResetEl) avgFlowAllResetEl.textContent = "0.00";
       setOverlayPhaseUI();
       renderTimer();
       renderSteps();
@@ -5486,8 +5550,13 @@
         return pouringCnt > 0 ? Number((pouringSum / pouringCnt).toFixed(2)) : 0;
       });
       const avgFlow = pouringCnt > 0 ? (pouringSum / pouringCnt) : 0;
+      const avgFlowAll = telemetryHistory.length > 0
+        ? (telemetryHistory.reduce((acc, p) => acc + p.f, 0) / telemetryHistory.length)
+        : 0;
       const avgFlowEl = document.getElementById("brewAvgFlowVal");
-      if (avgFlowEl) avgFlowEl.textContent = `${avgFlow.toFixed(2)} g/s`;
+      if (avgFlowEl) avgFlowEl.textContent = avgFlow.toFixed(2);
+      const avgFlowAllEl = document.getElementById("brewAvgFlowAllVal");
+      if (avgFlowAllEl) avgFlowAllEl.textContent = avgFlowAll.toFixed(2);
 
       const canvas = document.getElementById("brewTelemetryChart");
       if (!canvas || typeof Chart === "undefined") return;
