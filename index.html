@@ -1835,6 +1835,7 @@
         <span class="mode-card-desc">저울 모드</span>
       </button>
     </div>
+    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;">v 0.1</div>
   </div>
   <script>
     setTimeout(function () {
@@ -2528,6 +2529,10 @@
     let icedCupG = 0;
     let icedIceG = 0;
     let icedCoffeeG = 0;
+    let icedCupStableSince = 0;
+    let icedCupLastW = 0;
+    let icedIceOverSince = 0;
+    let icedIceShortSpoken = false;
     let startMode = "auto"; // "auto" (무게감지 자동) | "manual" (시작버튼 수동)
     let recipeMode = false; // true only when launched from 레시피 탭 '따라내리기'
     let overlayManualGo = false; // true once user presses 시작/재개 inside overlay
@@ -4171,7 +4176,7 @@
 
     function handlePrepScaleTick() {
       if (!recipeMode || !brewPhase.startsWith("prep_")) return;
-      if (brewPhase === "prep_rinsing_done") {
+      if (brewPhase === "prep_rinsing_done" || brewPhase === "prep_server_ice") {
         renderPrepPanel();
         return;
       }
@@ -4338,19 +4343,64 @@
         nextBtn.textContent = "영점 확인 완료 · 컵 준비";
         fillEl.style.height = "0%";
       } else if (brewPhase === "iced_cup") {
+        const now = Date.now();
         titleEl.textContent = "아이스 마무리 · 2/5 컵 무게 측정";
-        statusEl.textContent = weightG >= 5 ? "컵 감지됨" : "컵 올려주세요";
-        subEl.textContent = "컵 올린 뒤 영점";
-        hintEl.textContent = "빈 컵을 올려 무게를 확인한 뒤 [컵 영점 잡고 얼음 담기]를 누르세요.";
+        subEl.textContent = "컵 올린 뒤 2초 유지 시 자동 영점";
+        hintEl.textContent = "빈 컵을 올려 2초간 유지하면 자동으로 영점을 잡고 얼음 계량 단계로 넘어갑니다.";
         nextBtn.textContent = "컵 영점 잡고 얼음 담기";
         fillEl.style.height = weightG >= 5 ? "35%" : "0%";
+        if (weightG >= 5) {
+          if (Math.abs(weightG - icedCupLastW) > 1.5) {
+            icedCupLastW = weightG;
+            icedCupStableSince = now;
+          } else if (!icedCupStableSince) {
+            icedCupStableSince = now;
+          }
+          const heldSec = ((now - icedCupStableSince) / 1000).toFixed(1);
+          statusEl.textContent = `컵 감지됨 (${heldSec}s / 2.0s)`;
+          if (now - icedCupStableSince >= 2000) {
+            icedCupStableSince = 0;
+            icedCupLastW = 0;
+            advanceIcedPhase();
+            return;
+          }
+        } else {
+          icedCupStableSince = 0;
+          icedCupLastW = 0;
+          statusEl.textContent = "컵 올려주세요";
+        }
       } else if (brewPhase === "iced_ice") {
+        const now = Date.now();
         const pct = Math.max(0, Math.min(100, (weightG / targetIce) * 100));
         titleEl.textContent = "아이스 마무리 · 3/5 얼음 담기";
         const diff = weightG - targetIce;
-        statusEl.textContent = Math.abs(diff) <= 3 ? "목표 얼음량 근접" : (diff > 3 ? `초과 (+${diff.toFixed(0)}g)` : `부족 (${diff.toFixed(0)}g)`);
+        const shortG = targetIce - weightG;
+        if (weightG > 5 && shortG >= 50) {
+          statusEl.textContent = `얼음이 부족합니다 (${shortG.toFixed(0)}g 부족)`;
+          if (!icedIceShortSpoken) {
+            icedIceShortSpoken = true;
+            speakText("얼음이 부족합니다.");
+          }
+        } else if (shortG < 50) {
+          icedIceShortSpoken = false;
+        }
+        if (weightG >= targetIce) {
+          if (!icedIceOverSince) icedIceOverSince = now;
+          const heldSec = ((now - icedIceOverSince) / 1000).toFixed(1);
+          statusEl.textContent = `얼음 충족/초과 (+${Math.max(0, diff).toFixed(0)}g) · ${heldSec}s / 2.0s`;
+          if (now - icedIceOverSince >= 2000) {
+            icedIceOverSince = 0;
+            advanceIcedPhase();
+            return;
+          }
+        } else {
+          icedIceOverSince = 0;
+          if (!(weightG > 5 && shortG >= 50)) {
+            statusEl.textContent = `부족 (${diff.toFixed(0)}g)`;
+          }
+        }
         subEl.textContent = `목표 얼음 ${targetIce}g · ${Math.round(pct)}%`;
-        hintEl.textContent = `레시피 얼음량 ${targetIce}g만큼 담은 뒤 [얼음 영점 잡고 커피 붓기]를 누르세요.`;
+        hintEl.textContent = `레시피 얼음 ${targetIce}g만큼 담아주세요. 초과된 무게로 2초 이상 유지되면 추출액 붓기 단계로 넘어갑니다.`;
         nextBtn.textContent = "얼음 영점 잡고 커피 붓기";
         fillEl.style.height = pct + "%";
         if (Math.abs(diff) <= 3) fillEl.classList.add("perfect");
@@ -4636,6 +4686,18 @@
     document.getElementById("fsNextBtn")?.addEventListener("click", nextStep);
     document.getElementById("fsResetBtn")?.addEventListener("click", () => {
       if (recipeMode) {
+        const recipeIce = parseFloat(activeRecipe?.iceG) || 0;
+        const isServerIced = recipeIce > 0 && activeRecipe?.iceMode === "server";
+        if (isServerIced) {
+          brewCompleted = true;
+          clearInterval(timerInterval);
+          timerInterval = null;
+          releaseWakeLock();
+          playStepSound("finish");
+          speakText("추출을 종료하고 레시피 화면으로 돌아갑니다.");
+          closeBrewOverlay();
+          return;
+        }
         openFinishChoiceFloat();
       } else {
         resetTimer();
@@ -4647,10 +4709,38 @@
     });
     document.getElementById("fsChoiceNextStepBtn")?.addEventListener("click", () => {
       closeFinishChoiceFloat();
+      const recipeIce = parseFloat(activeRecipe?.iceG) || 0;
+      const isCupIced = recipeIce > 0 && activeRecipe?.iceMode !== "server";
+      if (recipeMode && isCupIced) {
+        brewCompleted = true;
+        finishedNotified = true;
+        clearInterval(timerInterval);
+        timerInterval = null;
+        releaseWakeLock();
+        playStepSound("finish");
+        brewPhase = "iced_remove";
+        icedCupG = 0;
+        icedIceG = 0;
+        icedCoffeeG = 0;
+        icedCupStableSince = 0;
+        icedCupLastW = 0;
+        icedIceOverSince = 0;
+        icedIceShortSpoken = false;
+        setOverlayPhaseUI();
+        renderIcedPanel();
+        speakText("드리퍼와 서버를 제거하고 영점을 잡아 주세요.");
+        return;
+      }
       nextStep();
     });
     document.getElementById("fsChoiceFullFinishBtn")?.addEventListener("click", () => {
       closeFinishChoiceFloat();
+      const recipeIce = parseFloat(activeRecipe?.iceG) || 0;
+      const isServerIced = recipeIce > 0 && activeRecipe?.iceMode === "server";
+      if (recipeMode && isServerIced) {
+        closeBrewOverlay();
+        return;
+      }
       finishBrew("추출 완전종료");
     });
     document.getElementById("fsPrepTareBtn")?.addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
