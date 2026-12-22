@@ -1836,7 +1836,7 @@
         <span class="mode-card-desc">저울 모드</span>
       </button>
     </div>
-    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;">v 0.2</div>
+    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;">v 0.3</div>
   </div>
   <script>
     setTimeout(function () {
@@ -3176,17 +3176,25 @@
       logBle(reason + " 완료");
       renderSteps();
     }
+    let finalLiftOffSince = 0;
     function evaluateFinalStepLiftOff() {
       if (!activeRecipe || !activeRecipe.steps?.length || brewCompleted) return;
       const isLastStep = stepIdx === activeRecipe.steps.length - 1;
-      if (!isLastStep) return;
+      if (!isLastStep) { finalLiftOffSince = 0; return; }
       if (weightG > peakWeightG) peakWeightG = weightG;
-      if (weightG < 0 || rawWeightG < 0) return;
+      if (weightG < 0 || rawWeightG < 0) { finalLiftOffSince = 0; return; }
       const lastStep = activeRecipe.steps[stepIdx];
-      const reachedTarget = peakWeightG >= Math.max(10, lastStep.targetG * 0.75);
-      const liftedOff = peakWeightG >= 25 && weightG >= 0 && weightG <= peakWeightG * 0.35;
+      const reachedTarget = peakWeightG >= Math.max(10, lastStep.targetG * 0.85);
+      const liftedOff = peakWeightG >= 25 && weightG >= 0 && weightG <= peakWeightG * 0.30;
+      const minTimeSec = Math.max(60, (parseInt(lastStep.sec, 10) || 120) - 10);
       if (reachedTarget && liftedOff) {
-        finishBrew("서버/드리퍼 분리 감지 — 추출 자동 종료");
+        if (!finalLiftOffSince) finalLiftOffSince = Date.now();
+        if (Date.now() - finalLiftOffSince >= 2500 && timerSec >= minTimeSec) {
+          finalLiftOffSince = 0;
+          finishBrew("서버/드리퍼 분리 감지 — 추출 자동 종료");
+        }
+      } else {
+        finalLiftOffSince = 0;
       }
     }
     let rawWeightG = 0;
@@ -3239,7 +3247,17 @@
       }
       let nextG = Number((rawWeightG - tareOffsetG).toFixed(1));
       if (Math.abs(nextG) <= 0.2) nextG = 0.0;
-      if (nextG < -5.0 && (brewCompleted || stepIdx >= (activeRecipe?.steps?.length || 1) - 1)) {
+      // 순간적인 0g 튀는 현상 방지: 이전 무게가 20g 이상인데 갑자기 1g 이하로 1회만 떨어지면 노이즈로 무시 (1.2초 지속 시에만 실제 분리로 인정)
+      if (brewPhase === "pouring" && prevWeightG >= 20 && nextG <= 1.0) {
+        if (!window.__dropZeroSince) window.__dropZeroSince = now;
+        if (now - window.__dropZeroSince < 1200) {
+          logBle(`DROP_FILTER: ${prevWeightG.toFixed(1)}g → ${nextG.toFixed(1)}g 순간 0g 무시`);
+          return;
+        }
+      } else {
+        window.__dropZeroSince = 0;
+      }
+      if (nextG < -5.0 && brewPhase !== "prep_rinsing_dump" && (brewCompleted || stepIdx >= (activeRecipe?.steps?.length || 1) - 1)) {
         tareOffsetG = rawWeightG;
         prevWeightG = 0;
         nextG = 0.0;
@@ -3697,7 +3715,7 @@
     }
     function resetBrewSession() {
       clearPrepTimers();
-      prepLastWeight = 0; prepStableSince = 0; prepRinsingStarted = false; prepRinsingLastChangeAt = 0; prepRinsingFlowStartAt = 0; prepRinsingFlowStopAt = 0; prepMeasured = { server: 0, dripper: 0, rinsing: 0 };
+      prepLastWeight = 0; prepStableSince = 0; prepRinsingStarted = false; prepRinsingLastChangeAt = 0; prepRinsingFlowStartAt = 0; prepRinsingFlowStopAt = 0; prepMeasured = { server: 0, dripper: 0, rinsing: 0 }; prepRinsingDumpRemoved = false; prepRinsingDumpStableSince = 0; finalLiftOffSince = 0; window.__dropZeroSince = 0;
       stopWeighMonitor();
       clearInterval(timerInterval);
       timerInterval = null;
@@ -4039,6 +4057,8 @@
     let prepRinsingFlowStartAt = 0;
     let prepRinsingFlowStopAt = 0;
     let prepMeasured = { server: 0, dripper: 0, rinsing: 0 };
+    let prepRinsingDumpRemoved = false;
+    let prepRinsingDumpStableSince = 0;
 
     function clearPrepTimers() {
       if (prepTimer) { clearInterval(prepTimer); prepTimer = null; }
@@ -4099,11 +4119,24 @@
         fill.style.height = Math.min(100, (shownW / 150) * 100) + "%";
         floatBtn?.classList.add("hidden");
       } else if (brewPhase === "prep_rinsing") {
-        lbl.textContent = "사전 준비 · 3/3 린싱";
-        st.textContent = prepRinsingStarted ? (prepRinsingFlowStopAt ? "유량·유속 정지 대기 중 (3초)" : "린싱 유량·유속 변화 감지됨") : (prepRinsingFlowStartAt ? "유량·유속 변화 감지 중 (3초 이상)" : "필터 넣고 린싱 시작");
-        sub.textContent = prepRinsingStarted ? `유속 ${flowGps.toFixed(1)} g/s · ${shownW.toFixed(1)}g` : `유속 ${flowGps.toFixed(1)} g/s`;
-        hint.textContent = "유량과 유속 변화가 3초 이상 이어진 뒤 멈추고 3초가 지나면 자동 영점 후 린싱 완료로 진행됩니다.";
-        fill.style.height = Math.min(100, (shownW / 120) * 100) + "%";
+        lbl.textContent = "사전 준비 · 3/4 린싱";
+        st.textContent = prepRinsingStarted ? (prepRinsingFlowStopAt ? "물 흐름 정지 확인 중 (2.5초)" : "린싱 물 투입 감지됨") : "필터 넣고 린싱 시작 (얇은 물줄기 감지)";
+        sub.textContent = `누적 ${shownW.toFixed(1)}g · 유속 ${flowGps.toFixed(1)} g/s`;
+        hint.textContent = "누적 무게가 +3g 이상 증가하면 린싱 시작으로 감지합니다. 얇은 물줄기로 천천히 부어도 되며, 무게 변화가 2.5초간 멈추면 [물 버리기] 단계로 이동합니다.";
+        fill.style.height = Math.min(100, (shownW / 100) * 100) + "%";
+        floatBtn?.classList.add("hidden");
+      } else if (brewPhase === "prep_rinsing_dump") {
+        const expectedTotal = (prepMeasured.server || 0) + (prepMeasured.dripper || 0);
+        const curAbs = Math.max(0, rawWeightG);
+        lbl.textContent = "사전 준비 · 4/4 린싱 물 버리기";
+        st.textContent = prepRinsingDumpRemoved
+          ? (prepRinsingDumpStableSince ? "무게 확인 중 · 잠시 후 다음 단계" : "드리퍼+서버 다시 올려주세요")
+          : "드리퍼와 서버를 들어 물을 버려주세요";
+        sub.textContent = prepRinsingDumpRemoved
+          ? `현재 ${curAbs.toFixed(1)}g / 예상 ${expectedTotal.toFixed(1)}g`
+          : `예상 복귀 무게: ${expectedTotal.toFixed(0)}g (±25g)`;
+        hint.textContent = "드리퍼와 서버를 모두 들어 린싱 물을 버린 뒤 다시 올리면, 미리 측정한 드리퍼+서버 무게(오차범위 이내)를 확인해 자동으로 다음 단계로 넘어갑니다.";
+        fill.style.height = expectedTotal > 0 ? Math.min(100, (curAbs / expectedTotal) * 100) + "%" : "0%";
         floatBtn?.classList.add("hidden");
       } else if (brewPhase === "prep_rinsing_done") {
         const needsServerIce = (activeRecipe?.iceMode === "server") && ((parseFloat(activeRecipe?.iceG) || 0) > 0);
@@ -4152,10 +4185,16 @@
         speakText("필터를 넣고 린싱을 시작해 주세요.");
       } else if (brewPhase === "prep_rinsing") {
         prepMeasured.rinsing = Math.max(0, weightG);
-        applySoftTare("린싱 완료 영점");
+        brewPhase = "prep_rinsing_dump";
+        prepRinsingDumpRemoved = false;
+        prepRinsingDumpStableSince = 0;
+        setOverlayPhaseUI();
+        speakText("린싱이 끝났습니다. 드리퍼와 서버를 들어 물을 버리고 다시 올려 주세요.");
+      } else if (brewPhase === "prep_rinsing_dump") {
+        applySoftTare("물 버리기 완료 영점");
         brewPhase = "prep_rinsing_done";
         setOverlayPhaseUI();
-        speakText("린싱이 완료되었습니다. 가운데 버튼을 눌러 원두 계량으로 넘어가세요.");
+        speakText("물 버리기가 완료되었습니다. 가운데 버튼을 눌러 원두 계량으로 넘어가세요.");
       } else if (brewPhase === "prep_rinsing_done") {
         const needsServerIce = (activeRecipe?.iceMode === "server") && ((parseFloat(activeRecipe?.iceG) || 0) > 0);
         if (needsServerIce) {
@@ -4229,34 +4268,62 @@
           renderPrepPanel();
         }
       } else if (brewPhase === "prep_rinsing") {
-        const hasFlowChange = (flowGps >= 0.35) || (diff >= 0.4);
-        if (diff >= 0.2) prepLastWeight = weightG;
+        // 얇은 물줄기(조절밸브) 대응: 순수 누적 무게 변화(+3g 이상)로 린싱 시작 감지
+        const curW = Math.max(0, weightG);
         if (!prepRinsingStarted) {
-          if (hasFlowChange) {
-            if (!prepRinsingFlowStartAt) prepRinsingFlowStartAt = now;
-            if (now - prepRinsingFlowStartAt >= 3000) {
-              prepRinsingStarted = true;
-              prepRinsingFlowStopAt = 0;
-            }
-          } else {
-            prepRinsingFlowStartAt = 0;
+          if (curW >= 3.0) {
+            prepRinsingStarted = true;
+            prepLastWeight = curW;
+            prepRinsingFlowStopAt = 0;
+            logBle(`린싱 시작 감지 (누적 ${curW.toFixed(1)}g)`);
           }
           renderPrepPanel();
           return;
         }
-        if (hasFlowChange) {
+        if (Math.abs(curW - prepLastWeight) >= 0.4) {
+          prepLastWeight = curW;
           prepRinsingFlowStopAt = 0;
         } else {
           if (!prepRinsingFlowStopAt) prepRinsingFlowStopAt = now;
-          if (now - prepRinsingFlowStopAt >= 3000) {
-            prepMeasured.rinsing = Math.max(0, weightG);
-            applySoftTare("린싱 완료 자동 영점");
-            if (bleWriteChar || bleWriteChars.length) sendCmd(0x0D, "린싱영점(0x0D)").catch(() => {});
-            brewPhase = "prep_rinsing_done";
+          if (now - prepRinsingFlowStopAt >= 2500) {
+            prepMeasured.rinsing = curW;
+            brewPhase = "prep_rinsing_dump";
+            prepRinsingDumpRemoved = false;
+            prepRinsingDumpStableSince = 0;
             playStepSound("next");
-            speakText("린싱이 완료되었습니다. 가운데 버튼을 눌러 원두 계량으로 넘어가세요.");
+            speakText("린싱이 끝났습니다. 드리퍼와 서버를 들어 물을 버리고 다시 올려 주세요.");
             setOverlayPhaseUI();
           }
+        }
+        renderPrepPanel();
+      } else if (brewPhase === "prep_rinsing_dump") {
+        const expectedTotal = (prepMeasured.server || 0) + (prepMeasured.dripper || 0);
+        const curAbs = Math.max(0, rawWeightG);
+        if (!prepRinsingDumpRemoved) {
+          if (curAbs <= 15 || weightG <= -(expectedTotal * 0.5)) {
+            prepRinsingDumpRemoved = true;
+            prepRinsingDumpStableSince = 0;
+            logBle("린싱 물 버리기: 서버·드리퍼 분리 감지");
+          }
+          renderPrepPanel();
+          return;
+        }
+        // 미리 측정한 드리퍼+서버 무게 기준 오차범위(±25g, 최소 ±15%) 이내로 복귀 시 자동 영점 및 다음 단계
+        const tol = Math.max(25, expectedTotal * 0.15);
+        const matched = expectedTotal > 0 ? Math.abs(curAbs - expectedTotal) <= tol : curAbs >= 30;
+        if (matched) {
+          if (!prepRinsingDumpStableSince) prepRinsingDumpStableSince = now;
+          if (now - prepRinsingDumpStableSince >= 1000) {
+            prepRinsingDumpStableSince = 0;
+            applySoftTare("물 버리기 후 자동 영점");
+            if (bleWriteChar || bleWriteChars.length) sendCmd(0x0D, "물버리기영점(0x0D)").catch(() => {});
+            brewPhase = "prep_rinsing_done";
+            playStepSound("next");
+            speakText("무게 확인 완료. 가운데 버튼을 눌러 원두 계량으로 넘어가세요.");
+            setOverlayPhaseUI();
+          }
+        } else {
+          prepRinsingDumpStableSince = 0;
         }
         renderPrepPanel();
       }
