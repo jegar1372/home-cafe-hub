@@ -3412,7 +3412,9 @@
       }
       try {
         bleDevice = await navigator.bluetooth.requestDevice({
-          acceptAllDevices: true,
+          filters: [
+            { namePrefix: "TIMEMORE_Dot" }
+          ],
           optionalServices: [
             0x181D, "0000181d-0000-1000-8000-00805f9b34fb", // Weight Scale
             0x180F, "0000180f-0000-1000-8000-00805f9b34fb", // Battery Service
