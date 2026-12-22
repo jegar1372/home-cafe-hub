@@ -1545,6 +1545,7 @@
     }
     .ref-chart-legend .lg-w::before { background: #3b82f6; }
     .ref-chart-legend .lg-f::before { background: #10b981; }
+    .ref-chart-legend .lg-v::before { background: #f59e0b; }
 
     .bottom-nav {
       position: fixed;
@@ -1835,7 +1836,7 @@
         <span class="mode-card-desc">저울 모드</span>
       </button>
     </div>
-    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;">v 0.1</div>
+    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;">v 0.2</div>
   </div>
   <script>
     setTimeout(function () {
@@ -2114,9 +2115,17 @@
             <button type="button" id="settingsBleConnectBtn" class="primary" style="flex:1;padding:11px;">BLE 저울 연결</button>
             <button type="button" id="settingsBleDisconnectBtn" class="danger hidden" style="flex:1;padding:11px;">연결 해제</button>
           </div>
-          <div class="row" style="gap:8px;">
+          <div class="row" style="gap:8px;margin-bottom:8px;">
             <button type="button" id="settingsTareBtn" style="flex:1;padding:10px;">영점 (Tare)</button>
             <button type="button" id="settingsBattBtn" style="flex:1;padding:10px;">배터리 확인</button>
+          </div>
+          <button type="button" id="settingsDiagToggleBtn" style="width:100%;padding:9px 12px;font-size:0.84rem;border-radius:10px;">BLE 정보 · 진단 로그 보기</button>
+          <div class="fs-diag-bar hidden" id="fsDiagBar" style="margin-top:10px;">
+            <div class="fs-diag-head">
+              <span id="fsDiagStatus">BLE 진단 · 대기</span>
+              <button type="button" id="fsDiagCloseBtn" style="padding:2px 8px;font-size:0.7rem;border-radius:6px;">닫기</button>
+            </div>
+            <div class="fs-diag-body" id="fsDiagLog" style="max-height:140px;">로그 대기 중...</div>
           </div>
         </div>
 
@@ -2380,18 +2389,16 @@
         </div>
       </div>
       <div class="ref-chart-card">
-        <canvas id="brewTelemetryChart" height="125"></canvas>
+        <canvas id="brewTelemetryChart" height="130"></canvas>
         <div class="ref-chart-legend">
-          <span class="lg-w">무게</span>
-          <span class="lg-f">유량</span>
+          <span class="lg-w">무게 (g)</span>
+          <span class="lg-f">유량 (g/s)</span>
+          <span class="lg-v">유속 (평균 g/s)</span>
         </div>
-      </div>
-      <div class="fs-diag-bar" id="fsDiagBar">
-        <div class="fs-diag-head">
-          <span id="fsDiagStatus">BLE 진단 · 대기</span>
-          <button type="button" id="fsDiagToggleBtn" style="padding:2px 8px;font-size:0.7rem;border-radius:6px;">접기</button>
+        <div id="brewAvgFlowSummary" style="margin-top:8px;padding-top:8px;border-top:1px solid #242424;display:flex;justify-content:center;align-items:center;gap:14px;font-size:0.84rem;color:#e8ddd3;">
+          <span>평균 유속: <strong id="brewAvgFlowVal" style="color:#f59e0b;font-variant-numeric:tabular-nums;">0.00 g/s</strong></span>
+          <span class="muted" style="font-size:0.76rem;">(실제 푸어 구간 기준)</span>
         </div>
-        <div class="fs-diag-body" id="fsDiagLog">로그 대기 중...</div>
       </div>
       </div>
 
@@ -4517,8 +4524,11 @@
         telemetryChart.data.labels = [];
         telemetryChart.data.datasets[0].data = [];
         telemetryChart.data.datasets[1].data = [];
+        if (telemetryChart.data.datasets[2]) telemetryChart.data.datasets[2].data = [];
         telemetryChart.update("none");
       }
+      const avgFlowResetEl = document.getElementById("brewAvgFlowVal");
+      if (avgFlowResetEl) avgFlowResetEl.textContent = "0.00 g/s";
       setOverlayPhaseUI();
       renderTimer();
       renderSteps();
@@ -4666,11 +4676,17 @@
     document.getElementById("fsInfoFloat")?.addEventListener("click", (e) => {
       if (e.target.id === "fsInfoFloat") closeFsInfoFloat();
     });
-    document.getElementById("fsDiagToggleBtn")?.addEventListener("click", (e) => {
-      const body = document.getElementById("fsDiagLog");
-      if (!body) return;
-      const hidden = body.classList.toggle("hidden");
-      e.currentTarget.textContent = hidden ? "펼치기" : "접기";
+    document.getElementById("settingsDiagToggleBtn")?.addEventListener("click", (e) => {
+      const bar = document.getElementById("fsDiagBar");
+      if (!bar) return;
+      const hidden = bar.classList.toggle("hidden");
+      e.currentTarget.textContent = hidden ? "BLE 정보 · 진단 로그 보기" : "BLE 정보 · 진단 로그 숨기기";
+    });
+    document.getElementById("fsDiagCloseBtn")?.addEventListener("click", () => {
+      const bar = document.getElementById("fsDiagBar");
+      const btn = document.getElementById("settingsDiagToggleBtn");
+      if (bar) bar.classList.add("hidden");
+      if (btn) btn.textContent = "BLE 정보 · 진단 로그 보기";
     });
     document.getElementById("fsCloseBtn")?.addEventListener("click", closeBrewOverlay);
     document.addEventListener("fullscreenchange", () => {
@@ -5381,9 +5397,29 @@
 
     let telemetryChart = null;
     const telemetryHistory = [];
+    function calcRunningAvgFlow(samples) {
+      const pouring = samples.filter(p => p.f >= 0.3);
+      if (!pouring.length) return 0;
+      return pouring.reduce((acc, p) => acc + p.f, 0) / pouring.length;
+    }
     function pushTelemetrySample() {
-      telemetryHistory.push({ t: timerSec, w: Math.max(0, weightG), f: Math.max(0, flowGps) });
+      const curFlow = Math.max(0, flowGps);
+      telemetryHistory.push({ t: timerSec, w: Math.max(0, weightG), f: curFlow });
       if (telemetryHistory.length > 180) telemetryHistory.shift();
+
+      let pouringSum = 0;
+      let pouringCnt = 0;
+      const vData = telemetryHistory.map(p => {
+        if (p.f >= 0.3) {
+          pouringSum += p.f;
+          pouringCnt += 1;
+        }
+        return pouringCnt > 0 ? Number((pouringSum / pouringCnt).toFixed(2)) : 0;
+      });
+      const avgFlow = pouringCnt > 0 ? (pouringSum / pouringCnt) : 0;
+      const avgFlowEl = document.getElementById("brewAvgFlowVal");
+      if (avgFlowEl) avgFlowEl.textContent = `${avgFlow.toFixed(2)} g/s`;
+
       const canvas = document.getElementById("brewTelemetryChart");
       if (!canvas || typeof Chart === "undefined") return;
       const labels = telemetryHistory.map(p => formatMinSec(p.t));
@@ -5396,7 +5432,8 @@
             labels,
             datasets: [
               { label: "무게", data: wData, borderColor: "#3b82f6", borderWidth: 2, pointRadius: 0, tension: 0.2, yAxisID: "y" },
-              { label: "유량", data: fData, borderColor: "#10b981", borderWidth: 2, fill: true, backgroundColor: "rgba(16,185,129,0.16)", pointRadius: 0, tension: 0.25, yAxisID: "y1" }
+              { label: "유량", data: fData, borderColor: "#10b981", borderWidth: 2, fill: true, backgroundColor: "rgba(16,185,129,0.16)", pointRadius: 0, tension: 0.25, yAxisID: "y1" },
+              { label: "유속", data: vData, borderColor: "#f59e0b", borderWidth: 2, borderDash: [4, 3], pointRadius: 0, tension: 0.2, yAxisID: "y1" }
             ]
           },
           options: {
@@ -5414,6 +5451,7 @@
         telemetryChart.data.labels = labels;
         telemetryChart.data.datasets[0].data = wData;
         telemetryChart.data.datasets[1].data = fData;
+        if (telemetryChart.data.datasets[2]) telemetryChart.data.datasets[2].data = vData;
         telemetryChart.update("none");
       }
     }
