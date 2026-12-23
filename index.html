@@ -1770,6 +1770,35 @@
       border-color: var(--accent);
       color: #fff;
     }
+    .recipe-bean-options {
+      display: grid;
+      gap: 8px;
+      margin: 0 0 10px;
+    }
+    .recipe-bean-option {
+      display: grid;
+      grid-template-columns: auto 1fr auto auto;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+    .recipe-bean-option input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+    }
+    .recipe-bean-option input[type="number"] { width: 82px; }
+    .recipe-bean-choice-list { display: grid; gap: 10px; margin: 14px 0; }
+    .recipe-bean-choice-btn {
+      width: 100%;
+      padding: 14px;
+      text-align: left;
+      border-radius: 14px;
+      font-weight: 800;
+    }
 
     /* Post-Splash Mode Select Screen */
     .mode-select-overlay {
@@ -2134,7 +2163,7 @@
       color: #a9c2ad;
       font-weight: 800;
     }
-    /* v1.4.4 custom and recipe-book recipe categories */
+    /* v1.5.4 multiple beans per recipe */
     body {
       background:
         radial-gradient(circle at 50% -10%, rgba(217,154,78,0.09), transparent 34rem),
@@ -3424,7 +3453,7 @@
         <span class="mode-card-desc">저울 모드</span>
       </button>
     </div>
-    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 1.4.4">v1.4.4</div>
+    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 1.5.4">v1.5.4</div>
   </div>
   <script>
     setTimeout(function () {
@@ -3647,10 +3676,6 @@
             </select>
           </label>
           <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
-            <span>클릭</span>
-            <input id="recClicks" type="number" step="0.5" value="32" style="width:82px;" />
-          </label>
-          <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
             <span>원두량g</span>
             <input id="recBeanDose" type="number" step="0.5" value="17" style="width:82px;" />
           </label>
@@ -3681,16 +3706,14 @@
             <span>그라인더</span>
             <select id="recGrinderSelect" style="flex:1;"></select>
           </label>
-          <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);flex:1;min-width:140px;">
-            <span>원두</span>
-            <select id="recBeanSelect" style="flex:1;"></select>
-          </label>
           <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);flex:1;min-width:130px;">
             <span>드리퍼</span>
             <input id="recDripper" type="text" placeholder="예: V60, 칼리타" style="flex:1;min-width:0;" />
           </label>
           <span id="recPreviewMicron" class="badge">예상 - μm</span>
         </div>
+        <div class="muted" style="margin-bottom:6px;">원두 (여러 개 선택 가능 · 원두마다 클릭 입력)</div>
+        <div id="recBeanOptions" class="recipe-bean-options"></div>
 
         <div class="row" style="justify-content:space-between;margin-bottom:6px;">
           <span class="muted">블루밍 · 푸어 단계별 입력 (단계명 / 목표 분·초 / 푸어양g → 누적 자동합산)</span>
@@ -3705,6 +3728,17 @@
           <button type="button" id="cancelEditRecipeBtn">취소</button>
           <button id="saveRecipeBtn" class="primary">레시피 저장</button>
         </div>
+      </div>
+    </div>
+
+    <div id="recipeBeanChoiceModal" class="recipe-modal hidden" role="dialog" aria-modal="true" aria-label="사용할 원두 선택">
+      <div class="recipe-modal-card">
+        <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+          <h2 id="recipeBeanChoiceTitle" style="margin:0;">사용할 원두 선택</h2>
+          <button type="button" id="closeRecipeBeanChoiceBtn">닫기</button>
+        </div>
+        <div class="muted">등록된 원두 중 이번 추출에 사용할 원두를 고르세요.</div>
+        <div id="recipeBeanChoiceList" class="recipe-bean-choice-list"></div>
       </div>
     </div>
 
@@ -4236,7 +4270,7 @@
       }
       return JSON.parse(JSON.stringify(obj));
     }
-    const APP_VERSION = "1.4.4";
+    const APP_VERSION = "1.5.4";
     const BACKUP_SCHEMA_VERSION = 2;
     const STORAGE_KEY = "homecafe_hub_v1";
     const SNAPSHOT_KEY = "homecafe_hub_preimport_snapshot_v1";
@@ -4555,6 +4589,25 @@
         ? "recipeBook"
         : "custom";
       r.clicks = finiteNumber(r.clicks, 32);
+      const rawBeanOptions = Array.isArray(r.beanOptions) ? r.beanOptions : [];
+      const seenBeans = new Set();
+      r.beanOptions = rawBeanOptions
+        .filter(option => isPlainObject(option))
+        .map(option => ({
+          beanName: String(option.beanName || option.bean || "").trim(),
+          clicks: finiteNumber(option.clicks, r.clicks)
+        }))
+        .filter(option => {
+          if (!option.beanName || seenBeans.has(option.beanName)) return false;
+          seenBeans.add(option.beanName);
+          return true;
+        });
+      if (!r.beanOptions.length) {
+        r.beanOptions = [{ beanName: r.beanName, clicks: r.clicks }];
+      }
+      const primaryOption = r.beanOptions.find(option => option.beanName === r.beanName) || r.beanOptions[0];
+      r.beanName = primaryOption.beanName;
+      r.clicks = primaryOption.clicks;
       r.beanDoseG = finiteNumber(r.beanDoseG, 17);
       r.temp = finiteNumber(r.temp, 90);
       const targetTotalSec = finiteNumber(r.targetTotalSec);
@@ -5176,15 +5229,33 @@
       if (!beanName || beanName === "ALL") return all;
       return all.filter(m => (m.bean || "기본 블랜드") === beanName);
     }
-    function getRecipeMicron(recipe) {
+    function getRecipeBeanOptions(recipe) {
+      const raw = Array.isArray(recipe?.beanOptions) && recipe.beanOptions.length
+        ? recipe.beanOptions
+        : [{ beanName: recipe?.beanName || "기본 블랜드", clicks: recipe?.clicks ?? 32 }];
+      const seen = new Set();
+      return raw
+        .map(option => ({
+          beanName: String(option?.beanName || option?.bean || "").trim(),
+          clicks: finiteNumber(option?.clicks, recipe?.clicks ?? 32)
+        }))
+        .filter(option => {
+          if (!option.beanName || seen.has(option.beanName)) return false;
+          seen.add(option.beanName);
+          return true;
+        });
+    }
+    function getRecipeMicron(recipe, beanOption = null) {
+      const option = beanOption || getRecipeBeanOptions(recipe)[0] || { beanName: recipe?.beanName || "ALL", clicks: recipe?.clicks ?? 32 };
       const g = state.grinders.find(x => x.id === recipe.grinderId)
         || state.grinders.find(x => x.name === recipe.grinderName)
         || currentGrinder();
-      const beanName = recipe.beanName || "ALL";
+      const beanName = option.beanName || "ALL";
+      const clicks = finiteNumber(option.clicks, recipe.clicks ?? 32);
       const all = g?.measurements || [];
       const exact = all.filter(m => (m.bean || "기본 블랜드") === beanName);
-      const exactMeta = predictionMeta(exact, recipe.clicks);
-      const allMeta = predictionMeta(all, recipe.clicks);
+      const exactMeta = predictionMeta(exact, clicks);
+      const allMeta = predictionMeta(all, clicks);
       const useExact = exactMeta.distinctCount >= 2;
       const pool = useExact ? exact : all;
       const meta = useExact ? exactMeta : allMeta;
@@ -5195,8 +5266,9 @@
         basis: useExact ? `${beanName} 실측 기준` : (meta.distinctCount >= 2 ? "원두 실측 부족 · 전체 원두 기준" : "실측 부족"),
         extrapolated: meta.extrapolatedClick,
         sampleCount: meta.rawCount,
-        micron: predictMicron(recipe.clicks, pool, "interp"),
-        errPlusMinus: predictError(recipe.clicks, pool)
+        clicks,
+        micron: predictMicron(clicks, pool, "interp"),
+        errPlusMinus: predictError(clicks, pool)
       };
     }
     function renderGrinderUI() {
@@ -5366,7 +5438,7 @@
       if (!targetBean || targetBean === "ALL") return;
       const g = currentGrinder();
       const count = g.measurements.filter(m => (m.bean || "기본 블랜드") === targetBean).length;
-      const linkedRecipes = state.recipes.filter(r => (r.beanName || "") === targetBean).length;
+      const linkedRecipes = state.recipes.filter(r => getRecipeBeanOptions(r).some(option => option.beanName === targetBean)).length;
       const recipeNote = linkedRecipes
         ? `\n연결된 레시피 ${linkedRecipes}개는 삭제되지 않지만, 이 원두 실측이 없어 전체 원두 기준으로 예측됩니다.`
         : "";
@@ -5404,9 +5476,9 @@
     function syncGrinderLinkedViews() {
       const g = currentGrinder();
       const curRecG = document.getElementById("recGrinderSelect")?.value;
-      const curRecB = document.getElementById("recBeanSelect")?.value;
+      const curRecBeans = typeof getSelectedRecipeBeanOptions === "function" ? getSelectedRecipeBeanOptions() : [];
       const targetGId = editingRecipeId ? curRecG : g.id;
-      populateRecipeSelectors(targetGId, curRecB);
+      populateRecipeSelectors(targetGId, curRecBeans);
       renderRecipes();
       renderSteps();
     }
@@ -8328,7 +8400,8 @@
     function validateRecipeDraft() {
       const errors = [];
       const name = document.getElementById("recName")?.value.trim() || "";
-      const clicks = parseFloat(document.getElementById("recClicks")?.value);
+      const beanOptions = getSelectedRecipeBeanOptions();
+      const clicks = beanOptions[0]?.clicks;
       const beanDoseG = parseFloat(document.getElementById("recBeanDose")?.value);
       const temp = parseFloat(document.getElementById("recTemp")?.value);
       const brewType = document.getElementById("recType")?.value === "hot" ? "hot" : "iced";
@@ -8345,12 +8418,14 @@
         : null;
       const grinderId = document.getElementById("recGrinderSelect")?.value || currentGrinder().id;
       const grinderObj = state.grinders.find(g => g.id === grinderId) || currentGrinder();
-      const beanName = document.getElementById("recBeanSelect")?.value || "";
+      const beanName = beanOptions[0]?.beanName || "";
       const registeredBeans = getGrinderBeans(grinderObj);
       if (!name) errors.push("레시피 이름을 입력하세요.");
-      if (!beanName) errors.push("원두관리에 등록된 원두를 먼저 선택하세요.");
-      else if (!editingRecipeId && !registeredBeans.includes(beanName)) errors.push("선택한 그라인더의 원두관리에 등록된 원두만 사용할 수 있습니다.");
-      if (!(clicks > 0)) errors.push("클릭은 0보다 큰 값이어야 합니다.");
+      if (!beanOptions.length) errors.push("원두관리에 등록된 원두를 하나 이상 선택하세요.");
+      else if (!editingRecipeId && beanOptions.some(option => !registeredBeans.includes(option.beanName))) errors.push("선택한 그라인더의 원두관리에 등록된 원두만 사용할 수 있습니다.");
+      beanOptions.forEach(option => {
+        if (!(option.clicks > 0)) errors.push(`${option.beanName} 클릭은 0보다 큰 값이어야 합니다.`);
+      });
       if (!(beanDoseG > 0)) errors.push("원두량은 0보다 큰 값이어야 합니다.");
       if (!(temp >= 0 && temp <= 110)) errors.push("물온도는 0~110℃ 범위로 입력하세요.");
       if (brewType === "iced" && !(iceG >= 0)) errors.push("얼음량은 0 이상의 값이어야 합니다.");
@@ -8369,7 +8444,7 @@
         else totalWaterG += pourG;
         if (Number.isFinite(sec)) prevSec = sec;
       });
-      return { errors, name, clicks, beanDoseG, temp, brewType, category, iceG, iceMode, targetTotalSec, totalWaterG, grinderId, beanName };
+      return { errors, name, clicks, beanDoseG, temp, brewType, category, iceG, iceMode, targetTotalSec, totalWaterG, grinderId, beanName, beanOptions };
     }
     function updateRecipeFormSummary() {
       const summary = document.getElementById("recipeFormSummary");
@@ -8440,7 +8515,6 @@
         cancelBtn.classList.remove("hidden");
         newModeBtn.classList.remove("hidden");
         document.getElementById("recName").value = recipe.name || "";
-        document.getElementById("recClicks").value = recipe.clicks ?? 32;
         document.getElementById("recBeanDose").value = recipe.beanDoseG ?? 17;
         document.getElementById("recTemp").value = recipe.temp ?? 90;
         document.getElementById("recTargetMin").value = recipe.targetTotalSec ? Math.floor(recipe.targetTotalSec / 60) : "";
@@ -8458,7 +8532,7 @@
         document.getElementById("recNote").value = recipe.note || "";
         populateRecipeSelectors(
           recipe.grinderId || state.grinders.find(x => x.name === recipe.grinderName)?.id || currentGrinder().id,
-          recipe.beanName || "기본 블랜드"
+          getRecipeBeanOptions(recipe)
         );
         draftSteps = recipe.steps?.length ? stepsToPourDrafts(recipe.steps) : cloneData(defaultDraftSteps);
       } else {
@@ -8468,7 +8542,6 @@
         cancelBtn.classList.add("hidden");
         newModeBtn.classList.add("hidden");
         document.getElementById("recName").value = "";
-        document.getElementById("recClicks").value = 32;
         document.getElementById("recBeanDose").value = 17;
         document.getElementById("recTemp").value = 90;
         document.getElementById("recTargetMin").value = "";
@@ -8484,7 +8557,10 @@
         const dripElNew = document.getElementById("recDripper");
         if (dripElNew) dripElNew.value = "";
         document.getElementById("recNote").value = "";
-        populateRecipeSelectors(currentGrinder().id, activeBeanFilter !== "ALL" ? activeBeanFilter : null);
+        populateRecipeSelectors(
+          currentGrinder().id,
+          activeBeanFilter !== "ALL" ? [{ beanName: activeBeanFilter, clicks: 32 }] : null
+        );
         draftSteps = cloneData(defaultDraftSteps);
       }
       updateRecipePreviewMicron();
@@ -8505,7 +8581,7 @@
       updateRecipeFormSummary();
     }
     document.getElementById("recType")?.addEventListener("change", syncRecIceModeVisibility);
-    ["recName", "recClicks", "recBeanDose", "recTemp", "recTargetMin", "recTargetSec", "recIceG", "recIceMode"].forEach(id => {
+    ["recName", "recBeanDose", "recTemp", "recTargetMin", "recTargetSec", "recIceG", "recIceMode"].forEach(id => {
       document.getElementById(id)?.addEventListener("input", updateRecipeFormSummary);
       document.getElementById(id)?.addEventListener("change", updateRecipeFormSummary);
     });
@@ -8527,60 +8603,89 @@
       if (e.target.id === "recipeModal") closeRecipeModal();
     });
 
-    function populateRecipeSelectors(selectedGrinderId = null, selectedBeanName = null) {
+    function getSelectedRecipeBeanOptions() {
+      return [...document.querySelectorAll(".recipe-bean-option")].flatMap(row => {
+        const check = row.querySelector(".rec-bean-check");
+        if (!check?.checked) return [];
+        return [{
+          beanName: row.dataset.beanName || "",
+          clicks: parseFloat(row.querySelector(".rec-bean-clicks")?.value)
+        }];
+      }).filter(option => option.beanName);
+    }
+    function populateRecipeSelectors(selectedGrinderId = null, selectedBeanOptions = null) {
       const gSel = document.getElementById("recGrinderSelect");
-      const bSel = document.getElementById("recBeanSelect");
-      if (!gSel || !bSel) return;
+      const box = document.getElementById("recBeanOptions");
+      if (!gSel || !box) return;
       gSel.innerHTML = state.grinders.map(g => `<option value="${escapeAttr(g.id)}">${escapeAttr(g.name)}</option>`).join("");
       const targetG = state.grinders.find(g => g.id === selectedGrinderId) || currentGrinder();
       gSel.value = targetG.id;
 
       const beans = getGrinderBeans(targetG);
-      const legacyBean = editingRecipeId && selectedBeanName && !beans.includes(selectedBeanName)
-        ? selectedBeanName
-        : "";
-      if (beans.length || legacyBean) {
-        bSel.innerHTML = beans.map(b => `<option value="${escapeAttr(b)}">${escapeAttr(b)}</option>`).join("")
-          + (legacyBean ? `<option value="${escapeAttr(legacyBean)}">${escapeAttr(legacyBean)} (원두관리 미등록)</option>` : "");
-        bSel.disabled = false;
-        bSel.value = selectedBeanName && (beans.includes(selectedBeanName) || legacyBean)
-          ? selectedBeanName
-          : (beans[0] || legacyBean);
+      let selected = Array.isArray(selectedBeanOptions)
+        ? selectedBeanOptions
+        : (selectedBeanOptions ? [{ beanName: selectedBeanOptions, clicks: 32 }] : []);
+      selected = selected
+        .map(option => ({
+          beanName: String(option?.beanName || option?.bean || "").trim(),
+          clicks: finiteNumber(option?.clicks, 32)
+        }))
+        .filter(option => option.beanName);
+      const legacyBeans = editingRecipeId
+        ? selected.map(option => option.beanName).filter(bean => !beans.includes(bean))
+        : [];
+      const allBeans = [...beans, ...legacyBeans];
+      if (!selected.length && beans.length) {
+        selected = [{ beanName: beans[0], clicks: 32 }];
+      }
+      const selectedMap = new Map(selected.map(option => [option.beanName, option.clicks]));
+      if (!allBeans.length) {
+        box.innerHTML = `<div class="muted" style="padding:10px;border:1px solid var(--border);border-radius:12px;">원두관리에서 먼저 원두를 등록하세요.</div>`;
       } else {
-        bSel.innerHTML = `<option value="">원두관리에서 먼저 등록하세요</option>`;
-        bSel.disabled = true;
-        bSel.value = "";
+        box.innerHTML = allBeans.map(bean => {
+          const checked = selectedMap.has(bean);
+          const clicks = checked ? selectedMap.get(bean) : 32;
+          const legacy = legacyBeans.includes(bean);
+          return `<label class="recipe-bean-option" data-bean-name="${escapeAttr(bean)}">
+            <input type="checkbox" class="rec-bean-check" ${checked ? "checked" : ""} aria-label="${escapeAttr(bean)} 선택" />
+            <span>${escapeAttr(bean)}${legacy ? " (원두관리 미등록)" : ""}</span>
+            <span class="muted">클릭</span>
+            <input type="number" class="rec-bean-clicks" step="0.5" min="0" value="${escapeAttr(clicks)}" aria-label="${escapeAttr(bean)} 클릭" />
+          </label>`;
+        }).join("");
+        box.querySelectorAll(".rec-bean-check, .rec-bean-clicks").forEach(el => {
+          el.addEventListener("change", () => { updateRecipePreviewMicron(); updateRecipeFormSummary(); });
+          el.addEventListener("input", () => { updateRecipePreviewMicron(); updateRecipeFormSummary(); });
+        });
       }
       updateRecipePreviewMicron();
     }
     function updateRecipePreviewMicron() {
       const gSel = document.getElementById("recGrinderSelect");
-      const bSel = document.getElementById("recBeanSelect");
       const badge = document.getElementById("recPreviewMicron");
-      if (!gSel || !bSel || !badge) return;
+      if (!gSel || !badge) return;
       const g = state.grinders.find(x => x.id === gSel.value) || currentGrinder();
-      const beanName = bSel.value || "";
-      if (!beanName) {
-        badge.textContent = "원두관리에서 원두를 먼저 등록하세요";
+      const options = getSelectedRecipeBeanOptions();
+      if (!options.length) {
+        badge.textContent = "원두를 하나 이상 선택하세요";
         return;
       }
-      const clicks = parseFloat(document.getElementById("recClicks").value);
-      const exact = getMeasurementsForBean(g, beanName);
-      const exactMeta = predictionMeta(exact, clicks);
-      const useExact = exactMeta.distinctCount >= 2;
-      const pool = useExact ? exact : (g.measurements || []);
-      const meta = predictionMeta(pool, clicks);
-      const pm = predictMicron(clicks, pool, "interp");
-      const pe = predictError(clicks, pool);
-      badge.textContent = pm != null
-        ? `예상 ${Math.round(pm)} ±${Math.round(pe ?? 0)}μm${useExact ? "" : " · 전체 원두 기준"}${meta.extrapolatedClick ? " · 외삽" : ""}`
-        : "예상 - μm · 실측 부족";
+      badge.textContent = options.map(option => {
+        const exact = getMeasurementsForBean(g, option.beanName);
+        const exactMeta = predictionMeta(exact, option.clicks);
+        const useExact = exactMeta.distinctCount >= 2;
+        const pool = useExact ? exact : (g.measurements || []);
+        const meta = predictionMeta(pool, option.clicks);
+        const pm = predictMicron(option.clicks, pool, "interp");
+        const pe = predictError(option.clicks, pool);
+        return pm != null
+          ? `${option.beanName} ${option.clicks}클릭 · 예상 ${Math.round(pm)} ±${Math.round(pe ?? 0)}μm${useExact ? "" : " · 전체 원두 기준"}${meta.extrapolatedClick ? " · 외삽" : ""}`
+          : `${option.beanName} ${option.clicks}클릭 · 예상 - μm · 실측 부족`;
+      }).join(" / ");
     }
     document.getElementById("recGrinderSelect")?.addEventListener("change", () => {
-      populateRecipeSelectors(document.getElementById("recGrinderSelect").value, null);
+      populateRecipeSelectors(document.getElementById("recGrinderSelect").value, getSelectedRecipeBeanOptions());
     });
-    document.getElementById("recBeanSelect")?.addEventListener("change", updateRecipePreviewMicron);
-    document.getElementById("recClicks")?.addEventListener("input", updateRecipePreviewMicron);
     let expandedRecipeId = null;
     let activeRecipeSubType = "iced"; // "iced" | "hot"
     let activeRecipeCategory = "custom"; // "custom" | "recipeBook"
@@ -8692,7 +8797,7 @@
         .filter(({ r }) => getRecipeCategory(r) === activeRecipeCategory)
         .filter(({ r }) => {
           if (!q) return true;
-          const info = getRecipeMicron(r);
+          const beanOptions = getRecipeBeanOptions(r);
           const totalWater = getRecipeTotalWaterG(r);
           const ratioStr = formatRecipeRatio(r.beanDoseG, totalWater);
           const stepsText = (r.steps || []).map(st => st.label || "").join(" ");
@@ -8701,9 +8806,8 @@
             formatRecipeDisplayName(r),
             r.dripper || "",
             r.beanName || "",
-            info.beanName || "",
+            beanOptions.map(option => `${option.beanName} ${option.clicks}클릭 ${option.clicks}`).join(" "),
             r.grinderName || "",
-            info.grinder?.name || "",
             r.temp != null ? `${r.temp}℃ ${r.temp}도 ${r.temp}` : "",
             r.clicks != null ? `${r.clicks}클릭 ${r.clicks}` : "",
             r.beanDoseG != null ? `${r.beanDoseG}g ${r.beanDoseG}` : "",
@@ -8726,8 +8830,9 @@
       }
       box.innerHTML = filtered.map(({ r, idx }) => {
         const isOpen = expandedRecipeId === r.id;
-        const info = getRecipeMicron(r);
-        const pm = info.micron;
+        const beanOptions = getRecipeBeanOptions(r);
+        const beanInfos = beanOptions.map(option => ({ option, info: getRecipeMicron(r, option) }));
+        const info = beanInfos[0]?.info || getRecipeMicron(r);
         let prevG = 0;
         const chips = (r.steps || []).map((st) => {
           const pG = st.pourG != null ? st.pourG : Math.max(0, (st.targetG || 0) - prevG);
@@ -8747,7 +8852,7 @@
             <div class="recipe-card-name">${escapeAttr(formatRecipeDisplayName(r))}</div>
             <div class="recipe-summary-chips">
               <span>${escapeAttr(r.beanDoseG ?? 17)}g</span>
-              <span>${escapeAttr(r.clicks)}클릭</span>
+              ${beanOptions.map(option => `<span>${escapeAttr(option.beanName)} ${escapeAttr(option.clicks)}클릭</span>`).join("")}
               <span>${escapeAttr(r.temp)}°C</span>
               <span>${escapeAttr(totalWater)}g</span>
               ${(parseFloat(r.iceG) || 0) > 0 ? `<span>얼음 ${escapeAttr(r.iceG)}g</span>` : ""}
@@ -8759,9 +8864,9 @@
           </div>
           <div class="recipe-accordion-body">
             <div class="spec-pills">
-              <span class="spec-pill">원두 ${escapeAttr(info.beanName)} (${r.beanDoseG ?? 17}g)</span>
+              <span class="spec-pill">원두량 ${r.beanDoseG ?? 17}g</span>
               <span class="spec-pill">그라인더 ${escapeAttr(info.grinder?.name || "-")}</span>
-              <span class="spec-pill click">클릭 ${r.clicks} · ${pm != null ? Math.round(pm) + " ±" + Math.round(info.errPlusMinus ?? 0) + "μm" : "-"} · ${escapeAttr(info.basis)}${info.extrapolated ? " · 외삽" : ""}</span>
+              ${beanInfos.map(({ option, info: beanInfo }) => `<span class="spec-pill click">${escapeAttr(option.beanName)} ${escapeAttr(option.clicks)}클릭 · ${beanInfo.micron != null ? Math.round(beanInfo.micron) + " ±" + Math.round(beanInfo.errPlusMinus ?? 0) + "μm" : "-"} · ${escapeAttr(beanInfo.basis)}${beanInfo.extrapolated ? " · 외삽" : ""}</span>`).join("")}
               <span class="spec-pill temp">물온도 ${r.temp}℃</span>
               ${r.targetTotalSec ? `<span class="spec-pill">목표 총시간 ${formatMinSec(r.targetTotalSec)}</span>` : ""}
               ${(parseFloat(r.iceG) || 0) > 0 ? `<span class="spec-pill temp">얼음 ${r.iceG}g (${r.iceMode === "server" ? "서버에 넣고 추출" : "얼음컵 따로"})</span>` : ""}
@@ -8783,9 +8888,40 @@
       if (!r) return;
       openRecipeModal(r);
     };
-    window.startRecipe = (idx) => {
+    function closeRecipeBeanChoice() {
+      document.getElementById("recipeBeanChoiceModal")?.classList.add("hidden");
+    }
+    document.getElementById("closeRecipeBeanChoiceBtn")?.addEventListener("click", closeRecipeBeanChoice);
+    document.getElementById("recipeBeanChoiceModal")?.addEventListener("click", (e) => {
+      if (e.target.id === "recipeBeanChoiceModal") closeRecipeBeanChoice();
+    });
+    window.startRecipe = (idx, beanOptionIndex = null) => {
+      const recipe = state.recipes[idx];
+      if (!recipe) return;
+      const beanOptions = getRecipeBeanOptions(recipe);
+      if (beanOptions.length > 1 && beanOptionIndex == null) {
+        const title = document.getElementById("recipeBeanChoiceTitle");
+        const list = document.getElementById("recipeBeanChoiceList");
+        if (title) title.textContent = `${formatRecipeDisplayName(recipe)} · 원두 선택`;
+        if (list) {
+          list.innerHTML = beanOptions.map((option, optionIdx) => {
+            const info = getRecipeMicron(recipe, option);
+            const micronText = info.micron != null ? ` · 예상 ${Math.round(info.micron)}μm` : "";
+            return `<button type="button" class="recipe-bean-choice-btn" onclick="startRecipe(${idx}, ${optionIdx})">${escapeAttr(option.beanName)} · ${escapeAttr(option.clicks)}클릭${micronText}</button>`;
+          }).join("");
+        }
+        document.getElementById("recipeBeanChoiceModal")?.classList.remove("hidden");
+        return;
+      }
+      const selected = beanOptions[beanOptionIndex ?? 0] || beanOptions[0];
+      closeRecipeBeanChoice();
       isNormalModeOverlay = false;
-      activeRecipe = state.recipes[idx];
+      activeRecipe = {
+        ...cloneData(recipe),
+        beanName: selected.beanName,
+        clicks: selected.clicks,
+        beanOptions
+      };
       recipeMode = true;
       overlayManualGo = false;
       resetBrewSession();
@@ -8831,7 +8967,7 @@
         document.getElementById("recipeFormError")?.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
       }
-      const { name, clicks, beanDoseG, temp, brewType, category, iceG, iceMode, targetTotalSec, grinderId, beanName } = validation;
+      const { name, clicks, beanDoseG, temp, brewType, category, iceG, iceMode, targetTotalSec, grinderId, beanName, beanOptions } = validation;
       const previousState = cloneData(state);
       const previousActiveRecipe = activeRecipe;
       const grinderObj = state.grinders.find(g => g.id === grinderId) || currentGrinder();
@@ -8842,13 +8978,13 @@
       if (editingRecipeId) {
         const idx = state.recipes.findIndex(r => r.id === editingRecipeId);
         if (idx !== -1) {
-          const updated = { ...state.recipes[idx], name, brewType, category, iceMode, grinderId, grinderName: grinderObj.name, beanName, dripper, clicks, beanDoseG, iceG, temp, targetTotalSec, note, steps };
+          const updated = { ...state.recipes[idx], name, brewType, category, iceMode, grinderId, grinderName: grinderObj.name, beanName, beanOptions, dripper, clicks, beanDoseG, iceG, temp, targetTotalSec, note, steps };
           state.recipes[idx] = updated;
           if (activeRecipe?.id === editingRecipeId) activeRecipe = updated;
         }
         setRecipeFormMode(null);
       } else {
-        const created = { id: "r_" + Date.now(), name, brewType, category, iceMode, grinderId, grinderName: grinderObj.name, beanName, dripper, clicks, beanDoseG, iceG, temp, targetTotalSec, note, steps };
+        const created = { id: "r_" + Date.now(), name, brewType, category, iceMode, grinderId, grinderName: grinderObj.name, beanName, beanOptions, dripper, clicks, beanDoseG, iceG, temp, targetTotalSec, note, steps };
         state.recipes.unshift(created);
         if (!activeRecipe) activeRecipe = created;
         setRecipeFormMode(null);
