@@ -2112,7 +2112,7 @@
       color: #a9c2ad;
       font-weight: 800;
     }
-    /* v1.0.2 mockup scale gauge and recipe card redesign */
+    /* v1.2.4 photo-inspired brew report hierarchy, score and taste direction */
     body {
       background:
         radial-gradient(circle at 50% -10%, rgba(217,154,78,0.09), transparent 34rem),
@@ -2928,6 +2928,447 @@
       .brew-control-row { grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px; }
     }
 
+
+    /* v1.1.3 — unified CTA, dynamic prep arcs, history/report */
+    .recipe-follow-btn,
+    .recipe-follow-btn.is-hot,
+    .recipe-follow-btn.is-iced {
+      border-color: rgba(255,190,105,0.55);
+      background: linear-gradient(180deg, #f0aa58, #e8943f);
+      color: #201306;
+      box-shadow: 0 10px 26px rgba(217,154,78,0.18), inset 0 1px 0 rgba(255,255,255,0.28);
+    }
+    .circle-water-stage {
+      --arc-pct: 0;
+      --arc-color: #e8a354;
+      container-type: inline-size;
+    }
+    .circle-water-stage::before {
+      background:
+        conic-gradient(from 225deg, var(--arc-color) 0deg calc(var(--arc-pct) * 2.7deg), transparent calc(var(--arc-pct) * 2.7deg) 360deg),
+        conic-gradient(from 225deg, #2b251e 0deg 270deg, transparent 270deg 360deg);
+      transition: background 0.2s ease;
+    }
+    .circle-water-stage::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      margin: -7px 0 0 -7px;
+      border: 3px solid #08090b;
+      border-radius: 50%;
+      background: var(--arc-color);
+      box-shadow: 0 0 10px rgba(232,163,84,0.72);
+      transform: rotate(calc(-135deg + (var(--arc-pct) * 2.7deg))) translateY(-47cqw);
+      transition: transform 0.2s ease, background 0.2s ease;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .circle-water-stage[data-arc-state="done"] { --arc-color: #8fae94; }
+    .circle-water-stage[data-arc-state="over"] { --arc-color: #e07a5f; }
+    .circle-water-stage[data-arc-state="waiting"] { --arc-color: #8a7a68; }
+    .prep-arc-status {
+      margin-top: 2px;
+      color: #a9c2ad;
+      font-size: 0.86rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .history-open-btn {
+      min-height: 42px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(217,154,78,0.42);
+      background: rgba(217,154,78,0.12);
+      color: var(--accent-2);
+      font-weight: 850;
+      cursor: pointer;
+    }
+    .brew-history-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1290;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(5,5,5,0.72);
+      backdrop-filter: blur(5px);
+    }
+    .brew-history-card {
+      width: 100%;
+      max-width: 620px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 20px;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 24px;
+      background: #101216;
+      color: #f4f1ea;
+      box-shadow: 0 24px 70px rgba(0,0,0,0.65);
+    }
+    .brew-history-head,
+    .brew-report-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .brew-history-list { display: grid; gap: 10px; margin-top: 16px; }
+    .brew-history-item {
+      width: 100%;
+      padding: 15px 16px;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 18px;
+      background: #15181e;
+      color: #f4f1ea;
+      text-align: left;
+      cursor: pointer;
+    }
+    .brew-history-item:hover { border-color: rgba(217,154,78,0.42); }
+    .brew-history-item-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: baseline;
+    }
+    .brew-history-name { font-weight: 850; letter-spacing: -0.02em; }
+    .brew-history-date { color: #aaa49a; font-size: 0.78rem; white-space: nowrap; }
+    .brew-history-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 9px;
+      color: #c9c2b6;
+      font-size: 0.8rem;
+    }
+    .brew-history-meta span {
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: #1b1e24;
+    }
+    .brew-history-empty {
+      padding: 28px 12px;
+      color: #aaa49a;
+      text-align: center;
+      line-height: 1.6;
+    }
+    .brew-report-card {
+      max-width: 640px;
+      max-height: 94vh;
+      padding: 20px;
+      border-color: rgba(255,255,255,0.1);
+      border-radius: 24px;
+      background: #101216;
+      color: #f4f1ea;
+    }
+    .brew-report-eyebrow {
+      color: var(--accent-2);
+      font-size: 0.78rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+    }
+    .brew-report-date { color: #aaa49a; font-size: 0.8rem; white-space: nowrap; }
+    .brew-report-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0 14px;
+    }
+    .brew-report-meta span {
+      padding: 5px 9px;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 999px;
+      background: #171a20;
+      color: #d8d3c8;
+      font-size: 0.78rem;
+      font-weight: 750;
+    }
+    .brew-report-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 14px;
+      align-items: start;
+    }
+    .brew-report-close {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: #171a20;
+      color: #f4f1ea;
+      font-size: 1.35rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .brew-report-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 17px;
+      background: #15181e;
+    }
+    .brew-report-kpi {
+      min-width: 0;
+      padding: 15px 13px;
+      background: transparent;
+    }
+    .brew-report-kpi + .brew-report-kpi { border-left: 1px solid rgba(255,255,255,0.08); }
+    .brew-report-summary {
+      margin-top: 14px;
+      color: #d8d3c8;
+      line-height: 1.55;
+      font-size: 0.9rem;
+    }
+    .brew-report-target-summary {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 14px;
+      margin-top: 12px;
+    }
+    #brewReportTargetSummary {
+      color: #8fae94;
+      font-weight: 850;
+      line-height: 1.45;
+    }
+    #brewReportTargetSummary.warn { color: var(--accent-2); }
+    #brewReportTargetSummary.bad { color: #eda58f; }
+    #brewReportScore {
+      flex: 0 0 auto;
+      color: #f4f1ea;
+      font-size: 1.25rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+    #brewReportScore small { color: #aaa49a; font-size: 0.78rem; font-weight: 750; }
+    .brew-report-kpi .label { color: #aaa49a; font-size: 0.74rem; font-weight: 750; }
+    .brew-report-kpi .value {
+      font-size: clamp(1.18rem, 5vw, 1.55rem);
+      font-weight: 850;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+    .brew-report-kpi .label { margin-top: 5px; }
+    .brew-report-kpi .sub { margin-top: 2px; color: #aaa49a; font-size: 0.72rem; line-height: 1.35; }
+    .brew-report-section {
+      margin-top: 14px;
+      padding: 15px;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 18px;
+      background: #121419;
+    }
+    .brew-report-section h3 {
+      margin: 0 0 11px;
+      font-size: 0.94rem;
+      letter-spacing: -0.01em;
+    }
+    .brew-report-chart-wrap { position: relative; }
+    #brewReportChart {
+      display: block;
+      width: 100%;
+      height: 190px;
+    }
+    .brew-report-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 7px;
+      color: #aaa49a;
+      font-size: 0.76rem;
+    }
+    .brew-report-legend i {
+      display: inline-block;
+      width: 14px;
+      height: 3px;
+      margin-right: 5px;
+      border-radius: 999px;
+      vertical-align: middle;
+      background: #6ea8ff;
+    }
+    .brew-report-legend .flow i { background: #cfd3da; }
+    .brew-report-legend .target i {
+      height: 0;
+      border-top: 2px dashed #8b9099;
+      background: transparent;
+    }
+    .brew-check-list { display: grid; gap: 8px; }
+    .brew-check-item {
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 11px;
+      border-radius: 13px;
+      background: #171a20;
+      font-size: 0.86rem;
+    }
+    .brew-check-icon {
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: rgba(143,174,148,0.16);
+      color: #b9cdbd;
+      font-weight: 900;
+    }
+    .brew-check-item.warn .brew-check-icon { background: rgba(232,163,84,0.16); color: var(--accent-2); }
+    .brew-check-item.bad .brew-check-icon { background: rgba(224,122,95,0.16); color: #eda58f; }
+    .brew-check-value { color: #d8d3c8; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .brew-step-table { display: grid; gap: 7px; }
+    .brew-step-result {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      align-items: center;
+      padding: 9px 10px;
+      border-radius: 12px;
+      background: #171a20;
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .brew-step-result.head { background: transparent; color: #aaa49a; font-size: 0.74rem; font-weight: 800; }
+    .taste-direction-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .taste-direction-head h3 { margin: 0; }
+    .taste-rating { display: flex; gap: 2px; }
+    .taste-rating button {
+      width: 36px;
+      height: 38px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: #59606b;
+      font-size: 1.55rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .taste-rating button.selected { color: var(--accent-2); }
+    .taste-detail-label { margin: 16px 0 9px; color: #aaa49a; font-size: 0.8rem; font-weight: 800; }
+    .taste-recommendation {
+      margin-top: 13px;
+      color: #f4f1ea;
+      font-weight: 850;
+      line-height: 1.5;
+    }
+    .taste-sliders { display: grid; gap: 10px; }
+    .taste-slider-row {
+      display: grid;
+      grid-template-columns: 52px minmax(0, 1fr) 28px;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.86rem;
+    }
+    .taste-slider-row input { width: 100%; accent-color: var(--accent); }
+    .taste-slider-value { text-align: right; font-variant-numeric: tabular-nums; color: var(--accent-2); font-weight: 850; }
+    .taste-tags {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .taste-tag {
+      min-height: 52px;
+      padding: 9px 7px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: #171a20;
+      color: #d8d3c8;
+      font-size: 0.82rem;
+      font-weight: 750;
+      cursor: pointer;
+    }
+    .taste-tag.selected {
+      border-color: rgba(217,154,78,0.65);
+      background: rgba(217,154,78,0.18);
+      color: var(--accent-2);
+    }
+    .brew-report-field { display: grid; gap: 7px; margin-top: 13px; }
+    .brew-report-field label { color: #c9c2b6; font-size: 0.84rem; font-weight: 800; }
+    .brew-report-field textarea,
+    .brew-report-field input {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 13px;
+      background: #171a20;
+      color: #f4f1ea;
+      padding: 11px 12px;
+      font: inherit;
+      line-height: 1.5;
+    }
+    .brew-temp-controls {
+      display: grid;
+      grid-template-columns: 64px minmax(0, 1fr) auto 64px;
+      gap: 9px;
+      align-items: center;
+    }
+    .brew-temp-controls button {
+      min-height: 56px;
+      border-radius: 15px;
+      background: #232730;
+      color: #f4f1ea;
+      font-size: 1.35rem;
+      font-weight: 850;
+      cursor: pointer;
+    }
+    .brew-temp-controls input {
+      min-width: 0;
+      min-height: 56px;
+      box-sizing: border-box;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 15px;
+      background: #171a20;
+      color: #f4f1ea;
+      text-align: center;
+      font: inherit;
+      font-size: 1.35rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+    .brew-report-target-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .brew-report-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 9px;
+      margin-top: 16px;
+    }
+    .brew-report-actions button { min-height: 50px; border-radius: 14px; font-weight: 850; }
+    #brewReportDeleteBtn { width: 100%; margin-top: 9px; min-height: 44px; border-radius: 14px; }
+    .scale-gauge-stage[data-arc-state="done"] .scale-gauge-progress { stroke: #8fae94; }
+    .scale-gauge-stage[data-arc-state="done"] .scale-gauge-dot { fill: #8fae94; }
+    .scale-gauge-stage[data-arc-state="over"] .scale-gauge-progress { stroke: #e07a5f; }
+    .scale-gauge-stage[data-arc-state="over"] .scale-gauge-dot { fill: #e07a5f; }
+    .fs-weight-card { --arc-pct: 0; }
+    .fs-weight-card::before {
+      background:
+        conic-gradient(from 225deg, #e8a354 0deg calc(var(--arc-pct) * 2.7deg), transparent calc(var(--arc-pct) * 2.7deg) 360deg),
+        conic-gradient(from 225deg, #2b251e 0deg 270deg, transparent 270deg 360deg);
+    }
+    @media (max-width: 560px) {
+      .brew-report-kpi { padding: 13px 9px; }
+      .brew-report-kpi .label, .brew-report-kpi .sub { font-size: 0.68rem; }
+      .taste-rating button { width: 31px; font-size: 1.35rem; }
+      .brew-temp-controls { grid-template-columns: 54px minmax(0, 1fr) auto 54px; }
+      .brew-step-result { grid-template-columns: minmax(0, 1.15fr) repeat(3, minmax(0, 0.85fr)); font-size: 0.76rem; }
+      .brew-report-card, .brew-history-card { padding: 17px; }
+    }
+
   </style>
 </head>
 <body>
@@ -2961,7 +3402,7 @@
         <span class="mode-card-desc">저울 모드</span>
       </button>
     </div>
-    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 1.0.2">v1.0.2</div>
+    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 1.2.4">v1.2.4</div>
   </div>
   <script>
     setTimeout(function () {
@@ -3146,7 +3587,10 @@
         <div class="card">
           <div class="row" style="justify-content:space-between;margin-bottom:10px;">
             <h2 style="margin:0;">저장된 레시피</h2>
-            <button type="button" id="openRecipeModalBtn" class="primary">+ 레시피 추가</button>
+            <div class="row" style="gap:8px;">
+              <button type="button" id="openBrewHistoryBtn" class="history-open-btn">추출 기록</button>
+              <button type="button" id="openRecipeModalBtn" class="primary">+ 레시피 추가</button>
+            </div>
           </div>
           <div id="recipeList"></div>
         </div>
@@ -3187,6 +3631,12 @@
           <label class="row" id="recIceGWrap" style="gap:4px;font-size:0.84rem;color:var(--muted);">
             <span>얼음량g</span>
             <input id="recIceG" type="number" step="1" min="0" value="0" placeholder="아이스" style="width:82px;" />
+          </label>
+          <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
+            <span>목표 총시간</span>
+            <input id="recTargetMin" type="number" min="0" step="1" placeholder="분" aria-label="목표 총 추출시간 분" style="width:58px;" />
+            <span>:</span>
+            <input id="recTargetSec" type="number" min="0" max="59" step="1" placeholder="초" aria-label="목표 총 추출시간 초" style="width:58px;" />
           </label>
           <label class="row" id="recIceModeWrap" style="gap:4px;font-size:0.84rem;color:var(--muted);">
             <span>얼음방식</span>
@@ -3366,6 +3816,21 @@
     </div>
   </div>
 
+
+  <div id="brewHistoryModal" class="brew-history-modal hidden" role="dialog" aria-modal="true" aria-label="추출 기록">
+    <div class="brew-history-card">
+      <div class="brew-history-head">
+        <div>
+          <div class="brew-report-eyebrow">BREW HISTORY</div>
+          <strong style="display:block;font-size:1.3rem;margin-top:4px;">추출 기록</strong>
+          <div class="muted" style="margin-top:4px;">기록을 누르면 그래프와 맛 평가를 다시 볼 수 있습니다.</div>
+        </div>
+        <button type="button" id="brewHistoryCloseBtn">닫기</button>
+      </div>
+      <div id="brewHistoryList" class="brew-history-list"></div>
+    </div>
+  </div>
+
   <!-- FULLSCREEN BREW FOCUS OVERLAY -->
   <div id="brewOverlay" class="brew-overlay hidden" role="dialog" aria-modal="true" aria-label="브루잉 전체화면">
     <div class="brew-overlay-inner">
@@ -3396,13 +3861,14 @@
           <span id="fsPrepStatus" style="color:#fde68a;font-weight:700;">무게 대기 중</span>
         </div>
         <div class="circle-water-wrap">
-          <div class="circle-water-stage" aria-label="사전 준비 무게 게이지">
+          <div class="circle-water-stage" id="fsPrepStage" aria-label="사전 준비 무게 게이지">
             <div class="circle-water-fill" id="fsPrepFill">
               <div class="circle-water-wave"></div>
             </div>
             <div class="circle-water-center">
               <div class="circle-water-weight"><span id="fsPrepWeight">0.0</span>g</div>
               <div class="circle-water-sub" id="fsPrepSub">서버를 올려주세요</div>
+              <div class="prep-arc-status" id="fsPrepArcStatus">대기 중</div>
             </div>
           </div>
         </div>
@@ -3424,7 +3890,7 @@
           <span id="fsWeighStatus" style="color:#f3b58e;font-weight:700;">저울 무게 대기 중</span>
         </div>
         <div class="circle-water-wrap">
-          <div class="circle-water-stage" aria-label="원두 계량 원형 게이지">
+          <div class="circle-water-stage" id="fsWeighStage" aria-label="원두 계량 저울 게이지">
             <div class="circle-water-fill bean" id="fsWeighFill">
               <div class="circle-water-wave"></div>
             </div>
@@ -3432,6 +3898,7 @@
               <div class="circle-water-weight"><span id="fsWeighCurrent">0.0</span>g</div>
               <div class="circle-water-flow">유속 <span id="fsWeighFlow">0.0</span> g/s</div>
               <div class="circle-water-sub">목표 <span id="fsWeighTarget">17</span>g · <span id="fsWeighPct">0</span>%</div>
+              <div class="prep-arc-status" id="fsWeighArcStatus">목표까지 17.0g</div>
             </div>
           </div>
         </div>
@@ -3452,7 +3919,7 @@
           <span style="color:#fde68a;font-weight:700;">추출 대기 (흔들기 가능)</span>
         </div>
         <div class="circle-water-wrap">
-          <div class="circle-water-stage" aria-label="원두 평탄화 안내">
+          <div class="circle-water-stage" id="fsLevelingStage" data-arc-state="done" style="--arc-pct:100" aria-label="원두 평탄화 안내">
             <div class="circle-water-fill bean" style="height:100%;">
               <div class="circle-water-wave"></div>
             </div>
@@ -3586,6 +4053,7 @@
             <div class="circle-water-center">
               <div class="circle-water-weight"><span id="fsIcedWeight">0.0</span>g</div>
               <div class="circle-water-sub" id="fsIcedSub">서버를 저울에서 내려주세요</div>
+              <div class="prep-arc-status" id="fsIcedArcStatus">대기 중</div>
             </div>
           </div>
         </div>
@@ -3625,12 +4093,98 @@
 
   <div id="brewReportModal" class="brew-report-modal hidden" role="dialog" aria-modal="true" aria-label="최종 추출 보고서">
     <div class="brew-report-card">
-      <div class="muted" style="color:#fdba74;font-weight:800;">최종 추출 보고서</div>
-      <strong id="brewReportTitle" style="display:block;font-size:1.25rem;margin:4px 0 6px;">추출 완료</strong>
-      <div id="brewReportSub" class="muted" style="color:#cbbba9;margin-bottom:8px;"></div>
-      <div id="brewReportBody"></div>
-      <div id="brewReportNote" class="muted" style="color:#a99b8d;margin-top:10px;line-height:1.5;"></div>
-      <button type="button" id="brewReportCloseBtn" class="primary" style="width:100%;margin-top:16px;padding:14px;border-radius:14px;font-size:1rem;">레시피 선택으로</button>
+      <div class="brew-report-head">
+        <div>
+          <strong id="brewReportTitle" style="display:block;font-size:1.45rem;margin:0 0 4px;">추출 완료</strong>
+          <div id="brewReportSub" class="muted"></div>
+          <div id="brewReportDate" class="brew-report-date hidden"></div>
+        </div>
+        <button type="button" id="brewReportCloseXBtn" class="brew-report-close" aria-label="보고서 닫기">×</button>
+      </div>
+      <div id="brewReportMeta" class="brew-report-meta"></div>
+      <div id="brewReportKpis" class="brew-report-kpis"></div>
+      <div id="brewReportSummary" class="brew-report-summary"></div>
+      <div class="brew-report-target-summary">
+        <div id="brewReportTargetSummary"></div>
+        <div id="brewReportScore" aria-label="추출 실행 점수"></div>
+      </div>
+
+      <section class="brew-report-section" aria-label="추출 그래프">
+        <h3>추출 그래프</h3>
+        <div class="brew-report-chart-wrap"><canvas id="brewReportChart" width="640" height="220" aria-label="시간에 따른 누적 무게와 유속 그래프"></canvas></div>
+        <div class="brew-report-legend">
+          <span><i></i>무게(g)</span>
+          <span class="flow"><i></i>유량(g/s)</span>
+          <span class="target"><i></i>목표</span>
+        </div>
+      </section>
+
+      <section class="brew-report-section" aria-label="추출 체크">
+        <h3>체크 포인트</h3>
+        <div id="brewReportChecks" class="brew-check-list"></div>
+      </section>
+
+      <section class="brew-report-section" aria-label="푸어 단계 결과">
+        <h3>푸어 단계 결과</h3>
+        <div id="brewReportSteps" class="brew-step-table"></div>
+      </section>
+
+      <section class="brew-report-section" aria-label="맛 방향 기록">
+        <div class="taste-direction-head">
+          <h3>맛 방향</h3>
+          <div id="brewTasteRating" class="taste-rating" role="group" aria-label="전체 만족도 5점"></div>
+        </div>
+        <div id="brewTasteTags" class="taste-tags" aria-label="맛 태그"></div>
+        <div id="brewTasteRecommendation" class="taste-recommendation"></div>
+        <div class="taste-detail-label">상세 강도</div>
+        <div class="taste-sliders">
+          <label class="taste-slider-row"><span>산미</span><input id="tasteAcidity" type="range" min="1" max="5" step="1" value="3" /><span class="taste-slider-value" id="tasteAcidityVal">3</span></label>
+          <label class="taste-slider-row"><span>단맛</span><input id="tasteSweetness" type="range" min="1" max="5" step="1" value="3" /><span class="taste-slider-value" id="tasteSweetnessVal">3</span></label>
+          <label class="taste-slider-row"><span>비터</span><input id="tasteBitterness" type="range" min="1" max="5" step="1" value="3" /><span class="taste-slider-value" id="tasteBitternessVal">3</span></label>
+          <label class="taste-slider-row"><span>바디</span><input id="tasteBody" type="range" min="1" max="5" step="1" value="3" /><span class="taste-slider-value" id="tasteBodyVal">3</span></label>
+        </div>
+        <div class="brew-report-field">
+          <label for="brewReportNext">다음 조정 후보</label>
+          <textarea id="brewReportNext" rows="2" placeholder="예: 다음에는 1클릭 곱게, 온도는 그대로"></textarea>
+        </div>
+        <div class="brew-report-field">
+          <label for="brewReportMemo">개선 메모</label>
+          <textarea id="brewReportMemo" rows="3" placeholder="식었을 때 산미, 끝맛, 물빠짐 등 다음에 확인할 점을 적어주세요."></textarea>
+        </div>
+      </section>
+
+      <section class="brew-report-section" aria-label="물 온도 확인">
+        <h3>물 온도</h3>
+        <div class="brew-temp-controls">
+          <button type="button" id="brewReportTempMinusBtn" aria-label="물 온도 1도 낮추기">−</button>
+          <input id="brewReportTemp" type="number" min="0" max="110" step="0.5" aria-label="실제 물 온도" />
+          <span style="font-weight:850;">°C</span>
+          <button type="button" id="brewReportTempPlusBtn" aria-label="물 온도 1도 높이기">+</button>
+        </div>
+        <div class="muted" style="margin-top:9px;line-height:1.5;">레시피에 적힌 온도예요 · 실제로 달랐다면 고쳐 주세요. 저장하면 기록과 레시피에 반영됩니다.</div>
+      </section>
+
+      <section class="brew-report-section" aria-label="목표 총 추출시간">
+        <h3>목표 총 추출시간</h3>
+        <div class="brew-report-target-row">
+          <input id="brewReportTargetMin" type="number" min="0" step="1" placeholder="분" aria-label="목표 총 추출시간 분" />
+          <input id="brewReportTargetSec" type="number" min="0" max="59" step="1" placeholder="초" aria-label="목표 총 추출시간 초" />
+          <span id="brewReportTargetStatus" class="muted">미설정</span>
+        </div>
+        <div class="muted" style="margin-top:8px;line-height:1.5;">저장하면 이 레시피의 목표 총시간으로도 반영됩니다. 목표 ±10초를 적정 범위로 봅니다.</div>
+      </section>
+
+      <section class="brew-report-section" aria-label="상세 수치">
+        <h3>상세 수치</h3>
+        <div id="brewReportBody"></div>
+        <div id="brewReportNote" class="muted" style="margin-top:10px;line-height:1.5;"></div>
+      </section>
+
+      <div class="brew-report-actions">
+        <button type="button" id="brewReportSaveBtn">맛 기록 저장</button>
+        <button type="button" id="brewReportCloseBtn" class="primary">레시피 선택으로</button>
+      </div>
+      <button type="button" id="brewReportDeleteBtn" class="danger hidden">이 추출 기록 삭제</button>
     </div>
   </div>
 
@@ -3652,8 +4206,8 @@
       }
       return JSON.parse(JSON.stringify(obj));
     }
-    const APP_VERSION = "1.0.2";
-    const BACKUP_SCHEMA_VERSION = 1;
+    const APP_VERSION = "1.2.4";
+    const BACKUP_SCHEMA_VERSION = 2;
     const STORAGE_KEY = "homecafe_hub_v1";
     const SNAPSHOT_KEY = "homecafe_hub_preimport_snapshot_v1";
     const CORRUPT_STATE_KEY = "homecafe_hub_corrupt_state_backup_v1";
@@ -3673,6 +4227,7 @@
           ]
         }
       ],
+      brewHistory: [],
       recipes: [
         {
           id: "r1",
@@ -3733,6 +4288,11 @@
     let icedRemoveStableSince = 0;
     let brewReportData = null;
     let brewReportShown = false;
+    let brewStepActuals = [];
+    let brewTelemetrySamples = [];
+    let currentBrewHistoryId = null;
+    let reportOpenedFromHistory = false;
+    let brewLastSampleAt = 0;
     let finalLiftCandidateSince = 0;
     let finalLiftCandidateWeight = null;
     let finalLiftPeakWeight = 0;
@@ -3964,6 +4524,8 @@
       r.clicks = finiteNumber(r.clicks, 32);
       r.beanDoseG = finiteNumber(r.beanDoseG, 17);
       r.temp = finiteNumber(r.temp, 90);
+      const targetTotalSec = finiteNumber(r.targetTotalSec);
+      r.targetTotalSec = targetTotalSec > 0 ? Math.round(targetTotalSec) : null;
       r.iceG = r.brewType === "hot" ? 0 : Math.max(0, finiteNumber(r.iceG, 0));
       if (grinderIdMap.has(String(r.grinderId))) r.grinderId = grinderIdMap.get(String(r.grinderId));
       if (!Array.isArray(r.steps) || !r.steps.length) {
@@ -3999,10 +4561,76 @@
         prevTarget = step.targetG;
         return step;
       });
-      if (strict && (!(r.clicks > 0) || !(r.beanDoseG > 0) || !(r.temp >= 0 && r.temp <= 110))) {
+      if (strict && (!(r.clicks > 0) || !(r.beanDoseG > 0) || !(r.temp >= 0 && r.temp <= 110) || (r.targetTotalSec != null && !(r.targetTotalSec > 0)))) {
         throw new Error(`${context} 레시피의 클릭, 원두량 또는 물온도가 올바르지 않습니다.`);
       }
       return r;
+    }
+
+    function normalizeBrewHistory(raw, strict = false) {
+      if (raw == null) return [];
+      if (!Array.isArray(raw)) {
+        if (strict) throw new Error("백업 데이터의 추출 기록 형식이 올바르지 않습니다.");
+        return [];
+      }
+      const usedIds = new Set();
+      const clampScore = (value, fallback = 3) => {
+        const n = finiteNumber(value, fallback);
+        return Math.max(1, Math.min(5, Math.round(n)));
+      };
+      return raw.map((rawRecord, idx) => {
+        if (!isPlainObject(rawRecord)) {
+          if (strict) throw new Error(`${idx + 1}번째 추출 기록 형식이 올바르지 않습니다.`);
+          return null;
+        }
+        const r = cloneData(rawRecord);
+        r.id = makeSafeId(r.id, "brew", usedIds);
+        const created = new Date(r.createdAt);
+        r.createdAt = Number.isNaN(created.getTime()) ? new Date().toISOString() : created.toISOString();
+        r.recipeId = String(r.recipeId || "");
+        r.recipeName = String(r.recipeName || "레시피").trim() || "레시피";
+        r.beanName = String(r.beanName || "");
+        r.grinderName = String(r.grinderName || "");
+        r.dripper = String(r.dripper || "");
+        r.brewType = r.brewType === "iced" ? "iced" : "hot";
+        r.iceMode = r.iceMode === "server" ? "server" : "cup";
+        r.reason = String(r.reason || "추출 완료");
+        [
+          "clicks", "temp", "totalSec", "targetTotalSec", "doseG", "targetDoseG",
+          "targetWaterG", "pouredWaterG", "remainingWeightG", "dropG", "iceG",
+          "extractedG", "beverageG", "cupG", "avgFlowAll", "avgFlowPouring"
+        ].forEach(key => {
+          const n = finiteNumber(r[key]);
+          r[key] = n == null ? (key === "targetTotalSec" ? null : 0) : Math.max(0, n);
+        });
+        if (!(r.targetTotalSec > 0)) r.targetTotalSec = null;
+        r.actualMeasured = Boolean(r.actualMeasured);
+        r.extractedBasis = String(r.extractedBasis || "");
+        r.stepResults = Array.isArray(r.stepResults) ? r.stepResults.slice(0, 30).map(step => ({
+          label: String(step?.label || "푸어"),
+          sec: Math.max(0, finiteNumber(step?.sec, 0)),
+          targetG: Math.max(0, finiteNumber(step?.targetG, 0)),
+          actualG: step?.actualG == null ? null : Math.max(0, finiteNumber(step.actualG, 0)),
+          actualSec: step?.actualSec == null ? null : Math.max(0, finiteNumber(step.actualSec, 0))
+        })) : [];
+        r.points = Array.isArray(r.points) ? r.points.slice(0, 240).map(point => ({
+          t: Math.max(0, finiteNumber(point?.t, 0)),
+          w: Math.max(0, finiteNumber(point?.w, 0)),
+          f: Math.max(0, finiteNumber(point?.f, 0))
+        })).filter(point => Number.isFinite(point.t + point.w + point.f)) : [];
+        const taste = isPlainObject(r.taste) ? r.taste : {};
+        r.taste = {
+          rating: Math.max(0, Math.min(5, Math.round(finiteNumber(taste.rating, 0)))),
+          acidity: clampScore(taste.acidity),
+          sweetness: clampScore(taste.sweetness),
+          bitterness: clampScore(taste.bitterness),
+          body: clampScore(taste.body),
+          tags: Array.isArray(taste.tags) ? [...new Set(taste.tags.map(tag => String(tag || "").trim()).filter(Boolean))].slice(0, 20) : [],
+          nextAdjustment: String(taste.nextAdjustment || ""),
+          memo: String(taste.memo || "")
+        };
+        return r;
+      }).filter(Boolean).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 300);
     }
     function normalizeStateData(raw, { strict = false } = {}) {
       if (!isPlainObject(raw)) throw new Error("백업 데이터의 최상위 형식이 올바르지 않습니다.");
@@ -4011,6 +4639,9 @@
       }
       if (raw.recipes != null && !Array.isArray(raw.recipes)) {
         throw new Error("백업 데이터의 레시피 형식이 올바르지 않습니다.");
+      }
+      if (raw.brewHistory != null && !Array.isArray(raw.brewHistory)) {
+        throw new Error("백업 데이터의 추출 기록 형식이 올바르지 않습니다.");
       }
       const data = cloneData(raw);
       const usedGrinderIds = new Set();
@@ -4053,6 +4684,7 @@
         }
         return recipe;
       }).filter(Boolean);
+      data.brewHistory = normalizeBrewHistory(data.brewHistory, strict);
       const mappedActive = grinderIdMap.get(String(data.activeGrinderId));
       data.activeGrinderId = data.grinders.some(g => g.id === mappedActive)
         ? mappedActive
@@ -4104,7 +4736,8 @@
       return {
         grinders: data.grinders.length,
         measurements: data.grinders.reduce((sum, g) => sum + (g.measurements?.length || 0), 0),
-        recipes: data.recipes.length
+        recipes: data.recipes.length,
+        history: Array.isArray(data.brewHistory) ? data.brewHistory.length : 0
       };
     }
     function makeBackupPayload(data, reason = "manual") {
@@ -4195,6 +4828,11 @@
         if (idx === -1) merged.recipes.push(cloneData(importedRecipe));
         else merged.recipes[idx] = cloneData(importedRecipe);
       }
+      const historyById = new Map((merged.brewHistory || []).map(record => [record.id, record]));
+      for (const importedRecord of imported.brewHistory || []) {
+        historyById.set(importedRecord.id, cloneData(importedRecord));
+      }
+      merged.brewHistory = [...historyById.values()];
       if (!merged.grinders.some(g => g.id === merged.activeGrinderId)) {
         merged.activeGrinderId = merged.grinders[0].id;
       }
@@ -4208,6 +4846,7 @@
       renderStepBuilder();
       populateRecipeSelectors(currentGrinder().id, activeRecipe?.beanName || "기본 블랜드");
       renderRecipes();
+      renderBrewHistoryList();
       syncTimerStandaloneUI();
       renderSteps();
       updateBackupStatus();
@@ -4256,8 +4895,8 @@
           const ok = confirm(
             `백업 파일을 확인했습니다.\n` +
             `형식: ${meta.legacy ? "구버전 JSON" : `schemaVersion ${meta.schemaVersion}`}, 앱 ${meta.appVersion}, 내보낸 시각 ${exportedText}\n` +
-            `현재: 그라인더 ${currentCounts.grinders}개, 실측 ${currentCounts.measurements}건, 레시피 ${currentCounts.recipes}개\n` +
-            `백업: 그라인더 ${importedCounts.grinders}개, 실측 ${importedCounts.measurements}건, 레시피 ${importedCounts.recipes}개\n\n` +
+            `현재: 그라인더 ${currentCounts.grinders}개, 실측 ${currentCounts.measurements}건, 레시피 ${currentCounts.recipes}개, 추출 기록 ${currentCounts.history}건\n` +
+            `백업: 그라인더 ${importedCounts.grinders}개, 실측 ${importedCounts.measurements}건, 레시피 ${importedCounts.recipes}개, 추출 기록 ${importedCounts.history}건\n\n` +
             `${modeText}\n적용 전에 현재 데이터 자동 스냅샷을 보관합니다. 계속할까요?`
           );
           if (!ok) return;
@@ -4275,7 +4914,7 @@
       if (!snapshot) return alert("되돌릴 자동 스냅샷이 없습니다.");
       const counts = countStateItems(snapshot.data);
       const when = snapshot.meta.exportedAt ? new Date(snapshot.meta.exportedAt).toLocaleString("ko-KR") : "시각 기록 없음";
-      if (!confirm(`자동 스냅샷(${when})으로 되돌릴까요?\n그라인더 ${counts.grinders}개, 실측 ${counts.measurements}건, 레시피 ${counts.recipes}개로 교체됩니다. 현재 상태도 새 스냅샷으로 보관합니다.`)) return;
+      if (!confirm(`자동 스냅샷(${when})으로 되돌릴까요?\n그라인더 ${counts.grinders}개, 실측 ${counts.measurements}건, 레시피 ${counts.recipes}개, 추출 기록 ${counts.history}건으로 교체됩니다. 현재 상태도 새 스냅샷으로 보관합니다.`)) return;
       try {
         const currentPayload = makeBackupPayload(state, "before-snapshot-restore");
         applyImportedState(snapshot.data);
@@ -4888,12 +5527,108 @@
       return Boolean(recipeMode && activeRecipe && getRecipeBrewType(activeRecipe) === "iced" && recipeIceAmountG() > 0 && activeRecipe.iceMode === "server");
     }
     function getAvgFlowStats() {
-      const samples = Array.isArray(telemetryHistory) ? telemetryHistory : [];
+      const samples = [
+        ...(Array.isArray(brewTelemetrySamples) ? brewTelemetrySamples : []),
+        ...(Array.isArray(telemetryHistory) ? telemetryHistory : [])
+      ];
       const pouring = samples.filter(p => p.f >= 0.6);
       return {
         all: samples.length ? samples.reduce((acc, p) => acc + p.f, 0) / samples.length : 0,
         pouring: pouring.length ? pouring.reduce((acc, p) => acc + p.f, 0) / pouring.length : 0
       };
+    }
+    const BREW_TASTE_TAGS = ["신맛", "균형", "쓴맛·떫음", "묽음", "적당", "무거움", "단맛 좋음", "단맛 부족", "향 좋음"];
+    function defaultBrewTaste() {
+      return { rating: 0, acidity: 3, sweetness: 3, bitterness: 3, body: 3, tags: [], nextAdjustment: "", memo: "" };
+    }
+    function recordBrewStepActual(idx, actualG = weightG, actualSec = timerSec, force = false) {
+      if (!recipeMode || !activeRecipe?.steps?.[idx]) return;
+      if (brewStepActuals[idx] && !force) return;
+      brewStepActuals[idx] = {
+        actualG: Math.max(0, Number.isFinite(actualG) ? actualG : 0),
+        actualSec: Math.max(0, Number.isFinite(actualSec) ? actualSec : 0)
+      };
+    }
+    function buildBrewStepResults(pouredWaterG) {
+      const steps = activeRecipe?.steps || [];
+      return steps.map((step, idx) => {
+        let actual = brewStepActuals[idx] || null;
+        if (!actual && idx === steps.length - 1) {
+          actual = { actualG: pouredWaterG, actualSec: timerSec };
+        }
+        if (!actual && brewTelemetrySamples.length) {
+          const nearest = brewTelemetrySamples.reduce((best, point) =>
+            Math.abs(point.t - (step.sec || 0)) < Math.abs(best.t - (step.sec || 0)) ? point : best
+          , brewTelemetrySamples[0]);
+          if (nearest && Math.abs(nearest.t - (step.sec || 0)) <= 8) {
+            actual = { actualG: nearest.w, actualSec: nearest.t };
+          }
+        }
+        return {
+          label: step.label || `${idx + 1}차 푸어`,
+          sec: Math.max(0, parseFloat(step.sec) || 0),
+          targetG: Math.max(0, parseFloat(step.targetG) || 0),
+          actualG: actual ? Math.max(0, actual.actualG) : null,
+          actualSec: actual ? Math.max(0, actual.actualSec) : null
+        };
+      });
+    }
+    function buildBrewReportPoints(stepResults, pouredWaterG) {
+      const merged = [...brewTelemetrySamples, ...(Array.isArray(telemetryHistory) ? telemetryHistory : [])]
+        .map(point => ({
+          t: Math.max(0, parseFloat(point.t) || 0),
+          w: Math.max(0, parseFloat(point.w) || 0),
+          f: Math.max(0, parseFloat(point.f) || 0)
+        }))
+        .sort((a, b) => a.t - b.t || a.w - b.w);
+      const deduped = [];
+      for (const point of merged) {
+        const last = deduped[deduped.length - 1];
+        if (last && Math.abs(last.t - point.t) < 0.25 && Math.abs(last.w - point.w) < 0.2) continue;
+        deduped.push(point);
+      }
+      if (deduped.length < 2) {
+        deduped.length = 0;
+        deduped.push({ t: 0, w: 0, f: 0 });
+        for (const step of stepResults) {
+          deduped.push({ t: step.sec, w: step.actualG ?? step.targetG, f: 0 });
+        }
+      }
+      const finalPoint = { t: Math.max(timerSec, deduped[deduped.length - 1]?.t || 0), w: pouredWaterG, f: 0 };
+      const last = deduped[deduped.length - 1];
+      if (!last || Math.abs(last.t - finalPoint.t) > 0.5 || Math.abs(last.w - finalPoint.w) > 0.5) {
+        deduped.push(finalPoint);
+      } else {
+        deduped[deduped.length - 1] = finalPoint;
+      }
+      if (deduped.length <= 240) return deduped;
+      const stride = Math.ceil(deduped.length / 240);
+      const sampled = deduped.filter((_, idx) => idx % stride === 0);
+      if (sampled[sampled.length - 1] !== deduped[deduped.length - 1]) sampled.push(deduped[deduped.length - 1]);
+      return sampled.slice(0, 240);
+    }
+    function suggestNextAdjustment(report, taste = report?.taste || defaultBrewTaste()) {
+      const tags = new Set(taste.tags || []);
+      if ((tags.has("균형") || tags.has("적당") || tags.has("밸런스 좋음")) && !tags.has("쓴맛·떫음") && !tags.has("신맛")) {
+        return "지금 분쇄도 그대로 · 같은 조건으로 한 번 더 재현해 보기";
+      }
+      if (tags.has("쓴맛·떫음") || tags.has("비터 강함") || tags.has("끝맛 떫음")) {
+        return "다음에는 1클릭 굵게 또는 물온도 1℃ 낮추기 중 하나만 변경";
+      }
+      if (tags.has("신맛") || tags.has("산미 날카로움") || tags.has("산미 강함") || tags.has("단맛 부족")) {
+        return "다음에는 1클릭 곱게 또는 물온도 1℃ 높이기 중 하나만 변경";
+      }
+      if (tags.has("묽음") || tags.has("밍밍함")) return "다음에는 추출수 3~5g 줄이기 또는 1클릭 곱게 중 하나만 변경";
+      if (tags.has("무거움")) return "다음에는 추출수 3~5g 늘리기 또는 1클릭 굵게 중 하나만 변경";
+      if (report?.targetTotalSec) {
+        const diff = report.totalSec - report.targetTotalSec;
+        if (diff < -10) return "목표보다 빨리 끝남 · 다음에는 1클릭 곱게 해 물빠짐 확인";
+        if (diff > 10) return "목표보다 늦게 끝남 · 다음에는 1클릭 굵게 해 물빠짐 확인";
+      }
+      if (report?.targetWaterG && Math.abs(report.pouredWaterG - report.targetWaterG) > 5) {
+        return "다음에는 총 푸어량을 목표값에 먼저 맞추고 맛 비교";
+      }
+      return "현재 조건 유지 · 맛 태그를 남긴 뒤 한 가지 변수만 조정";
     }
     function captureBrewReport(reason, remainingWeightG = weightG, dropG = 0) {
       syncTimerElapsed();
@@ -4911,10 +5646,26 @@
       const iceG = recipeIceAmountG();
       const beverageG = extractedG + iceG;
       const avgFlow = getAvgFlowStats();
+      if (activeRecipe?.steps?.length) {
+        recordBrewStepActual(activeRecipe.steps.length - 1, pouredWaterG, timerSec, true);
+      }
+      const stepResults = buildBrewStepResults(pouredWaterG);
+      const taste = defaultBrewTaste();
       brewReportData = {
+        id: currentBrewHistoryId || `brew_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        createdAt: new Date().toISOString(),
         reason,
+        recipeId: activeRecipe?.id || "",
         recipeName: activeRecipe ? formatRecipeDisplayName(activeRecipe) : "레시피",
+        beanName: activeRecipe?.beanName || "",
+        grinderName: activeRecipe?.grinderName || currentGrinder()?.name || "",
+        dripper: activeRecipe?.dripper || "",
+        brewType: activeRecipe ? getRecipeBrewType(activeRecipe) : "hot",
+        iceMode: activeRecipe?.iceMode === "server" ? "server" : "cup",
+        clicks: parseFloat(activeRecipe?.clicks) || 0,
+        temp: parseFloat(activeRecipe?.temp) || 0,
         totalSec: timerSec,
+        targetTotalSec: activeRecipe?.targetTotalSec || null,
         doseG,
         targetDoseG: parseFloat(activeRecipe?.beanDoseG) || doseG,
         targetWaterG,
@@ -4928,16 +5679,357 @@
         avgFlowAll: avgFlow.all,
         avgFlowPouring: avgFlow.pouring,
         extractedBasis,
-        actualMeasured: false
+        actualMeasured: false,
+        stepResults,
+        points: buildBrewReportPoints(stepResults, pouredWaterG),
+        taste
       };
+      taste.nextAdjustment = suggestNextAdjustment(brewReportData, taste);
+      currentBrewHistoryId = brewReportData.id;
       return brewReportData;
+    }
+    function persistCurrentBrewHistory() {
+      if (!brewReportData) return null;
+      if (!Array.isArray(state.brewHistory)) state.brewHistory = [];
+      const normalized = normalizeBrewHistory([brewReportData])[0];
+      if (!normalized) return null;
+      const idx = state.brewHistory.findIndex(record => record.id === normalized.id);
+      if (idx === -1) state.brewHistory.unshift(normalized);
+      else state.brewHistory[idx] = normalized;
+      state.brewHistory = normalizeBrewHistory(state.brewHistory);
+      brewReportData = cloneData(state.brewHistory.find(record => record.id === normalized.id) || normalized);
+      currentBrewHistoryId = brewReportData.id;
+      if (!saveState()) return null;
+      renderBrewHistoryList();
+      return brewReportData;
+    }
+    function formatBrewRecordDate(iso) {
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return "";
+      return date.toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    }
+    function renderBrewHistoryList() {
+      const list = document.getElementById("brewHistoryList");
+      if (!list) return;
+      const records = Array.isArray(state.brewHistory) ? state.brewHistory : [];
+      if (!records.length) {
+        list.innerHTML = `<div class="brew-history-empty">아직 저장된 추출 기록이 없습니다.<br>레시피 따라내리기를 정상 완료하면 자동으로 기록됩니다.</div>`;
+        return;
+      }
+      list.innerHTML = records.map(record => {
+        const taste = record.taste || {};
+        const tags = Array.isArray(taste.tags) ? taste.tags.slice(0, 3) : [];
+        const meta = [
+          record.brewType === "iced" ? "아이스" : "핫",
+          `${formatMinSec(record.totalSec)}`,
+          record.targetTotalSec ? `목표 ${formatMinSec(record.targetTotalSec)}` : "",
+          `${record.pouredWaterG.toFixed(0)}g`,
+          record.clicks ? `${record.clicks}클릭` : "",
+          taste.rating ? `만족도 ${taste.rating}/5` : "",
+          ...tags
+        ].filter(Boolean);
+        return `<button type="button" class="brew-history-item" onclick="openBrewHistoryRecord('${escapeAttr(record.id)}')">
+          <span class="brew-history-item-top">
+            <span class="brew-history-name">${escapeAttr(record.recipeName)}</span>
+            <span class="brew-history-date">${escapeAttr(formatBrewRecordDate(record.createdAt))}</span>
+          </span>
+          <span class="brew-history-meta">${meta.map(item => `<span>${escapeAttr(item)}</span>`).join("")}</span>
+        </button>`;
+      }).join("");
+    }
+    function openBrewHistory() {
+      renderBrewHistoryList();
+      document.getElementById("brewHistoryModal")?.classList.remove("hidden");
+    }
+    function closeBrewHistory() {
+      document.getElementById("brewHistoryModal")?.classList.add("hidden");
+    }
+    window.openBrewHistoryRecord = (id) => {
+      const record = (state.brewHistory || []).find(item => item.id === id);
+      if (!record) return;
+      brewReportData = cloneData(record);
+      currentBrewHistoryId = record.id;
+      reportOpenedFromHistory = true;
+      brewReportShown = false;
+      closeBrewHistory();
+      showBrewReport();
+    };
+    function brewExecutionScore(report) {
+      let score = 100;
+      if (report.targetTotalSec) {
+        const diff = Math.abs(report.totalSec - report.targetTotalSec);
+        score -= diff <= 10 ? 0 : (diff <= 20 ? 6 : (diff <= 35 ? 12 : 20));
+      } else score -= 5;
+      const waterDiff = Math.abs(report.pouredWaterG - report.targetWaterG);
+      score -= waterDiff <= 3 ? 0 : (waterDiff <= 8 ? 5 : 10);
+      const doseDiff = Math.abs(report.doseG - report.targetDoseG);
+      score -= doseDiff <= 0.3 ? 0 : (doseDiff <= 1 ? 4 : 8);
+      const stepDiffs = (report.stepResults || []).filter(step => step.actualG != null).map(step => Math.abs(step.actualG - step.targetG));
+      if (stepDiffs.length) {
+        const maxDiff = Math.max(...stepDiffs);
+        score -= maxDiff <= 5 ? 0 : (maxDiff <= 10 ? 6 : 12);
+      } else score -= 3;
+      if (report.avgFlowPouring > 0) score -= (report.avgFlowPouring >= 2.5 && report.avgFlowPouring <= 5) ? 0 : 5;
+      else score -= 3;
+      return Math.max(50, Math.min(100, Math.round(score)));
+    }
+    function brewReportChecks(report) {
+      const checks = [];
+      if (report.targetTotalSec) {
+        const diff = report.totalSec - report.targetTotalSec;
+        checks.push({
+          level: Math.abs(diff) <= 10 ? "ok" : (Math.abs(diff) <= 25 ? "warn" : "bad"),
+          label: Math.abs(diff) <= 10 ? "목표 시간 안에 종료" : (diff < 0 ? "목표보다 빨리 종료" : "목표보다 늦게 종료"),
+          value: `${formatMinSec(report.totalSec)} / ${formatMinSec(report.targetTotalSec)} (${diff >= 0 ? "+" : ""}${diff}초)`
+        });
+      } else {
+        checks.push({ level: "warn", label: "목표 총 추출시간 미설정", value: formatMinSec(report.totalSec) });
+      }
+      const waterDiff = report.pouredWaterG - report.targetWaterG;
+      checks.push({
+        level: Math.abs(waterDiff) <= 3 ? "ok" : (Math.abs(waterDiff) <= 8 ? "warn" : "bad"),
+        label: Math.abs(waterDiff) <= 3 ? "총 푸어량 목표 근접" : "총 푸어량 차이 확인",
+        value: `${report.pouredWaterG.toFixed(1)} / ${report.targetWaterG.toFixed(0)}g (${waterDiff >= 0 ? "+" : ""}${waterDiff.toFixed(1)}g)`
+      });
+      const doseDiff = report.doseG - report.targetDoseG;
+      checks.push({
+        level: Math.abs(doseDiff) <= 0.3 ? "ok" : (Math.abs(doseDiff) <= 1 ? "warn" : "bad"),
+        label: Math.abs(doseDiff) <= 0.3 ? "원두량 목표 근접" : "원두량 차이 확인",
+        value: `${report.doseG.toFixed(1)} / ${report.targetDoseG.toFixed(1)}g (${doseDiff >= 0 ? "+" : ""}${doseDiff.toFixed(1)}g)`
+      });
+      const stepDiffs = (report.stepResults || [])
+        .filter(step => step.actualG != null)
+        .map(step => Math.abs(step.actualG - step.targetG));
+      if (stepDiffs.length) {
+        const maxDiff = Math.max(...stepDiffs);
+        checks.push({
+          level: maxDiff <= 5 ? "ok" : (maxDiff <= 10 ? "warn" : "bad"),
+          label: maxDiff <= 5 ? "단계별 누적량 안정적" : "단계별 누적량 편차 확인",
+          value: `최대 ${maxDiff.toFixed(1)}g`
+        });
+      }
+      if (report.avgFlowPouring > 0) {
+        const inRange = report.avgFlowPouring >= 2.5 && report.avgFlowPouring <= 5;
+        checks.push({
+          level: inRange ? "ok" : "warn",
+          label: inRange ? "푸어 중 평균 유속 참고 범위" : "푸어 중 평균 유속 확인",
+          value: `${report.avgFlowPouring.toFixed(2)} g/s`
+        });
+      } else {
+        checks.push({ level: "warn", label: "유속 샘플 부족", value: "-" });
+      }
+      return checks;
+    }
+    function drawBrewReportChart(report) {
+      const canvas = document.getElementById("brewReportChart");
+      if (!canvas) return;
+      let ctx = null;
+      try { ctx = canvas.getContext("2d"); } catch { return; }
+      if (!ctx) return;
+      const rect = canvas.getBoundingClientRect();
+      const cssWidth = Math.max(300, rect.width || 640);
+      const cssHeight = 190;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(cssWidth * dpr);
+      canvas.height = Math.round(cssHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssWidth, cssHeight);
+      const points = Array.isArray(report.points) && report.points.length ? report.points : [{ t: 0, w: 0, f: 0 }];
+      const steps = Array.isArray(report.stepResults) ? report.stepResults : [];
+      const pad = { left: 40, right: 38, top: 14, bottom: 30 };
+      const plotW = cssWidth - pad.left - pad.right;
+      const plotH = cssHeight - pad.top - pad.bottom;
+      const maxT = Math.max(30, report.totalSec || 0, report.targetTotalSec ? report.targetTotalSec + 10 : 0, ...points.map(p => p.t), ...steps.map(s => s.sec));
+      const maxW = Math.max(50, report.targetWaterG || 0, report.pouredWaterG || 0, ...points.map(p => p.w)) * 1.08;
+      const maxF = Math.max(5, ...points.map(p => p.f)) * 1.15;
+      const x = t => pad.left + (t / maxT) * plotW;
+      const yW = w => pad.top + plotH - (w / maxW) * plotH;
+      const yF = f => pad.top + plotH - (f / maxF) * plotH;
+      if (report.targetTotalSec) {
+        ctx.fillStyle = "rgba(255,255,255,0.045)";
+        ctx.fillRect(x(Math.max(0, report.targetTotalSec - 10)), pad.top, x(report.targetTotalSec + 10) - x(Math.max(0, report.targetTotalSec - 10)), plotH);
+      }
+      ctx.font = "11px system-ui, sans-serif";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const yy = pad.top + (plotH / 4) * i;
+        ctx.strokeStyle = "rgba(255,255,255,0.08)";
+        ctx.beginPath(); ctx.moveTo(pad.left, yy); ctx.lineTo(pad.left + plotW, yy); ctx.stroke();
+        ctx.fillStyle = "#aaa49a";
+        ctx.textAlign = "right";
+        ctx.fillText(`${Math.round(maxW * (1 - i / 4))}g`, pad.left - 6, yy + 4);
+        ctx.textAlign = "left";
+        ctx.fillText(`${(maxF * (1 - i / 4)).toFixed(1)}`, pad.left + plotW + 6, yy + 4);
+      }
+      for (let i = 0; i <= 4; i++) {
+        const t = maxT * i / 4;
+        ctx.fillStyle = "#aaa49a";
+        ctx.textAlign = i === 0 ? "left" : (i === 4 ? "right" : "center");
+        ctx.fillText(formatMinSec(Math.round(t)), x(t), cssHeight - 8);
+      }
+      if (steps.length) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(170,164,154,0.72)";
+        ctx.setLineDash([5, 5]);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x(0), yW(0));
+        for (const step of steps) ctx.lineTo(x(step.sec), yW(step.targetG));
+        ctx.stroke();
+        ctx.restore();
+        for (const step of steps) {
+          ctx.fillStyle = "#aaa49a";
+          ctx.beginPath(); ctx.arc(x(step.sec), yW(step.targetG), 3, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      const drawLine = (values, yFn, color, width, fillColor = null) => {
+        if (!values.length) return;
+        ctx.beginPath();
+        values.forEach((point, idx) => {
+          const xx = x(point.t), yy = yFn(point.value);
+          if (idx === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+        });
+        if (fillColor) {
+          ctx.save();
+          ctx.lineTo(x(values[values.length - 1].t), pad.top + plotH);
+          ctx.lineTo(x(values[0].t), pad.top + plotH);
+          ctx.closePath();
+          ctx.fillStyle = fillColor;
+          ctx.fill();
+          ctx.restore();
+          ctx.beginPath();
+          values.forEach((point, idx) => {
+            const xx = x(point.t), yy = yFn(point.value);
+            if (idx === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+          });
+        }
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.stroke();
+      };
+      drawLine(points.map(p => ({ t: p.t, value: p.w })), yW, "#6ea8ff", 2.5, "rgba(110,168,255,0.10)");
+      drawLine(points.map(p => ({ t: p.t, value: p.f })), yF, "#cfd3da", 1.7);
+      const lastPoint = points[points.length - 1];
+      ctx.fillStyle = "#8fc0ff";
+      ctx.beginPath(); ctx.arc(x(lastPoint.t), yW(lastPoint.w), 4, 0, Math.PI * 2); ctx.fill();
+    }
+    function updateBrewReportTargetStatus() {
+      const report = brewReportData;
+      const status = document.getElementById("brewReportTargetStatus");
+      if (!report || !status) return;
+      const minRaw = document.getElementById("brewReportTargetMin")?.value ?? "";
+      const secRaw = document.getElementById("brewReportTargetSec")?.value ?? "";
+      if (String(minRaw).trim() === "" && String(secRaw).trim() === "") {
+        status.textContent = "미설정";
+        return;
+      }
+      const min = String(minRaw).trim() === "" ? 0 : Number(minRaw);
+      const sec = String(secRaw).trim() === "" ? 0 : Number(secRaw);
+      if (!Number.isInteger(min) || min < 0 || !Number.isInteger(sec) || sec < 0 || sec > 59 || min * 60 + sec <= 0) {
+        status.textContent = "입력 확인";
+        return;
+      }
+      const target = min * 60 + sec;
+      const diff = report.totalSec - target;
+      status.textContent = Math.abs(diff) <= 10 ? "목표 범위" : `${diff > 0 ? "+" : ""}${diff}초`;
     }
     function renderBrewReport() {
       const report = brewReportData;
       if (!report) return;
+      const taste = { ...defaultBrewTaste(), ...(report.taste || {}) };
+      report.taste = taste;
       const doseG = report.doseG || report.targetDoseG;
       const tdsRaw = calcEstimatedTds(doseG, report.extractedG);
       const tdsDiluted = report.iceG > 0 ? calcEstimatedTds(doseG, report.beverageG) : null;
+      const timeDiff = report.targetTotalSec ? report.totalSec - report.targetTotalSec : null;
+      document.getElementById("brewReportTitle").textContent = "추출 완료";
+      document.getElementById("brewReportSub").textContent = [
+        report.recipeName,
+        `${doseG.toFixed(0)}g`,
+        formatBrewRecordDate(report.createdAt),
+        "기록에 저장됨"
+      ].filter(Boolean).join(" · ");
+      document.getElementById("brewReportDate").textContent = formatBrewRecordDate(report.createdAt);
+      const meta = [
+        report.brewType === "iced" ? `아이스${report.iceMode === "server" ? " · 서버얼음" : " · 컵얼음"}` : "핫",
+        report.beanName,
+        report.clicks ? `${report.clicks}클릭` : "",
+        report.temp ? `${report.temp}°C` : "",
+        report.dripper,
+        report.grinderName
+      ].filter(Boolean);
+      document.getElementById("brewReportMeta").innerHTML = meta.map(item => `<span>${escapeAttr(item)}</span>`).join("");
+      const ratio = doseG > 0 ? report.pouredWaterG / doseG : 0;
+      const coffeeG = report.iceG > 0 ? report.beverageG : report.extractedG;
+      const kpis = [
+        [formatMinSec(report.totalSec), "총 시간", report.targetTotalSec ? `목표 ${formatMinSec(Math.max(0, report.targetTotalSec - 10))}~${formatMinSec(report.targetTotalSec + 10)}` : "목표시간 미설정"],
+        [`${report.pouredWaterG.toFixed(1)}g`, `부은 물${ratio ? ` (1:${ratio.toFixed(1)})` : ""}`, `목표 ${report.targetWaterG.toFixed(0)}g`],
+        [`${report.actualMeasured ? "" : "약 "}${coffeeG.toFixed(0)}g`, report.iceG > 0 ? "총 음료" : `커피 (${report.actualMeasured ? "실측" : "추정"})`, report.iceG > 0 ? `얼음 ${report.iceG.toFixed(0)}g 포함` : `예상 TDS ${tdsRaw == null ? "-" : tdsRaw.toFixed(2) + "%"}`]
+      ];
+      document.getElementById("brewReportKpis").innerHTML = kpis.map(([value, label, sub]) =>
+        `<div class="brew-report-kpi"><div class="value">${escapeAttr(value)}</div><div class="label">${escapeAttr(label)}</div><div class="sub">${escapeAttr(sub)}</div></div>`
+      ).join("");
+      const retainedFactor = doseG > 0 ? Math.max(0, report.pouredWaterG - report.extractedG) / doseG : 0;
+      document.getElementById("brewReportSummary").textContent = report.actualMeasured
+        ? `${report.reason} · 얼음과 추출액은 저울 실측값으로 기록했어요.`
+        : `${report.reason} · 커피 양은 원두가 물을 약 ${retainedFactor.toFixed(1)}배 머금는다고 보고 추정했어요.`;
+      const targetSummary = document.getElementById("brewReportTargetSummary");
+      if (report.targetTotalSec) {
+        const range = `${formatMinSec(Math.max(0, report.targetTotalSec - 10))}~${formatMinSec(report.targetTotalSec + 10)}`;
+        targetSummary.textContent = Math.abs(timeDiff) <= 10
+          ? `목표 시간(${range}) 안에 끝났어요.`
+          : (timeDiff < 0 ? `목표 시간(${range})보다 ${Math.abs(timeDiff)}초 빨리 끝났어요.` : `목표 시간(${range})보다 ${timeDiff}초 늦게 끝났어요.`);
+        targetSummary.className = Math.abs(timeDiff) <= 10 ? "" : (Math.abs(timeDiff) <= 25 ? "warn" : "bad");
+      } else {
+        targetSummary.textContent = "목표 총시간을 정하면 종료 시점을 바로 평가할 수 있어요.";
+        targetSummary.className = "warn";
+      }
+      document.getElementById("brewReportScore").innerHTML = `${brewExecutionScore(report)}<small>점</small>`;
+      document.getElementById("brewReportChecks").innerHTML = brewReportChecks(report).map(check =>
+        `<div class="brew-check-item ${check.level}"><span class="brew-check-icon">${check.level === "ok" ? "✓" : "!"}</span><span>${escapeAttr(check.label)}</span><span class="brew-check-value">${escapeAttr(check.value)}</span></div>`
+      ).join("");
+      const stepRows = (report.stepResults || []).map(step => {
+        const diff = step.actualG == null ? null : step.actualG - step.targetG;
+        return `<div class="brew-step-result">
+          <span>${escapeAttr(step.label)}<br><span class="muted">${formatMinSec(step.sec)}</span></span>
+          <span>${step.targetG.toFixed(0)}g</span>
+          <span>${step.actualG == null ? "-" : `${step.actualG.toFixed(1)}g`}</span>
+          <span>${diff == null ? "-" : `${diff >= 0 ? "+" : ""}${diff.toFixed(1)}g`}</span>
+        </div>`;
+      }).join("");
+      document.getElementById("brewReportSteps").innerHTML =
+        `<div class="brew-step-result head"><span>단계</span><span>목표 누적</span><span>실제 누적</span><span>차이</span></div>${stepRows || `<div class="muted">단계 기록이 없습니다.</div>`}`;
+      const ratingBox = document.getElementById("brewTasteRating");
+      ratingBox.innerHTML = [1, 2, 3, 4, 5].map(value =>
+        `<button type="button" data-rating="${value}" class="${taste.rating >= value ? "selected" : ""}" aria-label="만족도 ${value}점" aria-pressed="${taste.rating === value}">★</button>`
+      ).join("");
+      const sliderMap = [
+        ["tasteAcidity", "tasteAcidityVal", taste.acidity],
+        ["tasteSweetness", "tasteSweetnessVal", taste.sweetness],
+        ["tasteBitterness", "tasteBitternessVal", taste.bitterness],
+        ["tasteBody", "tasteBodyVal", taste.body]
+      ];
+      for (const [inputId, valueId, value] of sliderMap) {
+        const input = document.getElementById(inputId);
+        const output = document.getElementById(valueId);
+        if (input) input.value = value;
+        if (output) output.textContent = value;
+      }
+      document.getElementById("brewTasteTags").innerHTML = BREW_TASTE_TAGS.map(tag =>
+        `<button type="button" class="taste-tag ${(taste.tags || []).includes(tag) ? "selected" : ""}" data-tag="${escapeAttr(tag)}" aria-pressed="${(taste.tags || []).includes(tag)}">${escapeAttr(tag)}</button>`
+      ).join("");
+      const suggestedNext = suggestNextAdjustment(report, taste);
+      document.getElementById("brewTasteRecommendation").textContent = suggestedNext;
+      const nextInput = document.getElementById("brewReportNext");
+      nextInput.value = taste.nextAdjustment || suggestedNext;
+      nextInput.dataset.userEdited = taste.nextAdjustment && taste.nextAdjustment !== suggestedNext ? "true" : "false";
+      document.getElementById("brewReportTemp").value = report.temp || "";
+      document.getElementById("brewReportMemo").value = taste.memo || "";
+      document.getElementById("brewReportTargetMin").value = report.targetTotalSec ? Math.floor(report.targetTotalSec / 60) : "";
+      document.getElementById("brewReportTargetSec").value = report.targetTotalSec ? report.targetTotalSec % 60 : "";
+      updateBrewReportTargetStatus();
       const rows = [
         ["총 추출시간", formatMinSec(report.totalSec)],
         ["원두 무게", `${doseG.toFixed(1)} g${Math.abs(doseG - report.targetDoseG) > 0.05 ? ` (목표 ${report.targetDoseG.toFixed(1)}g)` : ""}`],
@@ -4950,24 +6042,125 @@
         ["예상 TDS", tdsRaw == null ? "-" : (tdsDiluted == null ? `${tdsRaw.toFixed(2)}%` : `원액 ${tdsRaw.toFixed(2)}% / 희석 후 ${tdsDiluted.toFixed(2)}%`)]
       ];
       if (report.cupG > 0) rows.splice(4, 0, ["컵 무게", `${report.cupG.toFixed(1)} g`]);
-      document.getElementById("brewReportTitle").textContent = report.recipeName;
-      document.getElementById("brewReportSub").textContent = report.reason;
       document.getElementById("brewReportBody").innerHTML = rows.map(([label, value]) =>
         `<div class="brew-report-row"><span>${escapeAttr(label)}</span><strong>${escapeAttr(value)}</strong></div>`
       ).join("");
       document.getElementById("brewReportNote").textContent = report.actualMeasured
         ? "얼음·추출액·총 음료 양은 저울 실측값입니다. 예상 TDS는 추출수율 20% 가정의 근사치입니다."
         : `추출액 양은 ${report.extractedBasis}입니다. 예상 TDS는 추출수율 20% 가정의 근사치입니다.`;
+      const closeBtn = document.getElementById("brewReportCloseBtn");
+      if (closeBtn) closeBtn.textContent = reportOpenedFromHistory ? "기록 목록으로" : "레시피 선택으로";
+      document.getElementById("brewReportDeleteBtn")?.classList.toggle("hidden", !currentBrewHistoryId);
+      const saveBtn = document.getElementById("brewReportSaveBtn");
+      if (saveBtn) saveBtn.textContent = "맛 기록 저장";
+      drawBrewReportChart(report);
+    }
+    function updateTasteRecommendation() {
+      const report = brewReportData;
+      if (!report) return;
+      const tags = [...document.querySelectorAll("#brewTasteTags .taste-tag.selected")].map(el => el.dataset.tag);
+      const taste = {
+        tags,
+        acidity: Number(document.getElementById("tasteAcidity")?.value) || 3,
+        sweetness: Number(document.getElementById("tasteSweetness")?.value) || 3,
+        bitterness: Number(document.getElementById("tasteBitterness")?.value) || 3,
+        body: Number(document.getElementById("tasteBody")?.value) || 3
+      };
+      const suggestion = suggestNextAdjustment(report, taste);
+      document.getElementById("brewTasteRecommendation").textContent = suggestion;
+      const nextInput = document.getElementById("brewReportNext");
+      if (nextInput && nextInput.dataset.userEdited !== "true") nextInput.value = suggestion;
+    }
+    function saveBrewTasteFromUI({ silent = false } = {}) {
+      const report = brewReportData;
+      if (!report) return false;
+      const minRaw = document.getElementById("brewReportTargetMin")?.value ?? "";
+      const secRaw = document.getElementById("brewReportTargetSec")?.value ?? "";
+      const hasTarget = String(minRaw).trim() !== "" || String(secRaw).trim() !== "";
+      const min = String(minRaw).trim() === "" ? 0 : Number(minRaw);
+      const sec = String(secRaw).trim() === "" ? 0 : Number(secRaw);
+      if (hasTarget && (!Number.isInteger(min) || min < 0 || !Number.isInteger(sec) || sec < 0 || sec > 59 || min * 60 + sec <= 0)) {
+        if (!silent) alert("목표 총 추출시간은 0보다 큰 분:초로 입력하거나 비워 두세요.");
+        return false;
+      }
+      const rating = Math.max(0, ...[...document.querySelectorAll("#brewTasteRating button.selected")].map(el => Number(el.dataset.rating) || 0));
+      const tags = [...document.querySelectorAll("#brewTasteTags .taste-tag.selected")].map(el => el.dataset.tag);
+      report.targetTotalSec = hasTarget ? min * 60 + sec : null;
+      report.taste = {
+        rating,
+        acidity: Number(document.getElementById("tasteAcidity")?.value) || 3,
+        sweetness: Number(document.getElementById("tasteSweetness")?.value) || 3,
+        bitterness: Number(document.getElementById("tasteBitterness")?.value) || 3,
+        body: Number(document.getElementById("tasteBody")?.value) || 3,
+        tags,
+        nextAdjustment: document.getElementById("brewReportNext")?.value.trim() || suggestNextAdjustment(report, { tags }),
+        memo: document.getElementById("brewReportMemo")?.value.trim() || ""
+      };
+      const tempRaw = document.getElementById("brewReportTemp")?.value ?? "";
+      const temp = String(tempRaw).trim() === "" ? 0 : Number(tempRaw);
+      if (!Number.isFinite(temp) || temp < 0 || temp > 110) {
+        if (!silent) alert("물 온도는 0~110℃ 사이로 입력해 주세요.");
+        return false;
+      }
+      report.temp = temp;
+      const recipe = state.recipes.find(item => item.id === report.recipeId);
+      if (recipe) {
+        recipe.targetTotalSec = report.targetTotalSec;
+        if (temp > 0) recipe.temp = temp;
+      }
+      if (activeRecipe?.id === report.recipeId) {
+        activeRecipe.targetTotalSec = report.targetTotalSec;
+        if (temp > 0) activeRecipe.temp = temp;
+      }
+      const saved = persistCurrentBrewHistory();
+      if (!saved) {
+        if (!silent) alert("맛 기록을 저장하지 못했습니다. 브라우저 저장 공간을 확인하세요.");
+        return false;
+      }
+      renderRecipes();
+      return true;
+    }
+    function deleteCurrentBrewHistory() {
+      if (!currentBrewHistoryId) return;
+      if (!confirm("이 추출 기록을 삭제할까요?")) return;
+      const previous = cloneData(state.brewHistory || []);
+      state.brewHistory = (state.brewHistory || []).filter(record => record.id !== currentBrewHistoryId);
+      if (!saveState()) {
+        state.brewHistory = previous;
+        alert("추출 기록을 삭제했지만 저장하지 못해 되돌렸습니다.");
+        return;
+      }
+      const wasFromHistory = reportOpenedFromHistory;
+      brewReportData = null;
+      currentBrewHistoryId = null;
+      reportOpenedFromHistory = false;
+      document.getElementById("brewReportModal")?.classList.add("hidden");
+      renderBrewHistoryList();
+      if (wasFromHistory) openBrewHistory();
+      else returnToRecipeSelection();
     }
     function showBrewReport() {
       if (!brewReportData || brewReportShown) return;
       brewReportShown = true;
+      persistCurrentBrewHistory();
+      const modal = document.getElementById("brewReportModal");
+      modal?.classList.remove("hidden");
       renderBrewReport();
-      document.getElementById("brewReportModal")?.classList.remove("hidden");
+      if (modal) modal.scrollTop = 0;
+      const card = modal?.querySelector(".brew-report-card");
+      if (card) card.scrollTop = 0;
     }
     function returnToRecipeSelection() {
       closeFinishChoiceFloat();
-      document.getElementById("brewReportModal")?.classList.add("hidden");
+      const reportModal = document.getElementById("brewReportModal");
+      const reportVisible = reportModal && !reportModal.classList.contains("hidden");
+      if (reportVisible && brewReportData) saveBrewTasteFromUI({ silent: true });
+      reportModal?.classList.add("hidden");
+      if (reportOpenedFromHistory) {
+        reportOpenedFromHistory = false;
+        openBrewHistory();
+        return;
+      }
       closeBrewOverlay();
       document.querySelector('.bottom-nav .tab-btn[data-tab="recipes"]')?.click();
     }
@@ -5182,6 +6375,14 @@
       const _fsw = document.getElementById("fsWeight"); if (_fsw) _fsw.textContent = weightG.toFixed(1);
       const _fsf = document.getElementById("fsFlow"); if (_fsf) _fsf.textContent = flowGps.toFixed(1);
       syncTimerWeightCard();
+      if (recipeMode && brewPhase === "pouring" && !brewCompleted) {
+        const lastSample = brewTelemetrySamples[brewTelemetrySamples.length - 1];
+        if (!lastSample || now - brewLastSampleAt >= 500 || Math.abs(weightG - lastSample.w) >= 5) {
+          brewTelemetrySamples.push({ t: timerSec, w: Math.max(0, weightG), f: Math.max(0, flowGps) });
+          if (brewTelemetrySamples.length > 360) brewTelemetrySamples.shift();
+          brewLastSampleAt = now;
+        }
+      }
       if (brewPhase.startsWith("prep_")) {
         handlePrepScaleTick();
       } else if (brewPhase === "weigh") {
@@ -5554,6 +6755,7 @@
       if (split) split.classList.toggle("has-weight", show);
       if (wEl) wEl.textContent = `${weightG.toFixed(1)} g`;
       if (fEl) fEl.textContent = `유속 ${flowGps.toFixed(1)} g/s`;
+      if (card) card.style.setProperty("--arc-pct", String(Math.max(0, Math.min(100, (Math.max(0, weightG) / 300) * 100))));
     }
     function openBrewOverlay() {
       const ov = document.getElementById("brewOverlay");
@@ -5631,6 +6833,11 @@
       prepLastWeight = 0; prepStableSince = 0; prepRinsingStarted = false; prepRinsingLastChangeAt = 0; prepRinsingFlowStartAt = 0; prepRinsingFlowStopAt = 0; prepMeasured = { server: 0, dripper: 0, rinsing: 0 }; prepRinsingDumpRemoved = false; prepRinsingDumpStableSince = 0; resetFinalLiftCandidate(); window.__dropZeroSince = 0;
       brewReportData = null;
       brewReportShown = false;
+      brewStepActuals = [];
+      brewTelemetrySamples = [];
+      brewLastSampleAt = 0;
+      currentBrewHistoryId = null;
+      reportOpenedFromHistory = false;
       icedRemoveStableSince = 0;
       document.getElementById("brewReportModal")?.classList.add("hidden");
       stopWeighMonitor();
@@ -5804,8 +7011,15 @@
       const timerWaterFill = document.getElementById("timerWaterFill");
 
       if (carafeWater) { carafeWater.style.height = waterPct + "%"; carafeWater.classList.remove("perfect", "over"); }
-      const totalPourForGauge = getRecipeTotalWaterG(activeRecipe);
-      const gaugePct = totalPourForGauge > 0 ? Math.max(0, Math.min(100, (safeWeightG / totalPourForGauge) * 100)) : 0;
+      const stepSpanForGauge = Math.max(0, stepCumG - prevTargetG);
+      const gaugePct = stepSpanForGauge > 0
+        ? Math.max(0, Math.min(100, ((safeWeightG - prevTargetG) / stepSpanForGauge) * 100))
+        : (safeWeightG >= stepCumG ? 100 : 0);
+      const gaugeStage = document.getElementById("fsScaleGaugeStage");
+      if (gaugeStage) {
+        gaugeStage.dataset.arcState = safeWeightG > stepCumG + 2 ? "over" : (Math.abs(safeWeightG - stepCumG) <= 2 ? "done" : "pouring");
+        gaugeStage.setAttribute("aria-label", `${cur.label} 목표 ${stepCumG}g 중 현재 ${safeWeightG.toFixed(1)}g, 단계 진행률 ${Math.round(gaugePct)}%`);
+      }
       const gaugeProgress = document.getElementById("fsScaleGaugeProgress");
       const gaugeDot = document.getElementById("fsScaleGaugeDot");
       if (gaugeProgress) gaugeProgress.style.strokeDasharray = `${(gaugePct / 100) * 622.04} 829.38`;
@@ -5956,6 +7170,22 @@
       }, 250);
     }
 
+
+    function setStageArc(stageId, pct, state = "pouring", statusId = null, statusText = "") {
+      const stage = document.getElementById(stageId);
+      const safePct = Math.max(0, Math.min(100, Number.isFinite(pct) ? pct : 0));
+      if (stage) {
+        stage.style.setProperty("--arc-pct", String(safePct));
+        stage.dataset.arcState = state;
+        stage.setAttribute("aria-valuenow", String(Math.round(safePct)));
+      }
+      if (statusId) {
+        const statusEl = document.getElementById(statusId);
+        if (statusEl) statusEl.textContent = statusText;
+      }
+      return safePct;
+    }
+
     function renderWeighPanel() {
       const panel = document.getElementById("fsWeighPanel");
       const brewGroup = document.getElementById("fsBrewStageGroup");
@@ -5988,6 +7218,13 @@
         else if (diff >= 0.3) statusEl.textContent = `원두 초과 (+${diff.toFixed(1)}g)`;
         else statusEl.textContent = `원두 부족 (${diff.toFixed(1)}g)`;
       }
+      setStageArc(
+        "fsWeighStage",
+        pct,
+        weightG <= 0.5 ? "waiting" : (Math.abs(diff) < 0.3 ? "done" : (diff >= 0.3 ? "over" : "pouring")),
+        "fsWeighArcStatus",
+        weightG <= 0.5 ? `목표까지 ${target.toFixed(1)}g` : (Math.abs(diff) < 0.3 ? "목표 도달 · 확인 중" : (diff > 0 ? `목표 초과 +${diff.toFixed(1)}g` : `목표까지 ${Math.abs(diff).toFixed(1)}g`))
+      );
     }
 
     let prepTimer = null;
@@ -6045,6 +7282,9 @@
       const shownW = Math.max(0, weightG);
       wEl.textContent = shownW.toFixed(1);
       fill.classList.remove("bean", "perfect", "over");
+      let prepArcPct = 0;
+      let prepArcState = "waiting";
+      let prepArcStatus = "대기 중";
 
       if (brewPhase === "prep_server") {
         lbl.textContent = "사전 준비 · 1/3 서버 올리기";
@@ -6052,6 +7292,14 @@
         sub.textContent = "서버를 올려주세요";
         hint.textContent = "서버를 올리면 무게 측정 후 자동 영점되며, 3초 뒤 드리퍼 단계로 넘어갑니다.";
         fill.style.height = Math.min(100, (shownW / 200) * 100) + "%";
+        if (prepTransitioning) { prepArcPct = 100; prepArcState = "done"; prepArcStatus = "서버 측정 완료 · 자동 영점"; }
+        else if (shownW < 20) { prepArcPct = (shownW / 20) * 18; prepArcStatus = `서버 감지 대기 · ${shownW.toFixed(1)}g`; }
+        else {
+          const stablePct = prepStableSince ? Math.min(1, (Date.now() - prepStableSince) / 800) : 0;
+          prepArcPct = 25 + stablePct * 70;
+          prepArcState = stablePct >= 1 ? "done" : "pouring";
+          prepArcStatus = `서버 무게 확인 중 · ${shownW.toFixed(1)}g`;
+        }
         floatBtn?.classList.add("hidden");
       } else if (brewPhase === "prep_dripper") {
         lbl.textContent = "사전 준비 · 2/3 드리퍼 올리기";
@@ -6059,6 +7307,14 @@
         sub.textContent = "드리퍼를 올려주세요";
         hint.textContent = `서버 ${prepMeasured.server.toFixed(0)}g 영점 완료. 드리퍼를 올리면 측정 후 자동 영점 및 3초 뒤 린싱으로 넘어갑니다.`;
         fill.style.height = Math.min(100, (shownW / 150) * 100) + "%";
+        if (prepTransitioning) { prepArcPct = 100; prepArcState = "done"; prepArcStatus = "드리퍼 측정 완료 · 자동 영점"; }
+        else if (shownW < 20) { prepArcPct = (shownW / 20) * 18; prepArcStatus = `드리퍼 감지 대기 · ${shownW.toFixed(1)}g`; }
+        else {
+          const stablePct = prepStableSince ? Math.min(1, (Date.now() - prepStableSince) / 800) : 0;
+          prepArcPct = 25 + stablePct * 70;
+          prepArcState = stablePct >= 1 ? "done" : "pouring";
+          prepArcStatus = `드리퍼 무게 확인 중 · ${shownW.toFixed(1)}g`;
+        }
         floatBtn?.classList.add("hidden");
       } else if (brewPhase === "prep_rinsing") {
         lbl.textContent = "사전 준비 · 3/4 린싱";
@@ -6066,6 +7322,19 @@
         sub.textContent = `누적 ${shownW.toFixed(1)}g · 유속 ${flowGps.toFixed(1)} g/s`;
         hint.textContent = "누적 무게가 +3g 이상 증가하면 린싱 시작으로 감지합니다. 얇은 물줄기로 천천히 부어도 되며, 무게 변화가 2.5초간 멈추면 [물 버리기] 단계로 이동합니다.";
         fill.style.height = Math.min(100, (shownW / 100) * 100) + "%";
+        if (!prepRinsingStarted) {
+          prepArcPct = Math.min(18, (shownW / 3) * 18);
+          prepArcStatus = `린싱 시작 감지 대기 · ${shownW.toFixed(1)}g`;
+        } else if (prepRinsingFlowStopAt) {
+          const stopPct = Math.min(1, (Date.now() - prepRinsingFlowStopAt) / 2500);
+          prepArcPct = 72 + stopPct * 28;
+          prepArcState = stopPct >= 1 ? "done" : "pouring";
+          prepArcStatus = `물 흐름 정지 확인 중 · ${Math.round(stopPct * 100)}%`;
+        } else {
+          prepArcPct = Math.min(88, 22 + (shownW / 100) * 66);
+          prepArcState = "pouring";
+          prepArcStatus = `린싱 중 · 누적 ${shownW.toFixed(1)}g`;
+        }
         floatBtn?.classList.add("hidden");
       } else if (brewPhase === "prep_rinsing_dump") {
         const expectedTotal = (prepMeasured.server || 0) + (prepMeasured.dripper || 0);
@@ -6079,6 +7348,20 @@
           : `예상 복귀 무게: ${expectedTotal.toFixed(0)}g (±25g)`;
         hint.textContent = "드리퍼와 서버를 모두 들어 린싱 물을 버린 뒤 다시 올리면, 미리 측정한 드리퍼+서버 무게(오차범위 이내)를 확인해 자동으로 다음 단계로 넘어갑니다.";
         fill.style.height = expectedTotal > 0 ? Math.min(100, (curAbs / expectedTotal) * 100) + "%" : "0%";
+        if (!prepRinsingDumpRemoved) {
+          prepArcPct = 14;
+          prepArcStatus = "서버·드리퍼 분리 대기";
+        } else if (expectedTotal > 0) {
+          const tol = Math.max(25, expectedTotal * 0.15);
+          const diffFromExpected = curAbs - expectedTotal;
+          const closeness = Math.max(0, 1 - Math.min(1, Math.abs(diffFromExpected) / tol));
+          prepArcPct = 30 + closeness * 70;
+          prepArcState = Math.abs(diffFromExpected) <= tol ? "done" : "pouring";
+          prepArcStatus = `복귀 무게 ${curAbs.toFixed(1)}g / 예상 ${expectedTotal.toFixed(1)}g (${diffFromExpected >= 0 ? "+" : ""}${diffFromExpected.toFixed(1)}g)`;
+        } else {
+          prepArcPct = Math.min(80, curAbs);
+          prepArcStatus = `복귀 무게 확인 중 · ${curAbs.toFixed(1)}g`;
+        }
         floatBtn?.classList.add("hidden");
       } else if (brewPhase === "prep_rinsing_done") {
         const needsServerIce = (activeRecipe?.iceMode === "server") && ((parseFloat(activeRecipe?.iceG) || 0) > 0);
@@ -6090,6 +7373,9 @@
           : "가운데 버튼을 눌러 원두 계량 단계로 진행하세요.";
         fill.style.height = "100%";
         fill.classList.add("perfect");
+        prepArcPct = 100;
+        prepArcState = "done";
+        prepArcStatus = "린싱 완료 · 무게 확인됨";
         if (floatBtn) {
           floatBtn.textContent = needsServerIce ? "린싱 완료 · 서버에 얼음 담기 →" : "린싱 완료 · 원두 계량으로 →";
           floatBtn.classList.remove("hidden");
@@ -6105,8 +7391,12 @@
         fill.style.height = pct + "%";
         if (Math.abs(diff) <= 3) fill.classList.add("perfect");
         else if (diff > 3) fill.classList.add("over");
+        prepArcPct = pct;
+        prepArcState = Math.abs(diff) <= 3 ? "done" : (diff > 3 ? "over" : "pouring");
+        prepArcStatus = Math.abs(diff) <= 3 ? "목표 얼음량 도달" : (diff > 0 ? `목표 초과 +${diff.toFixed(1)}g` : `목표까지 ${Math.abs(diff).toFixed(1)}g`);
         floatBtn?.classList.add("hidden");
       }
+      setStageArc("fsPrepStage", prepArcPct, prepArcState, "fsPrepArcStatus", prepArcStatus);
     }
 
     function advancePrepSkip() {
@@ -6346,6 +7636,9 @@
       const doseG = parseFloat(activeRecipe?.beanDoseG) || 17;
 
       weightEl.textContent = Math.max(0, weightG).toFixed(1);
+      let icedArcPct = 0;
+      let icedArcState = "waiting";
+      let icedArcStatus = "대기 중";
       sumBox.classList.add("hidden");
       actionsEl.classList.remove("hidden");
       closeBtn.classList.add("hidden");
@@ -6371,6 +7664,9 @@
         hintEl.textContent = "드리퍼와 서버를 모두 저울에서 내리면 1초 뒤 자동으로 영점을 잡고 컵 계량으로 넘어갑니다. 바로 진행하려면 [다음]을 눌러도 됩니다.";
         nextBtn.textContent = "영점 확인 완료 · 컵 준비";
         fillEl.style.height = "0%";
+        icedArcPct = nearZero && icedRemoveStableSince ? Math.min(100, ((Date.now() - icedRemoveStableSince) / 1000) * 100) : 12;
+        icedArcState = nearZero ? "done" : "waiting";
+        icedArcStatus = nearZero ? "영점 확인 중" : "서버·드리퍼 제거 대기";
       } else if (brewPhase === "iced_cup") {
         const now = Date.now();
         titleEl.textContent = "아이스 마무리 · 2/5 컵 무게 측정";
@@ -6378,6 +7674,15 @@
         hintEl.textContent = "빈 컵을 올려 2초간 유지하면 자동으로 영점을 잡고 얼음 계량 단계로 넘어갑니다.";
         nextBtn.textContent = "컵 영점 잡고 얼음 담기";
         fillEl.style.height = weightG >= 5 ? "35%" : "0%";
+        if (weightG >= 5) {
+          const stablePct = icedCupStableSince ? Math.min(1, (Date.now() - icedCupStableSince) / 2000) : 0;
+          icedArcPct = 28 + stablePct * 72;
+          icedArcState = stablePct >= 1 ? "done" : "pouring";
+          icedArcStatus = `컵 무게 확인 중 · ${weightG.toFixed(1)}g`;
+        } else {
+          icedArcPct = Math.max(0, Math.min(18, (weightG / 5) * 18));
+          icedArcStatus = "컵 감지 대기";
+        }
         if (weightG >= 5) {
           if (Math.abs(weightG - icedCupLastW) > 1.5) {
             icedCupLastW = weightG;
@@ -6432,6 +7737,9 @@
         hintEl.textContent = `레시피 얼음 ${targetIce}g만큼 담아주세요. 초과된 무게로 2초 이상 유지되면 추출액 붓기 단계로 넘어갑니다.`;
         nextBtn.textContent = "얼음 영점 잡고 커피 붓기";
         fillEl.style.height = pct + "%";
+        icedArcPct = pct;
+        icedArcState = Math.abs(diff) <= 3 ? "done" : (diff > 3 ? "over" : "pouring");
+        icedArcStatus = Math.abs(diff) <= 3 ? "목표 얼음량 도달" : (diff > 0 ? `목표 초과 +${diff.toFixed(1)}g` : `목표까지 ${Math.abs(diff).toFixed(1)}g`);
         if (Math.abs(diff) <= 3) fillEl.classList.add("perfect");
         else if (diff > 3) fillEl.classList.add("over");
       } else if (brewPhase === "iced_pour") {
@@ -6443,6 +7751,9 @@
         nextBtn.textContent = "측정 완료 · 결과 보기";
         fillEl.style.height = pct + "%";
         fillEl.classList.add("bean");
+        icedArcPct = pct;
+        icedArcState = pct >= 95 ? "done" : "pouring";
+        icedArcStatus = `추출액 ${Math.max(0, weightG).toFixed(1)}g · 총 음료 ${(icedIceG + Math.max(0, weightG)).toFixed(1)}g`;
       } else if (brewPhase === "iced_done") {
         titleEl.textContent = "아이스 마무리 · 5/5 완료";
         statusEl.textContent = "TDS 추정 완료";
@@ -6452,6 +7763,9 @@
         hintEl.textContent = "추출수율 20% 기준 근사 예상 TDS 수치입니다.";
         fillEl.style.height = "100%";
         fillEl.classList.add("perfect");
+        icedArcPct = 100;
+        icedArcState = "done";
+        icedArcStatus = "아이스 마무리 완료";
         sumBox.classList.remove("hidden");
         actionsEl.classList.add("hidden");
         closeBtn.classList.remove("hidden");
@@ -6465,6 +7779,7 @@
         document.getElementById("sumTds").textContent =
           (tdsRaw != null && tdsDil != null) ? `${tdsRaw.toFixed(2)}% / ${tdsDil.toFixed(2)}%` : "-";
       }
+      setStageArc("fsIcedCircleStage", icedArcPct, icedArcState, "fsIcedArcStatus", icedArcStatus);
     }
 
     function advanceIcedPhase() {
@@ -6562,6 +7877,7 @@
         if (recipeMode && activeRecipe && !brewCompleted) {
           let advanced = false;
           while (stepIdx < activeRecipe.steps.length - 1 && timerSec >= activeRecipe.steps[stepIdx].sec) {
+            recordBrewStepActual(stepIdx, weightG, timerSec);
             stepIdx++;
             stepStartWeightG = weightG;
             advanced = true;
@@ -6603,6 +7919,9 @@
       finishedNotified = false;
       brewCompleted = false;
       peakWeightG = 0;
+      brewStepActuals = [];
+      brewTelemetrySamples = [];
+      brewLastSampleAt = 0;
       telemetryHistory.length = 0;
       if (telemetryChart) {
         telemetryChart.data.labels = [];
@@ -6669,7 +7988,9 @@
 
     window.jumpToStep = (idx) => {
       if (!activeRecipe || !activeRecipe.steps?.length) return;
-      stepIdx = Math.max(0, Math.min(activeRecipe.steps.length - 1, idx));
+      const nextIdx = Math.max(0, Math.min(activeRecipe.steps.length - 1, idx));
+      if (nextIdx > stepIdx) recordBrewStepActual(stepIdx, weightG, timerSec);
+      stepIdx = nextIdx;
       stepStartWeightG = weightG;
       renderSteps();
     };
@@ -6677,6 +7998,7 @@
       ensureAudioCtx();
       if (!activeRecipe) return;
       if (stepIdx < activeRecipe.steps.length - 1) {
+        recordBrewStepActual(stepIdx, weightG, timerSec);
         stepIdx++;
         stepStartWeightG = weightG;
         playStepSound("next");
@@ -6812,6 +8134,58 @@
     });
     document.getElementById("fsChoiceConfirmFinishBtn")?.addEventListener("click", forceFinishBrew);
     document.getElementById("brewReportCloseBtn")?.addEventListener("click", returnToRecipeSelection);
+    document.getElementById("brewReportCloseXBtn")?.addEventListener("click", returnToRecipeSelection);
+    document.getElementById("openBrewHistoryBtn")?.addEventListener("click", openBrewHistory);
+    document.getElementById("brewHistoryCloseBtn")?.addEventListener("click", closeBrewHistory);
+    document.getElementById("brewHistoryModal")?.addEventListener("click", (e) => {
+      if (e.target.id === "brewHistoryModal") closeBrewHistory();
+    });
+    document.getElementById("brewReportSaveBtn")?.addEventListener("click", () => {
+      if (!saveBrewTasteFromUI()) return;
+      renderBrewReport();
+      const saveBtn = document.getElementById("brewReportSaveBtn");
+      if (saveBtn) saveBtn.textContent = "저장됨";
+    });
+    document.getElementById("brewReportDeleteBtn")?.addEventListener("click", deleteCurrentBrewHistory);
+    document.getElementById("brewTasteRating")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-rating]");
+      if (!btn) return;
+      const rating = Number(btn.dataset.rating) || 0;
+      document.querySelectorAll("#brewTasteRating button").forEach(item => {
+        const selected = Number(item.dataset.rating) <= rating;
+        item.classList.toggle("selected", selected);
+        item.setAttribute("aria-pressed", String(Number(item.dataset.rating) === rating));
+      });
+    });
+    document.getElementById("brewTasteTags")?.addEventListener("click", (e) => {
+      const btn = e.target.closest(".taste-tag");
+      if (!btn) return;
+      btn.classList.toggle("selected");
+      btn.setAttribute("aria-pressed", String(btn.classList.contains("selected")));
+      updateTasteRecommendation();
+    });
+    [["tasteAcidity", "tasteAcidityVal"], ["tasteSweetness", "tasteSweetnessVal"], ["tasteBitterness", "tasteBitternessVal"], ["tasteBody", "tasteBodyVal"]].forEach(([inputId, valueId]) => {
+      document.getElementById(inputId)?.addEventListener("input", (e) => {
+        const output = document.getElementById(valueId);
+        if (output) output.textContent = e.target.value;
+        updateTasteRecommendation();
+      });
+    });
+    ["brewReportTargetMin", "brewReportTargetSec"].forEach(id => {
+      document.getElementById(id)?.addEventListener("input", updateBrewReportTargetStatus);
+    });
+    document.getElementById("brewReportNext")?.addEventListener("input", (e) => {
+      e.currentTarget.dataset.userEdited = "true";
+    });
+    const adjustReportTemp = (delta) => {
+      const input = document.getElementById("brewReportTemp");
+      if (!input) return;
+      const current = Number(input.value) || 0;
+      input.value = Math.max(0, Math.min(110, current + delta));
+    };
+    document.getElementById("brewReportTempMinusBtn")?.addEventListener("click", () => adjustReportTemp(-1));
+    document.getElementById("brewReportTempPlusBtn")?.addEventListener("click", () => adjustReportTemp(1));
+    renderBrewHistoryList();
     document.getElementById("fsPrepTareBtn")?.addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
     document.getElementById("fsPrepSkipBtn")?.addEventListener("click", advancePrepSkip);
     document.getElementById("prepFloatingNextBtn")?.addEventListener("click", () => {
@@ -6834,6 +8208,9 @@
       finishedNotified = false;
       brewCompleted = false;
       peakWeightG = 0;
+      brewStepActuals = [];
+      brewTelemetrySamples = [];
+      brewLastSampleAt = 0;
       setOverlayPhaseUI();
       renderTimer();
       renderSteps();
@@ -6927,11 +8304,20 @@
       const brewType = document.getElementById("recType")?.value === "hot" ? "hot" : "iced";
       const iceG = brewType === "hot" ? 0 : parseFloat(document.getElementById("recIceG")?.value);
       const iceMode = brewType === "iced" && document.getElementById("recIceMode")?.value === "server" ? "server" : "cup";
+      const targetMinRaw = document.getElementById("recTargetMin")?.value ?? "";
+      const targetSecRaw = document.getElementById("recTargetSec")?.value ?? "";
+      const hasTargetTime = String(targetMinRaw).trim() !== "" || String(targetSecRaw).trim() !== "";
+      const targetMin = String(targetMinRaw).trim() === "" ? 0 : Number(targetMinRaw);
+      const targetSecPart = String(targetSecRaw).trim() === "" ? 0 : Number(targetSecRaw);
+      const targetTotalSec = hasTargetTime && Number.isInteger(targetMin) && targetMin >= 0 && Number.isInteger(targetSecPart) && targetSecPart >= 0 && targetSecPart <= 59
+        ? targetMin * 60 + targetSecPart
+        : null;
       if (!name) errors.push("레시피 이름을 입력하세요.");
       if (!(clicks > 0)) errors.push("클릭은 0보다 큰 값이어야 합니다.");
       if (!(beanDoseG > 0)) errors.push("원두량은 0보다 큰 값이어야 합니다.");
       if (!(temp >= 0 && temp <= 110)) errors.push("물온도는 0~110℃ 범위로 입력하세요.");
       if (brewType === "iced" && !(iceG >= 0)) errors.push("얼음량은 0 이상의 값이어야 합니다.");
+      if (hasTargetTime && !(targetTotalSec > 0)) errors.push("목표 총 추출시간은 0보다 큰 분:초로 입력하거나 비워 두세요.");
       if (!draftSteps.length) errors.push("최소 1개 단계가 필요합니다.");
       let prevSec = -Infinity;
       let totalWaterG = 0;
@@ -6946,7 +8332,7 @@
         else totalWaterG += pourG;
         if (Number.isFinite(sec)) prevSec = sec;
       });
-      return { errors, name, clicks, beanDoseG, temp, brewType, iceG, iceMode, totalWaterG };
+      return { errors, name, clicks, beanDoseG, temp, brewType, iceG, iceMode, targetTotalSec, totalWaterG };
     }
     function updateRecipeFormSummary() {
       const summary = document.getElementById("recipeFormSummary");
@@ -6957,7 +8343,8 @@
       const iceText = result.brewType === "iced"
         ? ` · 얼음 ${Number.isFinite(result.iceG) ? result.iceG : "-"}g (${result.iceMode === "server" ? "서버에 넣고 추출" : "얼음컵 따로"})`
         : "";
-      summary.textContent = `추출수 총 ${Math.round(result.totalWaterG * 10) / 10}g${ratio ? ` · 원두:추출수 ${ratio}` : ""}${iceText}`;
+      const targetText = result.targetTotalSec ? ` · 목표 총시간 ${formatMinSec(result.targetTotalSec)}` : "";
+      summary.textContent = `추출수 총 ${Math.round(result.totalWaterG * 10) / 10}g${ratio ? ` · 원두:추출수 ${ratio}` : ""}${iceText}${targetText}`;
       errorBox.textContent = result.errors.join(" ");
       errorBox.classList.toggle("hidden", !result.errors.length);
       return result;
@@ -7019,6 +8406,8 @@
         document.getElementById("recClicks").value = recipe.clicks ?? 32;
         document.getElementById("recBeanDose").value = recipe.beanDoseG ?? 17;
         document.getElementById("recTemp").value = recipe.temp ?? 90;
+        document.getElementById("recTargetMin").value = recipe.targetTotalSec ? Math.floor(recipe.targetTotalSec / 60) : "";
+        document.getElementById("recTargetSec").value = recipe.targetTotalSec ? recipe.targetTotalSec % 60 : "";
         document.getElementById("recIceG").value = recipe.iceG ?? 0;
         const tElEdit = document.getElementById("recType");
         if (tElEdit) tElEdit.value = getRecipeBrewType(recipe);
@@ -7043,6 +8432,8 @@
         document.getElementById("recClicks").value = 32;
         document.getElementById("recBeanDose").value = 17;
         document.getElementById("recTemp").value = 90;
+        document.getElementById("recTargetMin").value = "";
+        document.getElementById("recTargetSec").value = "";
         document.getElementById("recIceG").value = activeRecipeSubType === "iced" ? 100 : 0;
         const tElNew = document.getElementById("recType");
         if (tElNew) tElNew.value = activeRecipeSubType;
@@ -7073,7 +8464,7 @@
       updateRecipeFormSummary();
     }
     document.getElementById("recType")?.addEventListener("change", syncRecIceModeVisibility);
-    ["recName", "recClicks", "recBeanDose", "recTemp", "recIceG", "recIceMode"].forEach(id => {
+    ["recName", "recClicks", "recBeanDose", "recTemp", "recTargetMin", "recTargetSec", "recIceG", "recIceMode"].forEach(id => {
       document.getElementById(id)?.addEventListener("input", updateRecipeFormSummary);
       document.getElementById(id)?.addEventListener("change", updateRecipeFormSummary);
     });
@@ -7281,7 +8672,7 @@
               ${(parseFloat(r.iceG) || 0) > 0 ? `<span>얼음 ${escapeAttr(r.iceG)}g</span>` : ""}
             </div>
             ${r.note ? `<div class="recipe-card-note">${escapeAttr(r.note)}</div>` : ""}
-            <button type="button" class="recipe-follow-btn ${isIced ? "is-iced" : "is-hot"}" onclick="startRecipe(${idx})">
+            <button type="button" class="recipe-follow-btn" onclick="startRecipe(${idx})">
               <span>따라내리기</span><span class="recipe-follow-arrow" aria-hidden="true">›</span>
             </button>
           </div>
@@ -7291,6 +8682,7 @@
               <span class="spec-pill">그라인더 ${escapeAttr(info.grinder?.name || "-")}</span>
               <span class="spec-pill click">클릭 ${r.clicks} · ${pm != null ? Math.round(pm) + " ±" + Math.round(info.errPlusMinus ?? 0) + "μm" : "-"} · ${escapeAttr(info.basis)}${info.extrapolated ? " · 외삽" : ""}</span>
               <span class="spec-pill temp">물온도 ${r.temp}℃</span>
+              ${r.targetTotalSec ? `<span class="spec-pill">목표 총시간 ${formatMinSec(r.targetTotalSec)}</span>` : ""}
               ${(parseFloat(r.iceG) || 0) > 0 ? `<span class="spec-pill temp">얼음 ${r.iceG}g (${r.iceMode === "server" ? "서버에 넣고 추출" : "얼음컵 따로"})</span>` : ""}
               ${r.dripper ? `<span class="spec-pill">드리퍼 ${escapeAttr(r.dripper)}</span>` : ""}
             </div>
@@ -7358,7 +8750,7 @@
         document.getElementById("recipeFormError")?.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
       }
-      const { name, clicks, beanDoseG, temp, brewType, iceG, iceMode } = validation;
+      const { name, clicks, beanDoseG, temp, brewType, iceG, iceMode, targetTotalSec } = validation;
       const previousState = cloneData(state);
       const previousActiveRecipe = activeRecipe;
       const grinderId = document.getElementById("recGrinderSelect").value || currentGrinder().id;
@@ -7371,13 +8763,13 @@
       if (editingRecipeId) {
         const idx = state.recipes.findIndex(r => r.id === editingRecipeId);
         if (idx !== -1) {
-          const updated = { ...state.recipes[idx], name, brewType, iceMode, grinderId, grinderName: grinderObj.name, beanName, dripper, clicks, beanDoseG, iceG, temp, note, steps };
+          const updated = { ...state.recipes[idx], name, brewType, iceMode, grinderId, grinderName: grinderObj.name, beanName, dripper, clicks, beanDoseG, iceG, temp, targetTotalSec, note, steps };
           state.recipes[idx] = updated;
           if (activeRecipe?.id === editingRecipeId) activeRecipe = updated;
         }
         setRecipeFormMode(null);
       } else {
-        const created = { id: "r_" + Date.now(), name, brewType, iceMode, grinderId, grinderName: grinderObj.name, beanName, dripper, clicks, beanDoseG, iceG, temp, note, steps };
+        const created = { id: "r_" + Date.now(), name, brewType, iceMode, grinderId, grinderName: grinderObj.name, beanName, dripper, clicks, beanDoseG, iceG, temp, targetTotalSec, note, steps };
         state.recipes.unshift(created);
         if (!activeRecipe) activeRecipe = created;
         setRecipeFormMode(null);
@@ -7556,6 +8948,8 @@
       const overlay = document.getElementById("brewOverlay");
       if (!overlay || overlay.classList.contains("hidden")) return;
       if (brewPhase === "pouring") evaluateFinalStepLiftOff();
+      if (brewPhase.startsWith("prep_")) renderPrepPanel();
+      if (brewPhase === "weigh") renderWeighPanel();
       if (brewPhase === "iced_remove" || brewPhase === "iced_cup" || brewPhase === "iced_ice") renderIcedPanel();
     }, 500);
 
