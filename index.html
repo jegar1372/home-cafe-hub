@@ -444,13 +444,14 @@
     .brew-overlay {
       position: fixed;
       inset: 0;
-      z-index: 1000;
+      z-index: 1100;
       background: #050505;
       color: #f6f2ec;
-      display: flex;
-      flex-direction: column;
-      padding: 18px 18px calc(128px + env(safe-area-inset-bottom, 0px));
+      display: block;
+      padding: 18px 18px calc(28px + env(safe-area-inset-bottom, 0px));
       overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
     }
     .brew-overlay-inner {
       width: 100%;
@@ -458,8 +459,11 @@
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 16px;
-      min-height: 100%;
+      gap: 14px;
+      padding-bottom: 8px;
+    }
+    .flow-summary-card {
+      scroll-margin-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
     }
     .fs-top {
       display: flex;
@@ -1882,6 +1886,107 @@
       background: rgba(12, 9, 7, 0.42);
       backdrop-filter: blur(3.5px);
     }
+    .bean-meas-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .bean-meas-card {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+      padding: 13px 14px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.035);
+    }
+    .bean-meas-card strong { display: block; font-size: 0.98rem; }
+    .bean-meas-card .bean-meas-meta {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+    .bean-meas-open {
+      flex: 0 0 auto;
+      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+    .bean-meas-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 14px;
+      background: rgba(12, 9, 7, 0.68);
+      backdrop-filter: blur(4px);
+    }
+    .bean-meas-modal-card {
+      width: 100%;
+      max-width: 720px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+    }
+    .bean-meas-modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .bean-meas-row {
+      display: grid;
+      grid-template-columns: 72px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 11px 0;
+      border-top: 1px solid var(--border);
+    }
+    .bean-meas-row:first-child { border-top: 0; }
+    .brew-report-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1300;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(5,5,5,0.72);
+      backdrop-filter: blur(5px);
+    }
+    .brew-report-card {
+      width: 100%;
+      max-width: 430px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #17120f;
+      color: #fff7ed;
+      border: 1.5px solid rgba(255,122,0,0.65);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 24px 70px rgba(0,0,0,0.7);
+    }
+    .brew-report-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 9px 0;
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
+    .brew-report-row span { color: #cbbba9; }
+    .brew-report-row strong { text-align: right; font-variant-numeric: tabular-nums; }
     .fs-finish-choice-card {
       width: 100%;
       max-width: 320px;
@@ -1929,7 +2034,7 @@
         <span class="mode-card-desc">저울 모드</span>
       </button>
     </div>
-    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 0.5">v0.5</div>
+    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 0.6">v0.6</div>
   </div>
   <script>
     setTimeout(function () {
@@ -2023,6 +2128,7 @@
             <label class="muted">원두 필터:</label>
             <select id="beanFilterSelect" style="flex:1;min-width:140px;"></select>
             <button type="button" id="addBeanBtn">+ 원두</button>
+            <button type="button" id="deleteBeanBtn" class="danger" disabled>원두 삭제</button>
           </div>
           <div class="muted" style="margin-bottom:6px;">
             기준: 언스페셜티 분쇄도 가이드 · ±는 평균값의 신뢰구간이 아니라 입자 분포와 측정 차이를 합친 통합범위입니다.
@@ -2040,12 +2146,8 @@
             <input id="mErr2" type="number" step="1" min="0" placeholder="±오차2 (선택)" style="width:110px;" />
             <button id="addMeasBtn" class="primary">추가</button>
           </div>
-          <table>
-            <thead>
-              <tr><th>원두</th><th>클릭</th><th>1차/2차 (측정±오차)</th><th>평균 ± 분포·측정 통합범위</th><th>메모</th><th></th></tr>
-            </thead>
-            <tbody id="measTable"></tbody>
-          </table>
+          <div class="muted" style="margin-top:4px;">원두를 누르면 실측 기록이 팝업으로 열립니다.</div>
+          <div id="beanMeasurementList" class="bean-meas-list"></div>
         </div>
       </div>
     </section>
@@ -2317,6 +2419,20 @@
     </button>
   </nav>
 
+  <div id="beanMeasModal" class="bean-meas-modal hidden" role="dialog" aria-modal="true" aria-label="원두별 실측 기록">
+    <div class="bean-meas-modal-card">
+      <div class="bean-meas-modal-head">
+        <div>
+          <strong id="beanMeasModalTitle" style="font-size:1.08rem;">원두 실측 기록</strong>
+          <div id="beanMeasModalMeta" class="muted" style="margin-top:3px;"></div>
+        </div>
+        <button type="button" id="beanMeasModalCloseBtn">닫기</button>
+      </div>
+      <div id="beanMeasModalBody"></div>
+      <button type="button" id="beanMeasModalDeleteBtn" class="danger" style="width:100%;margin-top:14px;padding:12px;border-radius:12px;">이 원두의 실측 기록 모두 삭제</button>
+    </div>
+  </div>
+
   <!-- FULLSCREEN BREW FOCUS OVERLAY -->
   <div id="brewOverlay" class="brew-overlay hidden" role="dialog" aria-modal="true" aria-label="브루잉 전체화면">
     <div class="brew-overlay-inner">
@@ -2496,7 +2612,7 @@
       </div>
       <button type="button" id="fsNextBtn" class="warn hidden" style="width:100%;max-width:360px;margin:0 auto;padding:14px;border-radius:14px;font-size:1rem;font-weight:900;">다음 단계 →</button>
       <div class="ref-chart-card">
-        <canvas id="brewTelemetryChart" height="135"></canvas>
+        <canvas id="brewTelemetryChart" height="112" aria-label="추출 무게와 유량 그래프"></canvas>
         <div class="ref-chart-legend">
           <span class="lg-w">무게 (g)</span>
           <span class="lg-f">유량 (g/s)</span>
@@ -2550,7 +2666,7 @@
           <button type="button" id="fsIcedTareBtn" style="background:#3a2c25;color:#fff;border-color:#5a463c;">영점 (Tare)</button>
           <button type="button" id="fsIcedNextBtn" class="primary">다음 단계</button>
         </div>
-        <button type="button" id="fsIcedCloseBtn" class="primary hidden" style="width:100%;padding:14px;border-radius:14px;">아이스 마무리 완료 · 닫기</button>
+        <button type="button" id="fsIcedCloseBtn" class="primary hidden" style="width:100%;padding:14px;border-radius:14px;">아이스 마무리 완료 · 레시피 선택으로</button>
       </div>
     </div>
   </div>
@@ -2560,12 +2676,24 @@
   <div id="fsFinishChoiceFloat" class="fs-finish-choice-float hidden" role="dialog" aria-modal="true" aria-label="추출 종료 선택">
     <div class="fs-finish-choice-card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong style="font-size:1.05rem;color:#ffd9b8;">추출 종료 메뉴</strong>
+        <strong id="fsFinishChoiceTitle" style="font-size:1.05rem;color:#ffd9b8;">추출 종료 메뉴</strong>
         <button type="button" id="fsFinishChoiceCancelBtn" style="padding:4px 10px;font-size:0.8rem;background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.2);">닫기</button>
       </div>
-      <div class="muted" style="color:#e8ddd3;font-size:0.84rem;">원하는 작업을 선택하세요.</div>
+      <div id="fsFinishChoiceText" class="muted" style="color:#e8ddd3;font-size:0.84rem;">원하는 작업을 선택하세요.</div>
       <button type="button" id="fsChoiceNextStepBtn" class="warn" style="width:100%;padding:12px;border-radius:12px;font-size:0.95rem;">다음단계</button>
       <button type="button" id="fsChoiceFullFinishBtn" class="danger" style="width:100%;padding:12px;border-radius:12px;font-size:0.95rem;background:rgba(239,68,68,0.28);color:#fecaca;border-color:rgba(248,113,113,0.55);">완전종료</button>
+      <button type="button" id="fsChoiceConfirmFinishBtn" class="danger hidden" style="width:100%;padding:12px;border-radius:12px;font-size:0.95rem;background:rgba(239,68,68,0.28);color:#fecaca;border-color:rgba(248,113,113,0.55);">확인 · 완전 종료</button>
+    </div>
+  </div>
+
+  <div id="brewReportModal" class="brew-report-modal hidden" role="dialog" aria-modal="true" aria-label="최종 추출 보고서">
+    <div class="brew-report-card">
+      <div class="muted" style="color:#fdba74;font-weight:800;">최종 추출 보고서</div>
+      <strong id="brewReportTitle" style="display:block;font-size:1.25rem;margin:4px 0 6px;">추출 완료</strong>
+      <div id="brewReportSub" class="muted" style="color:#cbbba9;margin-bottom:8px;"></div>
+      <div id="brewReportBody"></div>
+      <div id="brewReportNote" class="muted" style="color:#a99b8d;margin-top:10px;line-height:1.5;"></div>
+      <button type="button" id="brewReportCloseBtn" class="primary" style="width:100%;margin-top:16px;padding:14px;border-radius:14px;font-size:1rem;">레시피 선택으로</button>
     </div>
   </div>
 
@@ -2587,7 +2715,7 @@
       }
       return JSON.parse(JSON.stringify(obj));
     }
-    const APP_VERSION = "0.5";
+    const APP_VERSION = "0.6";
     const BACKUP_SCHEMA_VERSION = 1;
     const STORAGE_KEY = "homecafe_hub_v1";
     const SNAPSHOT_KEY = "homecafe_hub_preimport_snapshot_v1";
@@ -2665,6 +2793,12 @@
     let icedCupLastW = 0;
     let icedIceOverSince = 0;
     let icedIceShortSpoken = false;
+    let icedRemoveStableSince = 0;
+    let brewReportData = null;
+    let brewReportShown = false;
+    let finalLiftCandidateSince = 0;
+    let finalLiftCandidateWeight = null;
+    let finalLiftPeakWeight = 0;
     let startMode = "auto"; // "auto" (무게감지 자동) | "manual" (시작버튼 수동)
     let recipeMode = false; // true only when launched from 레시피 탭 '따라내리기'
     let overlayManualGo = false; // true once user presses 시작/재개 inside overlay
@@ -3396,8 +3530,11 @@
     }
 
     let activeBeanFilter = "ALL";
+    let pendingBeanName = "";
+    let selectedBeanForModal = "";
     function getGrinderBeans(grinder) {
       const set = new Set(["기본 블랜드"]);
+      if (pendingBeanName) set.add(pendingBeanName);
       for (const m of (grinder?.measurements || [])) {
         if (m.bean && m.bean.trim()) set.add(m.bean.trim());
       }
@@ -3453,28 +3590,41 @@
       const dl = document.getElementById("beanDatalist");
       if (dl) dl.innerHTML = beans.map(b => `<option value="${escapeAttr(b)}"></option>`).join("");
 
-      const visibleRows = activeBeanFilter === "ALL"
-        ? g.measurements.map((m, idx) => ({ m, idx }))
-        : g.measurements.map((m, idx) => ({ m, idx })).filter(({ m }) => (m.bean || "기본 블랜드") === activeBeanFilter);
+      const deleteBeanBtn = document.getElementById("deleteBeanBtn");
+      const selectedBeanCount = activeBeanFilter === "ALL"
+        ? 0
+        : g.measurements.filter(m => (m.bean || "기본 블랜드") === activeBeanFilter).length;
+      if (deleteBeanBtn) {
+        deleteBeanBtn.disabled = activeBeanFilter === "ALL" || selectedBeanCount === 0;
+        deleteBeanBtn.textContent = activeBeanFilter === "ALL" ? "원두 삭제" : `${activeBeanFilter} 삭제`;
+        deleteBeanBtn.title = activeBeanFilter === "ALL"
+          ? "삭제할 원두를 먼저 선택하세요"
+          : `${activeBeanFilter} 실측 ${selectedBeanCount}건 삭제`;
+      }
 
-      const tbody = document.getElementById("measTable");
-      tbody.innerHTML = visibleRows.map(({ m, idx }) => {
-        const st = normalizeMeas(m);
-        const p1 = `${Math.round(st.m1)}±${Math.round(st.e1)}`;
-        const p2 = st.m2 != null ? `${Math.round(st.m2)}±${Math.round(st.e2)}` : `-`;
-        const avgErrText = `${Math.round(st.avg)} ±${Math.round(st.err)}`;
-        const rangeText = `${Math.round(st.minBound)}~${Math.round(st.maxBound)}μm`;
-        return `
-        <tr>
-          <td><span class="badge">${escapeAttr(m.bean || "기본 블랜드")}</span></td>
-          <td>${m.clicks}</td>
-          <td>${p1} / ${p2}</td>
-          <td><strong>${avgErrText}</strong><div class="muted" style="font-size:0.76rem;">(${rangeText})</div></td>
-          <td>${escapeAttr(m.note || "")}</td>
-          <td><button type="button" class="danger" aria-label="실측 데이터 삭제" onclick="delMeas(${idx})">×</button></td>
-        </tr>
-      `;
-      }).join("") || `<tr><td colspan="6" class="muted">해당 원두의 실측 데이터가 없습니다.</td></tr>`;
+      const beanListEl = document.getElementById("beanMeasurementList");
+      if (beanListEl) {
+        const beansToShow = activeBeanFilter === "ALL" ? beans : [activeBeanFilter];
+        beanListEl.innerHTML = beansToShow.map(bean => {
+          const rows = g.measurements.filter(m => (m.bean || "기본 블랜드") === bean);
+          const clicks = rows.map(m => Number(m.clicks)).filter(Number.isFinite);
+          const range = clicks.length ? `${Math.min(...clicks)}~${Math.max(...clicks)}클릭` : "실측 없음";
+          return `
+            <button type="button" class="bean-meas-card" data-bean="${escapeAttr(bean)}" aria-label="${escapeAttr(bean)} 실측 기록 열기">
+              <span>
+                <strong>${escapeAttr(bean)}</strong>
+                <span class="bean-meas-meta">실측 ${rows.length}건 · ${range}</span>
+              </span>
+              <span class="bean-meas-open">기록 보기 ›</span>
+            </button>`;
+        }).join("") || `<div class="muted">등록된 원두가 없습니다.</div>`;
+        beanListEl.querySelectorAll(".bean-meas-card").forEach(btn => {
+          btn.addEventListener("click", () => openBeanMeasurementModal(btn.dataset.bean));
+        });
+      }
+      if (selectedBeanForModal && !document.getElementById("beanMeasModal")?.classList.contains("hidden")) {
+        renderBeanMeasurementModal();
+      }
 
       const calcPool = getMeasurementsForBean(g, activeBeanFilter);
       const mode = document.getElementById("calcMode").value;
@@ -3543,13 +3693,90 @@
       saveState();
     }
 
+    function renderBeanMeasurementModal() {
+      const bean = selectedBeanForModal;
+      const titleEl = document.getElementById("beanMeasModalTitle");
+      const metaEl = document.getElementById("beanMeasModalMeta");
+      const bodyEl = document.getElementById("beanMeasModalBody");
+      const deleteBtn = document.getElementById("beanMeasModalDeleteBtn");
+      if (!bean || !titleEl || !metaEl || !bodyEl) return;
+      const rows = currentGrinder().measurements
+        .map((m, idx) => ({ m, idx }))
+        .filter(({ m }) => (m.bean || "기본 블랜드") === bean)
+        .sort((a, b) => Number(a.m.clicks) - Number(b.m.clicks));
+      titleEl.textContent = `${bean} 실측 기록`;
+      metaEl.textContent = rows.length
+        ? `${rows.length}건 · 클릭순 정렬 · ±는 분포·측정 통합범위`
+        : "아직 실측 기록이 없습니다. 아래 입력란에서 첫 기록을 추가하세요.";
+      bodyEl.innerHTML = rows.map(({ m, idx }) => {
+        const st = normalizeMeas(m);
+        const p1 = `${Math.round(st.m1)}±${Math.round(st.e1)}`;
+        const p2 = st.m2 != null ? `${Math.round(st.m2)}±${Math.round(st.e2)}` : "-";
+        return `
+          <div class="bean-meas-row">
+            <strong>${escapeAttr(m.clicks)}클릭</strong>
+            <div>
+              <div><strong>${Math.round(st.avg)} ±${Math.round(st.err)}μm</strong> <span class="muted">(${Math.round(st.minBound)}~${Math.round(st.maxBound)}μm)</span></div>
+              <div class="muted">1차/2차 ${p1} / ${p2}${m.note ? ` · ${escapeAttr(m.note)}` : ""}</div>
+            </div>
+            <button type="button" class="danger" data-del-meas="${idx}" aria-label="${escapeAttr(bean)} ${escapeAttr(m.clicks)}클릭 실측 삭제">삭제</button>
+          </div>`;
+      }).join("") || `<div class="muted" style="padding:12px 0;">표시할 실측 기록이 없습니다.</div>`;
+      bodyEl.querySelectorAll("[data-del-meas]").forEach(btn => {
+        btn.addEventListener("click", () => window.delMeas(Number(btn.dataset.delMeas)));
+      });
+      if (deleteBtn) deleteBtn.disabled = rows.length === 0;
+    }
+    function openBeanMeasurementModal(bean) {
+      selectedBeanForModal = bean || "";
+      activeBeanFilter = selectedBeanForModal || "ALL";
+      const beanInput = document.getElementById("mBean");
+      if (beanInput && selectedBeanForModal) beanInput.value = selectedBeanForModal;
+      renderGrinderUI();
+      renderBeanMeasurementModal();
+      document.getElementById("beanMeasModal")?.classList.remove("hidden");
+    }
+    function closeBeanMeasurementModal() {
+      document.getElementById("beanMeasModal")?.classList.add("hidden");
+      selectedBeanForModal = "";
+    }
+    function deleteBeanMeasurements(bean) {
+      const targetBean = bean || activeBeanFilter;
+      if (!targetBean || targetBean === "ALL") return;
+      const g = currentGrinder();
+      const count = g.measurements.filter(m => (m.bean || "기본 블랜드") === targetBean).length;
+      if (!count) return alert(`${targetBean}의 실측 기록이 없습니다.`);
+      const linkedRecipes = state.recipes.filter(r => (r.beanName || "") === targetBean).length;
+      const recipeNote = linkedRecipes
+        ? `\n연결된 레시피 ${linkedRecipes}개는 삭제되지 않지만, 이 원두 실측이 없어 전체 원두 기준으로 예측됩니다.`
+        : "";
+      if (!confirm(`${targetBean}의 실측 기록 ${count}건을 모두 삭제할까요?${recipeNote}`)) return;
+      const previous = cloneData(g.measurements);
+      g.measurements = g.measurements.filter(m => (m.bean || "기본 블랜드") !== targetBean);
+      if (pendingBeanName === targetBean) pendingBeanName = "";
+      activeBeanFilter = "ALL";
+      closeBeanMeasurementModal();
+      if (!saveState()) {
+        g.measurements = previous;
+        alert("원두 실측을 삭제했지만 저장하지 못해 되돌렸습니다.");
+      }
+      renderGrinderUI();
+      syncGrinderLinkedViews();
+    }
+
     window.delMeas = (idx) => {
       const target = currentGrinder().measurements[idx];
       if (!target) return;
       if (!confirm(`${target.bean || "기본 블랜드"} ${target.clicks}클릭 실측을 삭제할까요?`)) return;
+      const previous = cloneData(currentGrinder().measurements);
       currentGrinder().measurements.splice(idx, 1);
+      if (!saveState()) {
+        currentGrinder().measurements = previous;
+        alert("실측을 삭제했지만 저장하지 못해 되돌렸습니다.");
+      }
       renderGrinderUI();
       syncGrinderLinkedViews();
+      if (selectedBeanForModal) renderBeanMeasurementModal();
     };
 
     function syncGrinderLinkedViews() {
@@ -3600,9 +3827,16 @@
       const name = prompt("등록할 원두 이름:");
       if (!name || !name.trim()) return;
       const bean = name.trim();
+      pendingBeanName = bean;
       activeBeanFilter = bean;
       document.getElementById("mBean").value = bean;
       renderGrinderUI();
+    });
+    document.getElementById("deleteBeanBtn")?.addEventListener("click", () => deleteBeanMeasurements(activeBeanFilter));
+    document.getElementById("beanMeasModalCloseBtn")?.addEventListener("click", closeBeanMeasurementModal);
+    document.getElementById("beanMeasModalDeleteBtn")?.addEventListener("click", () => deleteBeanMeasurements(selectedBeanForModal));
+    document.getElementById("beanMeasModal")?.addEventListener("click", (e) => {
+      if (e.target.id === "beanMeasModal") closeBeanMeasurementModal();
     });
     document.getElementById("addMeasBtn")?.addEventListener("click", () => {
       const beanInput = document.getElementById("mBean").value.trim();
@@ -3630,6 +3864,7 @@
         note
       });
       activeBeanFilter = bean;
+      if (pendingBeanName === bean) pendingBeanName = "";
       document.getElementById("mClick").value = "";
       document.getElementById("mVal1").value = "";
       document.getElementById("mErr1").value = "";
@@ -3672,56 +3907,230 @@
       return buf;
     }
 
-    function finishBrew(reason = "추출종료") {
-      if (brewCompleted) return;
+    function recipeIceAmountG() {
+      return Math.max(0, parseFloat(activeRecipe?.iceG) || 0);
+    }
+    function isCupIcedRecipe() {
+      return Boolean(recipeMode && activeRecipe && getRecipeBrewType(activeRecipe) === "iced" && recipeIceAmountG() > 0 && activeRecipe.iceMode !== "server");
+    }
+    function isServerIcedRecipe() {
+      return Boolean(recipeMode && activeRecipe && getRecipeBrewType(activeRecipe) === "iced" && recipeIceAmountG() > 0 && activeRecipe.iceMode === "server");
+    }
+    function getAvgFlowStats() {
+      const samples = Array.isArray(telemetryHistory) ? telemetryHistory : [];
+      const pouring = samples.filter(p => p.f >= 0.6);
+      return {
+        all: samples.length ? samples.reduce((acc, p) => acc + p.f, 0) / samples.length : 0,
+        pouring: pouring.length ? pouring.reduce((acc, p) => acc + p.f, 0) / pouring.length : 0
+      };
+    }
+    function captureBrewReport(reason, remainingWeightG = weightG, dropG = 0) {
       syncTimerElapsed();
-      brewCompleted = true;
-      finishedNotified = true;
+      const doseG = weighedBeanG > 0.5 ? weighedBeanG : (parseFloat(activeRecipe?.beanDoseG) || 0);
+      const targetWaterG = getRecipeTotalWaterG(activeRecipe);
+      const pouredWaterG = peakWeightG > 0 ? peakWeightG : targetWaterG;
+      const dripperG = Math.max(0, parseFloat(prepMeasured?.dripper) || 0);
+      let retainedWaterG = doseG * 2;
+      let extractedBasis = "원두 잔류수 약 2배 가정";
+      if (dropG > 0 && remainingWeightG > 10 && dripperG > 0 && doseG > 0) {
+        retainedWaterG = Math.max(doseG * 0.8, Math.min(doseG * 3, dropG - dripperG - doseG));
+        extractedBasis = "드리퍼 들어올림 무게 변화 기준 추정";
+      }
+      const extractedG = Math.max(0, pouredWaterG - retainedWaterG);
+      const iceG = recipeIceAmountG();
+      const beverageG = extractedG + iceG;
+      const avgFlow = getAvgFlowStats();
+      brewReportData = {
+        reason,
+        recipeName: activeRecipe ? formatRecipeDisplayName(activeRecipe) : "레시피",
+        totalSec: timerSec,
+        doseG,
+        targetDoseG: parseFloat(activeRecipe?.beanDoseG) || doseG,
+        targetWaterG,
+        pouredWaterG,
+        remainingWeightG: Math.max(0, remainingWeightG),
+        dropG: Math.max(0, dropG),
+        iceG,
+        extractedG,
+        beverageG,
+        cupG: 0,
+        avgFlowAll: avgFlow.all,
+        avgFlowPouring: avgFlow.pouring,
+        extractedBasis,
+        actualMeasured: false
+      };
+      return brewReportData;
+    }
+    function renderBrewReport() {
+      const report = brewReportData;
+      if (!report) return;
+      const doseG = report.doseG || report.targetDoseG;
+      const tdsRaw = calcEstimatedTds(doseG, report.extractedG);
+      const tdsDiluted = report.iceG > 0 ? calcEstimatedTds(doseG, report.beverageG) : null;
+      const rows = [
+        ["총 추출시간", formatMinSec(report.totalSec)],
+        ["원두 무게", `${doseG.toFixed(1)} g${Math.abs(doseG - report.targetDoseG) > 0.05 ? ` (목표 ${report.targetDoseG.toFixed(1)}g)` : ""}`],
+        ["투입수 무게", `${report.pouredWaterG.toFixed(1)} g${report.targetWaterG ? ` / 목표 ${report.targetWaterG.toFixed(0)}g` : ""}`],
+        ["얼음 양", `${report.iceG.toFixed(1)} g`],
+        ["추출액 양", `${report.extractedG.toFixed(1)} g${report.actualMeasured ? " (실측)" : " (추정)"}`],
+        ["총 음료 양", `${report.beverageG.toFixed(1)} g`],
+        ["평균 유량 (전체)", `${report.avgFlowAll.toFixed(2)} g/s`],
+        ["평균 유속 (푸어 중)", `${report.avgFlowPouring.toFixed(2)} g/s`],
+        ["예상 TDS", tdsRaw == null ? "-" : (tdsDiluted == null ? `${tdsRaw.toFixed(2)}%` : `원액 ${tdsRaw.toFixed(2)}% / 희석 후 ${tdsDiluted.toFixed(2)}%`)]
+      ];
+      if (report.cupG > 0) rows.splice(4, 0, ["컵 무게", `${report.cupG.toFixed(1)} g`]);
+      document.getElementById("brewReportTitle").textContent = report.recipeName;
+      document.getElementById("brewReportSub").textContent = report.reason;
+      document.getElementById("brewReportBody").innerHTML = rows.map(([label, value]) =>
+        `<div class="brew-report-row"><span>${escapeAttr(label)}</span><strong>${escapeAttr(value)}</strong></div>`
+      ).join("");
+      document.getElementById("brewReportNote").textContent = report.actualMeasured
+        ? "얼음·추출액·총 음료 양은 저울 실측값입니다. 예상 TDS는 추출수율 20% 가정의 근사치입니다."
+        : `추출액 양은 ${report.extractedBasis}입니다. 예상 TDS는 추출수율 20% 가정의 근사치입니다.`;
+    }
+    function showBrewReport() {
+      if (!brewReportData || brewReportShown) return;
+      brewReportShown = true;
+      renderBrewReport();
+      document.getElementById("brewReportModal")?.classList.remove("hidden");
+    }
+    function returnToRecipeSelection() {
+      closeFinishChoiceFloat();
+      document.getElementById("brewReportModal")?.classList.add("hidden");
+      closeBrewOverlay();
+      document.querySelector('.bottom-nav .tab-btn[data-tab="recipes"]')?.click();
+    }
+    function stopBrewClock() {
+      syncTimerElapsed();
       stopTimerInterval();
       timerPaused = false;
       syncTimerButtons();
       releaseWakeLock();
+    }
+    function enterCupIcedFinishing(reason, remainingWeightG = weightG, dropG = 0) {
+      if (!brewReportData) captureBrewReport(reason, remainingWeightG, dropG);
+      brewCompleted = true;
+      finishedNotified = true;
+      stopBrewClock();
       playStepSound("finish");
-      speakText("추출을 종료합니다.");
-      const recipeIce = parseFloat(activeRecipe?.iceG) || 0;
-      const isCupIced = activeRecipe?.iceMode !== "server";
-      if (recipeMode && recipeIce > 0 && isCupIced) {
-        brewPhase = "iced_remove";
-        icedCupG = 0;
-        icedIceG = 0;
-        icedCoffeeG = 0;
-        setOverlayPhaseUI();
-        renderIcedPanel();
-        speakText("추출이 완료되었습니다. 드리퍼와 서버를 저울에서 내려 영점을 확인해 주세요.");
-        logBle(reason + " 완료 → 아이스 마무리 단계 진입");
+      brewPhase = "iced_remove";
+      icedCupG = 0;
+      icedIceG = 0;
+      icedCoffeeG = 0;
+      icedCupStableSince = 0;
+      icedCupLastW = 0;
+      icedIceOverSince = 0;
+      icedIceShortSpoken = false;
+      icedRemoveStableSince = 0;
+      setOverlayPhaseUI();
+      renderIcedPanel();
+      speakText("추출이 완료되었습니다. 드리퍼와 서버를 모두 저울에서 내려 주세요.");
+      logBle(reason + " → 컵 얼음 마무리 단계 진입");
+    }
+    function completeBrewNormally(reason = "추출 완료", remainingWeightG = weightG, dropG = 0) {
+      if (brewCompleted) return;
+      captureBrewReport(reason, remainingWeightG, dropG);
+      if (isCupIcedRecipe()) {
+        enterCupIcedFinishing(reason, remainingWeightG, dropG);
         return;
       }
+      brewCompleted = true;
+      finishedNotified = true;
+      stopBrewClock();
+      playStepSound("finish");
+      speakText("추출이 완료되었습니다.");
       const banner = document.getElementById("fsFinishBanner");
       const textEl = document.getElementById("fsFinishText");
-      if (textEl) textEl.textContent = `${reason} · 총 ${formatMinSec(timerSec)} (최대 ${peakWeightG.toFixed(0)}g)`;
+      if (textEl) textEl.textContent = `${reason} · 총 ${formatMinSec(timerSec)}`;
       if (banner) banner.classList.remove("hidden");
       logBle(reason + " 완료");
       renderSteps();
+      if (recipeMode) showBrewReport();
+    }
+    function finishBrew(reason = "추출종료") {
+      completeBrewNormally(reason, weightG, 0);
+    }
+    function forceFinishBrew() {
+      stopBrewClock();
+      brewCompleted = true;
+      finishedNotified = true;
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      logBle("사용자 확인 후 추출 강제 종료");
+      returnToRecipeSelection();
+    }
+    function openManualFinishChoice() {
+      const titleEl = document.getElementById("fsFinishChoiceTitle");
+      const textEl = document.getElementById("fsFinishChoiceText");
+      const nextBtn = document.getElementById("fsChoiceNextStepBtn");
+      const fullBtn = document.getElementById("fsChoiceFullFinishBtn");
+      const confirmBtn = document.getElementById("fsChoiceConfirmFinishBtn");
+      const cancelBtn = document.getElementById("fsFinishChoiceCancelBtn");
+      if (isCupIcedRecipe()) {
+        if (titleEl) titleEl.textContent = "추출 종료 메뉴";
+        if (textEl) textEl.textContent = "다음단계로 가면 컵·얼음 계량 후 추출액을 붓는 마무리로 이동합니다.";
+        nextBtn?.classList.remove("hidden");
+        fullBtn?.classList.remove("hidden");
+        confirmBtn?.classList.add("hidden");
+        if (cancelBtn) cancelBtn.textContent = "닫기";
+      } else {
+        if (titleEl) titleEl.textContent = "추출 완전 종료";
+        if (textEl) textEl.textContent = "추출을 완전 종료할까요? 확인을 누르면 레시피 선택 화면으로 돌아갑니다.";
+        nextBtn?.classList.add("hidden");
+        fullBtn?.classList.add("hidden");
+        confirmBtn?.classList.remove("hidden");
+        if (cancelBtn) cancelBtn.textContent = "취소";
+      }
+      openFinishChoiceFloat();
     }
     let finalLiftOffSince = 0;
+    function resetFinalLiftCandidate() {
+      finalLiftOffSince = 0;
+      finalLiftCandidateSince = 0;
+      finalLiftCandidateWeight = null;
+      finalLiftPeakWeight = 0;
+    }
     function evaluateFinalStepLiftOff() {
-      if (!activeRecipe || !activeRecipe.steps?.length || brewCompleted) return;
-      const isLastStep = stepIdx === activeRecipe.steps.length - 1;
-      if (!isLastStep) { finalLiftOffSince = 0; return; }
+      if (!recipeMode || brewPhase !== "pouring" || !activeRecipe || !activeRecipe.steps?.length || brewCompleted) {
+        resetFinalLiftCandidate();
+        return;
+      }
+      const lastStepIndex = activeRecipe.steps.length - 1;
+      const lastStep = activeRecipe.steps[lastStepIndex];
+      if (stepIdx < lastStepIndex && timerSec >= (parseInt(lastStep.sec, 10) || 0)) {
+        stepIdx = lastStepIndex;
+        stepStartWeightG = weightG;
+      }
+      const isLastStep = stepIdx === lastStepIndex;
+      if (!isLastStep) { resetFinalLiftCandidate(); return; }
       if (weightG > peakWeightG) peakWeightG = weightG;
-      if (weightG < 0 || rawWeightG < 0) { finalLiftOffSince = 0; return; }
-      const lastStep = activeRecipe.steps[stepIdx];
-      const reachedTarget = peakWeightG >= Math.max(10, lastStep.targetG * 0.85);
-      const liftedOff = peakWeightG >= 25 && weightG >= 0 && weightG <= peakWeightG * 0.30;
-      const minTimeSec = Math.max(60, (parseInt(lastStep.sec, 10) || 120) - 10);
-      if (reachedTarget && liftedOff) {
-        if (!finalLiftOffSince) finalLiftOffSince = Date.now();
-        if (Date.now() - finalLiftOffSince >= 2500 && timerSec >= minTimeSec) {
-          finalLiftOffSince = 0;
-          finishBrew("서버/드리퍼 분리 감지 — 추출 자동 종료");
-        }
-      } else {
-        finalLiftOffSince = 0;
+      const targetG = Math.max(0, parseFloat(lastStep.targetG) || 0);
+      const reachedTarget = peakWeightG >= Math.max(25, targetG * 0.9);
+      const finalPourDone = timerSec >= (parseInt(lastStep.sec, 10) || 0) || peakWeightG >= targetG * 0.98;
+      if (!reachedTarget || !finalPourDone || weightG < -10) {
+        resetFinalLiftCandidate();
+        return;
+      }
+      const dropG = peakWeightG - weightG;
+      const doseG = parseFloat(activeRecipe.beanDoseG) || 15;
+      const liftThresholdG = Math.max(25, Math.min(45, 18 + doseG * 0.8));
+      if (dropG < liftThresholdG) {
+        resetFinalLiftCandidate();
+        return;
+      }
+      const now = Date.now();
+      if (!finalLiftCandidateSince || finalLiftCandidateWeight == null || Math.abs(weightG - finalLiftCandidateWeight) > 4) {
+        finalLiftCandidateSince = now;
+        finalLiftOffSince = now;
+        finalLiftCandidateWeight = weightG;
+        finalLiftPeakWeight = peakWeightG;
+        logBle(`드리퍼 들어올림 후보 감지: 최대 ${peakWeightG.toFixed(1)}g → 현재 ${weightG.toFixed(1)}g (감소 ${dropG.toFixed(1)}g)`);
+        return;
+      }
+      if (now - finalLiftCandidateSince >= 1000) {
+        const remainingWeightG = weightG;
+        const confirmedDropG = finalLiftPeakWeight - remainingWeightG;
+        resetFinalLiftCandidate();
+        completeBrewNormally("드리퍼 들어올림 감지 · 추출 완료", remainingWeightG, confirmedDropG);
       }
     }
     let rawWeightG = 0;
@@ -3731,6 +4140,10 @@
     let stallWarned = false;
 
     function applySoftTare(modeLabel = "소프트 영점") {
+      if (brewPhase === "pouring") {
+        peakWeightG = 0;
+        resetFinalLiftCandidate();
+      }
       tareOffsetG = rawWeightG;
       prevWeightG = 0;
       weightG = 0;
@@ -4244,7 +4657,11 @@
     }
     function resetBrewSession() {
       clearPrepTimers();
-      prepLastWeight = 0; prepStableSince = 0; prepRinsingStarted = false; prepRinsingLastChangeAt = 0; prepRinsingFlowStartAt = 0; prepRinsingFlowStopAt = 0; prepMeasured = { server: 0, dripper: 0, rinsing: 0 }; prepRinsingDumpRemoved = false; prepRinsingDumpStableSince = 0; finalLiftOffSince = 0; window.__dropZeroSince = 0;
+      prepLastWeight = 0; prepStableSince = 0; prepRinsingStarted = false; prepRinsingLastChangeAt = 0; prepRinsingFlowStartAt = 0; prepRinsingFlowStopAt = 0; prepMeasured = { server: 0, dripper: 0, rinsing: 0 }; prepRinsingDumpRemoved = false; prepRinsingDumpStableSince = 0; resetFinalLiftCandidate(); window.__dropZeroSince = 0;
+      brewReportData = null;
+      brewReportShown = false;
+      icedRemoveStableSince = 0;
+      document.getElementById("brewReportModal")?.classList.add("hidden");
       stopWeighMonitor();
       resetTimerClock();
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
@@ -4432,7 +4849,9 @@
       if (isLastStep) {
         const gPct = cur.targetG > 0 ? Math.min(100, Math.round((weightG / cur.targetG) * 100)) : 100;
         if (fsMeta) fsMeta.textContent = `목표 시간 없음 · 누적 ${cur.targetG}g (남은 ${remainG.toFixed(0)}g)`;
-        if (fsFinishRule) fsFinishRule.textContent = "서버·드리퍼 분리 시 자동 종료 또는 [추출종료]";
+        if (fsFinishRule) fsFinishRule.textContent = isCupIcedRecipe()
+          ? "마지막 푸어 후 드리퍼를 들면 아이스 마무리 단계로 이동"
+          : "마지막 푸어 후 드리퍼를 들면 자동 종료 · 최종 보고서 표시";
         fsFill.style.width = gPct + "%";
       } else {
         const stepDur = Math.max(1, cur.sec - prevSec);
@@ -4939,9 +5358,22 @@
 
       if (brewPhase === "iced_remove") {
         titleEl.textContent = "아이스 마무리 · 1/5 서버 제거";
-        statusEl.textContent = Math.abs(weightG) <= 1.0 ? "영점 확인됨" : "무게 남아있음";
-        subEl.textContent = "모두 제거 후 영점(0g)";
-        hintEl.textContent = "드리퍼와 서버를 모두 저울에서 내린 뒤 영점(Tare)을 확인하고 [다음]을 눌러주세요.";
+        const nearZero = Math.abs(weightG) <= 1.0;
+        if (nearZero) {
+          if (!icedRemoveStableSince) icedRemoveStableSince = Date.now();
+          const heldSec = ((Date.now() - icedRemoveStableSince) / 1000).toFixed(1);
+          statusEl.textContent = `영점 확인 중 (${heldSec}s / 1.0s)`;
+          if (Date.now() - icedRemoveStableSince >= 1000) {
+            icedRemoveStableSince = 0;
+            advanceIcedPhase();
+            return;
+          }
+        } else {
+          icedRemoveStableSince = 0;
+          statusEl.textContent = "드리퍼·서버 제거 대기";
+        }
+        subEl.textContent = "모두 제거하면 자동 영점";
+        hintEl.textContent = "드리퍼와 서버를 모두 저울에서 내리면 1초 뒤 자동으로 영점을 잡고 컵 계량으로 넘어갑니다. 바로 진행하려면 [다음]을 눌러도 됩니다.";
         nextBtn.textContent = "영점 확인 완료 · 컵 준비";
         fillEl.style.height = "0%";
       } else if (brewPhase === "iced_cup") {
@@ -5062,10 +5494,17 @@
       } else if (brewPhase === "iced_pour") {
         icedCoffeeG = Math.max(0, weightG);
         brewPhase = "iced_done";
+        if (!brewReportData) captureBrewReport("아이스 마무리 완료", weightG, 0);
+        brewReportData.cupG = icedCupG;
+        brewReportData.iceG = icedIceG;
+        brewReportData.extractedG = icedCoffeeG;
+        brewReportData.beverageG = icedIceG + icedCoffeeG;
+        brewReportData.actualMeasured = true;
         playStepSound("finish");
         speakText(`총 음료 ${(icedIceG + icedCoffeeG).toFixed(0)}그램, 아이스 마무리가 완료되었습니다.`);
       }
       renderIcedPanel();
+      if (brewPhase === "iced_done") showBrewReport();
     }
 
     function syncTimerElapsed() {
@@ -5091,9 +5530,9 @@
       }
       if (pauseBtn) pauseBtn.textContent = running ? "일시정지" : (timerPaused ? "재개" : "일시정지");
       if (nextBtn) {
-        const showNext = Boolean(recipeMode && activeRecipe?.steps?.length && !brewCompleted && (running || timerPaused || brewPhase === "pouring"));
+        const showNext = Boolean(recipeMode && activeRecipe?.steps?.length && stepIdx < activeRecipe.steps.length - 1 && !brewCompleted && (running || timerPaused || brewPhase === "pouring"));
         nextBtn.classList.toggle("hidden", !showNext);
-        nextBtn.textContent = stepIdx < (activeRecipe?.steps?.length || 1) - 1 ? "다음 단계 →" : "마지막 단계 · 완료 안내";
+        nextBtn.textContent = "다음 단계 →";
       }
     }
     function stopTimerInterval() {
@@ -5137,6 +5576,7 @@
             speakStep(stepIdx);
           }
         }
+        evaluateFinalStepLiftOff();
         renderStepCountdown();
         renderSteps();
         syncTimerButtons();
@@ -5349,25 +5789,8 @@
     document.getElementById("fsPauseBtn")?.addEventListener("click", toggleTimer);
     document.getElementById("fsNextBtn")?.addEventListener("click", nextStep);
     document.getElementById("fsResetBtn")?.addEventListener("click", () => {
-      if (recipeMode) {
-        const recipeIce = parseFloat(activeRecipe?.iceG) || 0;
-        const isServerIced = recipeIce > 0 && activeRecipe?.iceMode === "server";
-        if (isServerIced) {
-          syncTimerElapsed();
-          brewCompleted = true;
-          stopTimerInterval();
-          timerPaused = false;
-          syncTimerButtons();
-          releaseWakeLock();
-          playStepSound("finish");
-          speakText("추출을 종료하고 레시피 화면으로 돌아갑니다.");
-          closeBrewOverlay();
-          return;
-        }
-        openFinishChoiceFloat();
-      } else {
-        resetTimer();
-      }
+      if (recipeMode) openManualFinishChoice();
+      else resetTimer();
     });
     document.getElementById("fsFinishChoiceCancelBtn")?.addEventListener("click", closeFinishChoiceFloat);
     document.getElementById("fsFinishChoiceFloat")?.addEventListener("click", (e) => {
@@ -5375,42 +5798,25 @@
     });
     document.getElementById("fsChoiceNextStepBtn")?.addEventListener("click", () => {
       closeFinishChoiceFloat();
-      const recipeIce = parseFloat(activeRecipe?.iceG) || 0;
-      const isCupIced = recipeIce > 0 && activeRecipe?.iceMode !== "server";
-      if (recipeMode && isCupIced) {
-        syncTimerElapsed();
-        brewCompleted = true;
-        finishedNotified = true;
-        stopTimerInterval();
-        timerPaused = false;
-        syncTimerButtons();
-        releaseWakeLock();
-        playStepSound("finish");
-        brewPhase = "iced_remove";
-        icedCupG = 0;
-        icedIceG = 0;
-        icedCoffeeG = 0;
-        icedCupStableSince = 0;
-        icedCupLastW = 0;
-        icedIceOverSince = 0;
-        icedIceShortSpoken = false;
-        setOverlayPhaseUI();
-        renderIcedPanel();
-        speakText("드리퍼와 서버를 제거하고 영점을 잡아 주세요.");
-        return;
+      if (isCupIcedRecipe()) {
+        captureBrewReport("추출종료 버튼 · 아이스 마무리로 이동", weightG, 0);
+        enterCupIcedFinishing("추출종료 버튼 · 아이스 마무리로 이동", weightG, 0);
       }
-      nextStep();
     });
     document.getElementById("fsChoiceFullFinishBtn")?.addEventListener("click", () => {
-      closeFinishChoiceFloat();
-      const recipeIce = parseFloat(activeRecipe?.iceG) || 0;
-      const isServerIced = recipeIce > 0 && activeRecipe?.iceMode === "server";
-      if (recipeMode && isServerIced) {
-        closeBrewOverlay();
-        return;
-      }
-      finishBrew("추출 완전종료");
+      // 컵 얼음 레시피에서만 보이는 완전종료도 한 번 더 확인합니다.
+      const titleEl = document.getElementById("fsFinishChoiceTitle");
+      const textEl = document.getElementById("fsFinishChoiceText");
+      if (titleEl) titleEl.textContent = "추출 완전 종료";
+      if (textEl) textEl.textContent = "추출을 완전 종료할까요? 확인을 누르면 레시피 선택 화면으로 돌아갑니다.";
+      document.getElementById("fsChoiceNextStepBtn")?.classList.add("hidden");
+      document.getElementById("fsChoiceFullFinishBtn")?.classList.add("hidden");
+      document.getElementById("fsChoiceConfirmFinishBtn")?.classList.remove("hidden");
+      const cancelBtn = document.getElementById("fsFinishChoiceCancelBtn");
+      if (cancelBtn) cancelBtn.textContent = "취소";
     });
+    document.getElementById("fsChoiceConfirmFinishBtn")?.addEventListener("click", forceFinishBrew);
+    document.getElementById("brewReportCloseBtn")?.addEventListener("click", returnToRecipeSelection);
     document.getElementById("fsPrepTareBtn")?.addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
     document.getElementById("fsPrepSkipBtn")?.addEventListener("click", advancePrepSkip);
     document.getElementById("prepFloatingNextBtn")?.addEventListener("click", () => {
@@ -5438,11 +5844,14 @@
       renderSteps();
       beginPourTimerInterval();
     });
-    document.getElementById("fsFinishBtn")?.addEventListener("click", () => finishBrew("추출종료 버튼"));
-    document.getElementById("fsCloseAfterFinishBtn")?.addEventListener("click", closeBrewOverlay);
+    document.getElementById("fsFinishBtn")?.addEventListener("click", () => {
+      if (recipeMode) openManualFinishChoice();
+      else finishBrew("추출종료 버튼");
+    });
+    document.getElementById("fsCloseAfterFinishBtn")?.addEventListener("click", returnToRecipeSelection);
     document.getElementById("fsIcedTareBtn")?.addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
     document.getElementById("fsIcedNextBtn")?.addEventListener("click", advanceIcedPhase);
-    document.getElementById("fsIcedCloseBtn")?.addEventListener("click", closeBrewOverlay);
+    document.getElementById("fsIcedCloseBtn")?.addEventListener("click", returnToRecipeSelection);
 
     // Recipes (structured step rows + create/edit)
     let editingRecipeId = null;
@@ -6133,6 +6542,13 @@
       syncNormalModeBarUI();
       speakText(`${activeRecipe.name} 따라내리기를 시작합니다. 서버를 올려 주세요.`);
     });
+
+    setInterval(() => {
+      const overlay = document.getElementById("brewOverlay");
+      if (!overlay || overlay.classList.contains("hidden")) return;
+      if (brewPhase === "pouring") evaluateFinalStepLiftOff();
+      if (brewPhase === "iced_remove" || brewPhase === "iced_cup" || brewPhase === "iced_ice") renderIcedPanel();
+    }, 500);
 
     // Mode Select Screen Buttons
     document.getElementById("chooseScaleModeBtn")?.addEventListener("click", () => {
