@@ -1748,6 +1748,28 @@
       color: #fff;
       border-color: #c46d3b;
     }
+    .recipe-category-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: stretch;
+    }
+    .recipe-category-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    .recipe-category-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
 
     /* Post-Splash Mode Select Screen */
     .mode-select-overlay {
@@ -2112,7 +2134,7 @@
       color: #a9c2ad;
       font-weight: 800;
     }
-    /* v1.2.4 photo-inspired brew report hierarchy, score and taste direction */
+    /* v1.4.4 custom and recipe-book recipe categories */
     body {
       background:
         radial-gradient(circle at 50% -10%, rgba(217,154,78,0.09), transparent 34rem),
@@ -3402,7 +3424,7 @@
         <span class="mode-card-desc">저울 모드</span>
       </button>
     </div>
-    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 1.2.4">v1.2.4</div>
+    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 1.4.4">v1.4.4</div>
   </div>
   <script>
     setTimeout(function () {
@@ -3426,8 +3448,9 @@
         </div>
 
       </div>
-      <div id="recipeSubTabs" class="row" style="justify-content:space-between;margin-top:10px;">
-        <span class="muted">전체 레시피 (아이스·핫 통합)</span>
+      <div id="recipeSubTabs" class="recipe-category-tabs" role="tablist" aria-label="레시피 분류">
+        <button type="button" class="recipe-category-btn active" data-recipe-category="custom" role="tab" aria-selected="true">자작레시피 <span id="customRecipeCount">0</span></button>
+        <button type="button" class="recipe-category-btn" data-recipe-category="recipeBook" role="tab" aria-selected="false">레시피북 <span id="recipeBookCount">0</span></button>
         <button type="button" id="recipeSearchToggleBtn" class="sub-search-btn" style="width:auto;padding:7px 12px;gap:6px;" title="레시피 검색" aria-label="레시피 검색" aria-expanded="false">🔍 검색</button>
       </div>
       <div id="recipeSearchBar" class="recipe-search-bar hidden" role="search">
@@ -3614,6 +3637,13 @@
             <select id="recType" style="width:94px;">
               <option value="iced">아이스</option>
               <option value="hot">핫</option>
+            </select>
+          </label>
+          <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
+            <span>분류</span>
+            <select id="recCategory" style="width:112px;">
+              <option value="custom">자작레시피</option>
+              <option value="recipeBook">레시피북</option>
             </select>
           </label>
           <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
@@ -4206,7 +4236,7 @@
       }
       return JSON.parse(JSON.stringify(obj));
     }
-    const APP_VERSION = "1.2.4";
+    const APP_VERSION = "1.4.4";
     const BACKUP_SCHEMA_VERSION = 2;
     const STORAGE_KEY = "homecafe_hub_v1";
     const SNAPSHOT_KEY = "homecafe_hub_preimport_snapshot_v1";
@@ -4521,6 +4551,9 @@
         ? r.brewType
         : ((finiteNumber(r.iceG, 0) > 0 || r.name.includes("아이스")) ? "iced" : "hot");
       r.iceMode = r.brewType === "iced" && r.iceMode === "server" ? "server" : "cup";
+      r.category = r.category === "recipeBook" || r.source === "pour" || String(r.id || "").startsWith("pour_")
+        ? "recipeBook"
+        : "custom";
       r.clicks = finiteNumber(r.clicks, 32);
       r.beanDoseG = finiteNumber(r.beanDoseG, 17);
       r.temp = finiteNumber(r.temp, 90);
@@ -4844,7 +4877,7 @@
       editingRecipeId = null;
       renderGrinderUI();
       renderStepBuilder();
-      populateRecipeSelectors(currentGrinder().id, activeRecipe?.beanName || "기본 블랜드");
+      populateRecipeSelectors(currentGrinder().id, null);
       renderRecipes();
       renderBrewHistoryList();
       syncTimerStandaloneUI();
@@ -5124,16 +5157,12 @@
     let selectedBeanForModal = "";
     function getGrinderBeans(grinder) {
       const deleted = new Set(grinder?.deletedBeans || []);
-      const set = new Set(["기본 블랜드"]);
-      if (pendingBeanName) set.add(pendingBeanName);
+      const set = new Set();
       for (const bean of (grinder?.beanCatalog || [])) {
         if (bean && bean.trim()) set.add(bean.trim());
       }
       for (const m of (grinder?.measurements || [])) {
         if (m.bean && m.bean.trim()) set.add(m.bean.trim());
-      }
-      for (const r of (state.recipes || [])) {
-        if (r.beanName && r.beanName.trim()) set.add(r.beanName.trim());
       }
       return Array.from(set).filter(bean => !deleted.has(bean));
     }
@@ -5449,7 +5478,8 @@
     });
     document.getElementById("addMeasBtn")?.addEventListener("click", () => {
       const beanInput = document.getElementById("mBean").value.trim();
-      const bean = beanInput || (activeBeanFilter !== "ALL" ? activeBeanFilter : "기본 블랜드");
+      const bean = beanInput || (activeBeanFilter !== "ALL" ? activeBeanFilter : "");
+      if (!bean) return alert("원두 이름을 입력하거나 원두관리에서 원두를 먼저 등록하세요.");
       const clicks = parseFloat(document.getElementById("mClick").value);
       const m1 = parseFloat(document.getElementById("mVal1").value);
       const e1Raw = document.getElementById("mErr1").value.trim();
@@ -8302,6 +8332,7 @@
       const beanDoseG = parseFloat(document.getElementById("recBeanDose")?.value);
       const temp = parseFloat(document.getElementById("recTemp")?.value);
       const brewType = document.getElementById("recType")?.value === "hot" ? "hot" : "iced";
+      const category = document.getElementById("recCategory")?.value === "recipeBook" ? "recipeBook" : "custom";
       const iceG = brewType === "hot" ? 0 : parseFloat(document.getElementById("recIceG")?.value);
       const iceMode = brewType === "iced" && document.getElementById("recIceMode")?.value === "server" ? "server" : "cup";
       const targetMinRaw = document.getElementById("recTargetMin")?.value ?? "";
@@ -8312,7 +8343,13 @@
       const targetTotalSec = hasTargetTime && Number.isInteger(targetMin) && targetMin >= 0 && Number.isInteger(targetSecPart) && targetSecPart >= 0 && targetSecPart <= 59
         ? targetMin * 60 + targetSecPart
         : null;
+      const grinderId = document.getElementById("recGrinderSelect")?.value || currentGrinder().id;
+      const grinderObj = state.grinders.find(g => g.id === grinderId) || currentGrinder();
+      const beanName = document.getElementById("recBeanSelect")?.value || "";
+      const registeredBeans = getGrinderBeans(grinderObj);
       if (!name) errors.push("레시피 이름을 입력하세요.");
+      if (!beanName) errors.push("원두관리에 등록된 원두를 먼저 선택하세요.");
+      else if (!editingRecipeId && !registeredBeans.includes(beanName)) errors.push("선택한 그라인더의 원두관리에 등록된 원두만 사용할 수 있습니다.");
       if (!(clicks > 0)) errors.push("클릭은 0보다 큰 값이어야 합니다.");
       if (!(beanDoseG > 0)) errors.push("원두량은 0보다 큰 값이어야 합니다.");
       if (!(temp >= 0 && temp <= 110)) errors.push("물온도는 0~110℃ 범위로 입력하세요.");
@@ -8332,7 +8369,7 @@
         else totalWaterG += pourG;
         if (Number.isFinite(sec)) prevSec = sec;
       });
-      return { errors, name, clicks, beanDoseG, temp, brewType, iceG, iceMode, targetTotalSec, totalWaterG };
+      return { errors, name, clicks, beanDoseG, temp, brewType, category, iceG, iceMode, targetTotalSec, totalWaterG, grinderId, beanName };
     }
     function updateRecipeFormSummary() {
       const summary = document.getElementById("recipeFormSummary");
@@ -8411,6 +8448,8 @@
         document.getElementById("recIceG").value = recipe.iceG ?? 0;
         const tElEdit = document.getElementById("recType");
         if (tElEdit) tElEdit.value = getRecipeBrewType(recipe);
+        const categoryElEdit = document.getElementById("recCategory");
+        if (categoryElEdit) categoryElEdit.value = getRecipeCategory(recipe);
         const imElEdit = document.getElementById("recIceMode");
         if (imElEdit) imElEdit.value = recipe.iceMode === "server" ? "server" : "cup";
         syncRecIceModeVisibility();
@@ -8437,13 +8476,15 @@
         document.getElementById("recIceG").value = activeRecipeSubType === "iced" ? 100 : 0;
         const tElNew = document.getElementById("recType");
         if (tElNew) tElNew.value = activeRecipeSubType;
+        const categoryElNew = document.getElementById("recCategory");
+        if (categoryElNew) categoryElNew.value = activeRecipeCategory;
         const imElNew = document.getElementById("recIceMode");
         if (imElNew) imElNew.value = "cup";
         syncRecIceModeVisibility();
         const dripElNew = document.getElementById("recDripper");
         if (dripElNew) dripElNew.value = "";
         document.getElementById("recNote").value = "";
-        populateRecipeSelectors(currentGrinder().id, activeBeanFilter !== "ALL" ? activeBeanFilter : "기본 블랜드");
+        populateRecipeSelectors(currentGrinder().id, activeBeanFilter !== "ALL" ? activeBeanFilter : null);
         draftSteps = cloneData(defaultDraftSteps);
       }
       updateRecipePreviewMicron();
@@ -8495,12 +8536,20 @@
       gSel.value = targetG.id;
 
       const beans = getGrinderBeans(targetG);
-      if (selectedBeanName && !beans.includes(selectedBeanName)) beans.unshift(selectedBeanName);
-      bSel.innerHTML = beans.map(b => `<option value="${escapeAttr(b)}">${escapeAttr(b)}</option>`).join("");
-      if (selectedBeanName && beans.includes(selectedBeanName)) {
-        bSel.value = selectedBeanName;
+      const legacyBean = editingRecipeId && selectedBeanName && !beans.includes(selectedBeanName)
+        ? selectedBeanName
+        : "";
+      if (beans.length || legacyBean) {
+        bSel.innerHTML = beans.map(b => `<option value="${escapeAttr(b)}">${escapeAttr(b)}</option>`).join("")
+          + (legacyBean ? `<option value="${escapeAttr(legacyBean)}">${escapeAttr(legacyBean)} (원두관리 미등록)</option>` : "");
+        bSel.disabled = false;
+        bSel.value = selectedBeanName && (beans.includes(selectedBeanName) || legacyBean)
+          ? selectedBeanName
+          : (beans[0] || legacyBean);
       } else {
-        bSel.value = beans[0] || "기본 블랜드";
+        bSel.innerHTML = `<option value="">원두관리에서 먼저 등록하세요</option>`;
+        bSel.disabled = true;
+        bSel.value = "";
       }
       updateRecipePreviewMicron();
     }
@@ -8510,7 +8559,11 @@
       const badge = document.getElementById("recPreviewMicron");
       if (!gSel || !bSel || !badge) return;
       const g = state.grinders.find(x => x.id === gSel.value) || currentGrinder();
-      const beanName = bSel.value || "기본 블랜드";
+      const beanName = bSel.value || "";
+      if (!beanName) {
+        badge.textContent = "원두관리에서 원두를 먼저 등록하세요";
+        return;
+      }
       const clicks = parseFloat(document.getElementById("recClicks").value);
       const exact = getMeasurementsForBean(g, beanName);
       const exactMeta = predictionMeta(exact, clicks);
@@ -8524,16 +8577,13 @@
         : "예상 - μm · 실측 부족";
     }
     document.getElementById("recGrinderSelect")?.addEventListener("change", () => {
-      const g = state.grinders.find(x => x.id === document.getElementById("recGrinderSelect").value) || currentGrinder();
-      const beans = getGrinderBeans(g);
-      const bSel = document.getElementById("recBeanSelect");
-      bSel.innerHTML = beans.map(b => `<option value="${escapeAttr(b)}">${escapeAttr(b)}</option>`).join("");
-      updateRecipePreviewMicron();
+      populateRecipeSelectors(document.getElementById("recGrinderSelect").value, null);
     });
     document.getElementById("recBeanSelect")?.addEventListener("change", updateRecipePreviewMicron);
     document.getElementById("recClicks")?.addEventListener("input", updateRecipePreviewMicron);
     let expandedRecipeId = null;
     let activeRecipeSubType = "iced"; // "iced" | "hot"
+    let activeRecipeCategory = "custom"; // "custom" | "recipeBook"
     let recipeSearchQuery = "";
 
     function toggleRecipeSearchBar(forceOpen = null) {
@@ -8563,6 +8613,32 @@
       const btn = document.getElementById("recipeSearchToggleBtn");
       if (btn) btn.classList.remove("active");
       renderRecipes();
+    });
+    function getRecipeCategory(r) {
+      return r?.category === "recipeBook" || r?.source === "pour" || String(r?.id || "").startsWith("pour_")
+        ? "recipeBook"
+        : "custom";
+    }
+    function syncRecipeCategoryTabs() {
+      const customCount = state.recipes.filter(r => getRecipeCategory(r) === "custom").length;
+      const recipeBookCount = state.recipes.filter(r => getRecipeCategory(r) === "recipeBook").length;
+      const customEl = document.getElementById("customRecipeCount");
+      const bookEl = document.getElementById("recipeBookCount");
+      if (customEl) customEl.textContent = String(customCount);
+      if (bookEl) bookEl.textContent = String(recipeBookCount);
+      document.querySelectorAll(".recipe-category-btn").forEach(btn => {
+        const active = btn.dataset.recipeCategory === activeRecipeCategory;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-selected", String(active));
+      });
+    }
+    document.querySelectorAll(".recipe-category-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeRecipeCategory = btn.dataset.recipeCategory === "recipeBook" ? "recipeBook" : "custom";
+        expandedRecipeId = null;
+        syncRecipeCategoryTabs();
+        renderRecipes();
+      });
     });
     function getRecipeBrewType(r) {
       if (r?.brewType === "hot" || r?.brewType === "iced") return r.brewType;
@@ -8608,9 +8684,12 @@
     }
     function renderRecipes() {
       const box = document.getElementById("recipeList");
+      if (!box) return;
+      syncRecipeCategoryTabs();
       const q = recipeSearchQuery.trim().toLowerCase();
       const filtered = state.recipes
         .map((r, idx) => ({ r, idx }))
+        .filter(({ r }) => getRecipeCategory(r) === activeRecipeCategory)
         .filter(({ r }) => {
           if (!q) return true;
           const info = getRecipeMicron(r);
@@ -8632,14 +8711,16 @@
             totalWater > 0 ? `${totalWater}g ${totalWater}` : "",
             ratioStr,
             r.note || "",
+            getRecipeCategory(r) === "recipeBook" ? "레시피북" : "자작레시피",
             stepsText
           ].join(" ").toLowerCase();
           return q.split(/\s+/).filter(Boolean).every(term => searchable.includes(term));
         });
       if (!filtered.length) {
+        const categoryLabel = activeRecipeCategory === "recipeBook" ? "레시피북" : "자작레시피";
         const emptyMsg = q
-          ? `"${escapeAttr(recipeSearchQuery.trim())}"에 일치하는 ${activeRecipeSubType === "iced" ? "아이스" : "핫"} 레시피가 없습니다.`
-          : "저장된 레시피가 없습니다. [+ 레시피 추가]로 새로 만들어 보세요.";
+          ? `"${escapeAttr(recipeSearchQuery.trim())}"에 일치하는 ${categoryLabel} 레시피가 없습니다.`
+          : `${categoryLabel}에 저장된 레시피가 없습니다. [+ 레시피 추가]로 새로 만들어 보세요.`;
         box.innerHTML = `<div class="muted" style="text-align:center;padding:24px 8px;">${emptyMsg}</div>`;
         return;
       }
@@ -8750,12 +8831,10 @@
         document.getElementById("recipeFormError")?.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
       }
-      const { name, clicks, beanDoseG, temp, brewType, iceG, iceMode, targetTotalSec } = validation;
+      const { name, clicks, beanDoseG, temp, brewType, category, iceG, iceMode, targetTotalSec, grinderId, beanName } = validation;
       const previousState = cloneData(state);
       const previousActiveRecipe = activeRecipe;
-      const grinderId = document.getElementById("recGrinderSelect").value || currentGrinder().id;
       const grinderObj = state.grinders.find(g => g.id === grinderId) || currentGrinder();
-      const beanName = document.getElementById("recBeanSelect").value || "기본 블랜드";
       const dripper = (document.getElementById("recDripper")?.value || "").trim();
       const note = document.getElementById("recNote").value.trim();
       const steps = recalcCumTargets();
@@ -8763,18 +8842,20 @@
       if (editingRecipeId) {
         const idx = state.recipes.findIndex(r => r.id === editingRecipeId);
         if (idx !== -1) {
-          const updated = { ...state.recipes[idx], name, brewType, iceMode, grinderId, grinderName: grinderObj.name, beanName, dripper, clicks, beanDoseG, iceG, temp, targetTotalSec, note, steps };
+          const updated = { ...state.recipes[idx], name, brewType, category, iceMode, grinderId, grinderName: grinderObj.name, beanName, dripper, clicks, beanDoseG, iceG, temp, targetTotalSec, note, steps };
           state.recipes[idx] = updated;
           if (activeRecipe?.id === editingRecipeId) activeRecipe = updated;
         }
         setRecipeFormMode(null);
       } else {
-        const created = { id: "r_" + Date.now(), name, brewType, iceMode, grinderId, grinderName: grinderObj.name, beanName, dripper, clicks, beanDoseG, iceG, temp, targetTotalSec, note, steps };
+        const created = { id: "r_" + Date.now(), name, brewType, category, iceMode, grinderId, grinderName: grinderObj.name, beanName, dripper, clicks, beanDoseG, iceG, temp, targetTotalSec, note, steps };
         state.recipes.unshift(created);
         if (!activeRecipe) activeRecipe = created;
         setRecipeFormMode(null);
       }
       activeRecipeSubType = brewType;
+      activeRecipeCategory = category;
+      syncRecipeCategoryTabs();
       document.querySelectorAll(".sub-tab-btn").forEach(b => {
         b.classList.toggle("active", b.dataset.subtype === activeRecipeSubType);
       });
