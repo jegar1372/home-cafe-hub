@@ -45,7 +45,7 @@
       --surface: #111111;
       --surface-soft: #1c1c1c;
       --ink: #f5f5f5;
-      --muted: #9a9a9a;
+      --muted: #b8b8b8;
       --accent: #ff7a00;
       --accent-2: #ff9500;
       --border: #262626;
@@ -271,6 +271,47 @@
       text-align: center;
     }
     .step-builder-row input { width: 100%; min-width: 0; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 3px solid rgba(255, 149, 0, 0.75);
+      outline-offset: 2px;
+    }
+    .form-summary {
+      margin: 10px 0;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-soft);
+      font-weight: 700;
+    }
+    .form-error {
+      margin: 8px 0;
+      padding: 10px 12px;
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.14);
+      color: #fecaca;
+      font-weight: 700;
+    }
+    .prediction-warning {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.14);
+      color: #fde68a;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+    .prediction-meta { margin-top: 8px; font-size: 0.82rem; color: var(--muted); }
+    @media (max-width: 640px) {
+      .step-builder-row {
+        grid-template-columns: minmax(0, 1fr) 58px 58px 76px 38px;
+        gap: 5px;
+      }
+      .step-builder-row .step-cum-badge { grid-column: 1 / 6; grid-row: 2; text-align: right; }
+      .step-builder-row > button { grid-column: 5; grid-row: 1; min-height: 38px; }
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
     .step-chips {
       display: flex;
       flex-wrap: wrap;
@@ -1888,7 +1929,7 @@
         <span class="mode-card-desc">저울 모드</span>
       </button>
     </div>
-    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;">V 0.4</div>
+    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 0.5">v0.5</div>
   </div>
   <script>
     setTimeout(function () {
@@ -1950,7 +1991,7 @@
           </div>
           <div class="kpi-grid">
             <div class="kpi">
-              <div class="label">클릭 → 예상 μm (±오차)</div>
+              <div class="label">클릭 → 예상 평균 μm</div>
               <div class="val" id="predMicron">-</div>
               <input id="clickInput" type="number" step="0.5" value="32" style="width:100%;margin-top:6px;text-align:center;" />
               <div class="nudge-row">
@@ -1971,7 +2012,9 @@
               <div class="muted" id="slopeInfo">-</div>
             </div>
           </div>
-          <canvas id="micronChart" height="190"></canvas>
+          <div id="predWarning" class="prediction-warning hidden" role="status"></div>
+          <div id="predMeta" class="prediction-meta"></div>
+          <canvas id="micronChart" height="190" aria-label="클릭별 평균 입도 차트"></canvas>
         </div>
 
         <div class="card">
@@ -1982,7 +2025,7 @@
             <button type="button" id="addBeanBtn">+ 원두</button>
           </div>
           <div class="muted" style="margin-bottom:6px;">
-            기준: 언스페셜티 분쇄도 가이드 · 각 측정값의 ±오차까지 직접 입력하면 전체 오차범위를 반영해 평균·범위를 계산합니다.
+            기준: 언스페셜티 분쇄도 가이드 · ±는 평균값의 신뢰구간이 아니라 입자 분포와 측정 차이를 합친 통합범위입니다.
           </div>
           <div class="row" style="margin-bottom:6px;">
             <input id="mBean" type="text" list="beanDatalist" placeholder="원두명 (예: 만개 블랜드)" style="flex:1;min-width:130px;" />
@@ -1999,7 +2042,7 @@
           </div>
           <table>
             <thead>
-              <tr><th>원두</th><th>클릭</th><th>1차/2차 (측정±오차)</th><th>평균±통합오차 (범위)</th><th>메모</th><th></th></tr>
+              <tr><th>원두</th><th>클릭</th><th>1차/2차 (측정±오차)</th><th>평균 ± 분포·측정 통합범위</th><th>메모</th><th></th></tr>
             </thead>
             <tbody id="measTable"></tbody>
           </table>
@@ -2106,7 +2149,7 @@
             <span>물온도℃</span>
             <input id="recTemp" type="number" value="90" style="width:82px;" />
           </label>
-          <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
+          <label class="row" id="recIceGWrap" style="gap:4px;font-size:0.84rem;color:var(--muted);">
             <span>얼음량g</span>
             <input id="recIceG" type="number" step="1" min="0" value="0" placeholder="아이스" style="width:82px;" />
           </label>
@@ -2140,6 +2183,8 @@
         </div>
         <div id="stepBuilderRows"></div>
 
+        <div id="recipeFormSummary" class="form-summary" role="status"></div>
+        <div id="recipeFormError" class="form-error hidden" role="alert"></div>
         <textarea id="recNote" rows="2" placeholder="맛 평가 / 추출 노트" style="width:100%;margin:8px 0;"></textarea>
         <div class="row" style="justify-content:flex-end;">
           <button type="button" id="cancelEditRecipeBtn">취소</button>
@@ -2231,13 +2276,22 @@
         <div class="card">
           <h2>데이터 백업 · 복원</h2>
           <div class="muted" style="margin-bottom:12px;">
-            그라인더 실측, 레시피, 설정 데이터를 JSON 파일로 내보내거나 불러옵니다.
+            그라인더 실측과 레시피를 JSON 파일로 내보내거나 불러옵니다. 불러오기 전에는 파일 구조와 항목 수를 확인하고, 현재 데이터를 자동 스냅샷으로 보관합니다.
           </div>
+          <label class="row" style="justify-content:space-between;margin-bottom:10px;">
+            <span><strong>불러오기 방식</strong><br><span class="muted">덮어쓰기는 백업 상태로 완전히 교체하고, 병합은 현재 항목을 유지합니다.</span></span>
+            <select id="importModeSelect" aria-label="백업 불러오기 방식" style="min-width:150px;">
+              <option value="overwrite">덮어쓰기</option>
+              <option value="merge">병합</option>
+            </select>
+          </label>
           <div class="row" style="gap:10px;">
             <button type="button" id="exportBtn" class="primary" style="flex:1;padding:12px;" title="데이터 백업">백업 (내보내기)</button>
             <button type="button" id="importBtn" style="flex:1;padding:12px;" title="데이터 복원">복원 (불러오기)</button>
-            <input id="importFile" type="file" accept=".json" class="hidden" />
+            <input id="importFile" type="file" accept=".json,application/json" class="hidden" />
           </div>
+          <button type="button" id="restoreSnapshotBtn" class="hidden" style="width:100%;padding:11px;margin-top:10px;">가져오기 전 자동 스냅샷으로 되돌리기</button>
+          <div id="backupStatus" class="muted" style="margin-top:10px;" role="status"></div>
         </div>
       </div>
     </section>
@@ -2433,13 +2487,14 @@
         </div>
         <div class="ref-action-wrap">
           <button type="button" id="fsStartBtn" class="ref-btn-circle main" aria-label="시작">시작</button>
-          <span id="fsPauseBtn" class="ref-btn-label">정지</span>
+          <button type="button" id="fsPauseBtn" class="ref-btn-label" style="background:transparent;border:0;padding:4px 8px;cursor:pointer;">대기</button>
         </div>
         <div class="ref-action-wrap">
           <button type="button" id="fsResetBtn" class="ref-btn-circle" aria-label="초기화">↺</button>
           <span id="fsResetLabel" class="ref-btn-label">초기화</span>
         </div>
       </div>
+      <button type="button" id="fsNextBtn" class="warn hidden" style="width:100%;max-width:360px;margin:0 auto;padding:14px;border-radius:14px;font-size:1rem;font-weight:900;">다음 단계 →</button>
       <div class="ref-chart-card">
         <canvas id="brewTelemetryChart" height="135"></canvas>
         <div class="ref-chart-legend">
@@ -2532,7 +2587,12 @@
       }
       return JSON.parse(JSON.stringify(obj));
     }
+    const APP_VERSION = "0.5";
+    const BACKUP_SCHEMA_VERSION = 1;
     const STORAGE_KEY = "homecafe_hub_v1";
+    const SNAPSHOT_KEY = "homecafe_hub_preimport_snapshot_v1";
+    const CORRUPT_STATE_KEY = "homecafe_hub_corrupt_state_backup_v1";
+    const LAST_BACKUP_KEY = "homecafe_hub_last_backup_at_v1";
     const defaultData = {
       activeGrinderId: "g1",
       grinders: [
@@ -2578,6 +2638,9 @@
     // Timer & Scale state
     let timerSec = 0;
     let timerInterval = null;
+    let timerBaseSec = 0;
+    let timerStartedAt = null;
+    let timerPaused = false;
     let activeRecipe = state.recipes[0] || null;
     let stepIdx = 0;
     let stepStartWeightG = 0;
@@ -2773,27 +2836,177 @@
       }
     }
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return cloneData(defaultData);
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed.grinders) || !parsed.grinders.length) {
-          return cloneData(defaultData);
+    function isPlainObject(value) {
+      return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+    }
+    function finiteNumber(value, fallback = null) {
+      const n = typeof value === "number" ? value : parseFloat(value);
+      return Number.isFinite(n) ? n : fallback;
+    }
+    function makeSafeId(value, prefix, usedIds) {
+      const raw = String(value ?? "").trim();
+      let id = /^[A-Za-z0-9_-]+$/.test(raw) ? raw : "";
+      if (!id || usedIds.has(id)) {
+        let n = usedIds.size + 1;
+        do { id = `${prefix}_${Date.now()}_${n++}`; } while (usedIds.has(id));
+      }
+      usedIds.add(id);
+      return id;
+    }
+    function normalizeMeasurement(raw, strict, context) {
+      if (!isPlainObject(raw)) {
+        if (strict) throw new Error(`${context} 실측 항목 형식이 올바르지 않습니다.`);
+        return null;
+      }
+      const m = cloneData(raw);
+      m.bean = String(m.bean || m.beanName || "기본 블랜드").trim() || "기본 블랜드";
+      m.note = String(m.note || "");
+      m.clicks = finiteNumber(m.clicks);
+      m.microns1 = finiteNumber(m.microns1 ?? m.microns);
+      m.err1 = Math.abs(finiteNumber(m.err1 ?? m.errPlusMinus, 0));
+      m.microns2 = m.microns2 == null || m.microns2 === "" ? null : finiteNumber(m.microns2);
+      m.err2 = m.microns2 == null ? null : Math.abs(finiteNumber(m.err2, m.err1));
+      if (!(m.clicks > 0) || !(m.microns1 > 0) || (m.microns2 != null && !(m.microns2 > 0))) {
+        if (strict) throw new Error(`${context} 실측의 클릭 또는 마이크론 값이 올바르지 않습니다.`);
+        return null;
+      }
+      const stats = normalizeMeas(m);
+      m.microns = stats.avg;
+      m.errPlusMinus = stats.err;
+      return m;
+    }
+    function normalizeRecipe(raw, strict, context, grinderIdMap) {
+      if (!isPlainObject(raw)) {
+        if (strict) throw new Error(`${context} 레시피 형식이 올바르지 않습니다.`);
+        return null;
+      }
+      const r = cloneData(raw);
+      r.name = String(r.name || "새 레시피").trim() || "새 레시피";
+      r.beanName = String(r.beanName || r.bean || "기본 블랜드").trim() || "기본 블랜드";
+      r.grinderName = String(r.grinderName || "");
+      r.dripper = String(r.dripper || "");
+      r.note = String(r.note || "");
+      r.brewType = r.brewType === "hot" || r.brewType === "iced"
+        ? r.brewType
+        : ((finiteNumber(r.iceG, 0) > 0 || r.name.includes("아이스")) ? "iced" : "hot");
+      r.iceMode = r.brewType === "iced" && r.iceMode === "server" ? "server" : "cup";
+      r.clicks = finiteNumber(r.clicks, 32);
+      r.beanDoseG = finiteNumber(r.beanDoseG, 17);
+      r.temp = finiteNumber(r.temp, 90);
+      r.iceG = r.brewType === "hot" ? 0 : Math.max(0, finiteNumber(r.iceG, 0));
+      if (grinderIdMap.has(String(r.grinderId))) r.grinderId = grinderIdMap.get(String(r.grinderId));
+      if (!Array.isArray(r.steps) || !r.steps.length) {
+        if (strict) throw new Error(`${context} 레시피 단계가 없습니다.`);
+        r.steps = cloneData(defaultData.recipes[0].steps);
+      }
+      let prevSec = -Infinity;
+      let prevTarget = 0;
+      r.steps = r.steps.map((rawStep, stepIdx) => {
+        if (!isPlainObject(rawStep)) {
+          if (strict) throw new Error(`${context} ${stepIdx + 1}단계 형식이 올바르지 않습니다.`);
+          return { label: "푸어", sec: prevSec === -Infinity ? 30 : prevSec + 30, pourG: 0, targetG: prevTarget };
         }
-        if (!Array.isArray(parsed.recipes)) parsed.recipes = [];
-        return parsed;
+        const step = cloneData(rawStep);
+        step.label = String(step.label || "푸어").trim() || "푸어";
+        step.sec = finiteNumber(step.sec);
+        const hasTarget = step.targetG != null && step.targetG !== "";
+        const hasPour = step.pourG != null && step.pourG !== "";
+        step.targetG = hasTarget ? finiteNumber(step.targetG) : null;
+        step.pourG = hasPour ? finiteNumber(step.pourG) : null;
+        if (step.targetG == null && step.pourG != null) step.targetG = prevTarget + step.pourG;
+        if (step.pourG == null && step.targetG != null) step.pourG = step.targetG - prevTarget;
+        const invalid = !(step.sec >= 0) || !(step.targetG >= 0) || !(step.pourG >= 0)
+          || step.sec <= prevSec || step.targetG < prevTarget;
+        if (invalid && strict) {
+          throw new Error(`${context} ${stepIdx + 1}단계의 시간 또는 물량이 올바르지 않습니다. 단계 시간은 앞 단계보다 커야 합니다.`);
+        }
+        if (!(step.sec >= 0)) step.sec = prevSec === -Infinity ? 30 : prevSec + 30;
+        if (step.sec <= prevSec) step.sec = prevSec + 1;
+        if (!(step.targetG >= prevTarget)) step.targetG = prevTarget;
+        step.pourG = Math.max(0, step.targetG - prevTarget);
+        prevSec = step.sec;
+        prevTarget = step.targetG;
+        return step;
+      });
+      if (strict && (!(r.clicks > 0) || !(r.beanDoseG > 0) || !(r.temp >= 0 && r.temp <= 110))) {
+        throw new Error(`${context} 레시피의 클릭, 원두량 또는 물온도가 올바르지 않습니다.`);
+      }
+      return r;
+    }
+    function normalizeStateData(raw, { strict = false } = {}) {
+      if (!isPlainObject(raw)) throw new Error("백업 데이터의 최상위 형식이 올바르지 않습니다.");
+      if (!Array.isArray(raw.grinders) || !raw.grinders.length) {
+        throw new Error("백업 데이터에 그라인더가 없습니다.");
+      }
+      if (raw.recipes != null && !Array.isArray(raw.recipes)) {
+        throw new Error("백업 데이터의 레시피 형식이 올바르지 않습니다.");
+      }
+      const data = cloneData(raw);
+      const usedGrinderIds = new Set();
+      const grinderIdMap = new Map();
+      data.grinders = data.grinders.map((rawGrinder, grinderIdx) => {
+        if (!isPlainObject(rawGrinder)) {
+          if (strict) throw new Error(`${grinderIdx + 1}번째 그라인더 형식이 올바르지 않습니다.`);
+          return null;
+        }
+        const g = cloneData(rawGrinder);
+        const oldId = String(g.id ?? "");
+        g.id = makeSafeId(g.id, "g", usedGrinderIds);
+        if (oldId) grinderIdMap.set(oldId, g.id);
+        g.name = String(g.name || "그라인더").trim() || "그라인더";
+        if (!Array.isArray(g.measurements)) {
+          if (strict) throw new Error(`${g.name} 실측 데이터 형식이 올바르지 않습니다.`);
+          g.measurements = [];
+        }
+        g.measurements = g.measurements
+          .map((m, idx) => normalizeMeasurement(m, strict, `${g.name} ${idx + 1}번째`))
+          .filter(Boolean)
+          .sort((a, b) => a.clicks - b.clicks);
+        return g;
+      }).filter(Boolean);
+      if (!data.grinders.length) throw new Error("사용할 수 있는 그라인더 데이터가 없습니다.");
+      const usedRecipeIds = new Set();
+      data.recipes = (data.recipes || []).map((rawRecipe, recipeIdx) => {
+        const recipe = normalizeRecipe(rawRecipe, strict, `${recipeIdx + 1}번째`, grinderIdMap);
+        if (!recipe) return null;
+        recipe.id = makeSafeId(recipe.id, "r", usedRecipeIds);
+        if (!data.grinders.some(g => g.id === recipe.grinderId)) {
+          const byName = data.grinders.find(g => g.name === recipe.grinderName);
+          recipe.grinderId = byName?.id || data.grinders[0].id;
+          recipe.grinderName = byName?.name || data.grinders[0].name;
+        }
+        return recipe;
+      }).filter(Boolean);
+      const mappedActive = grinderIdMap.get(String(data.activeGrinderId));
+      data.activeGrinderId = data.grinders.some(g => g.id === mappedActive)
+        ? mappedActive
+        : (data.grinders.some(g => g.id === data.activeGrinderId) ? data.activeGrinderId : data.grinders[0].id);
+      return data;
+    }
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return normalizeStateData(cloneData(defaultData));
+      try {
+        return normalizeStateData(JSON.parse(raw));
       } catch (err) {
         console.warn("loadState fallback:", err);
-        return cloneData(defaultData);
+        try {
+          if (!localStorage.getItem(CORRUPT_STATE_KEY)) localStorage.setItem(CORRUPT_STATE_KEY, raw);
+        } catch {}
+        return normalizeStateData(cloneData(defaultData));
       }
     }
+    let lastSaveErrorAt = 0;
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         return true;
       } catch (err) {
-        alert("브라우저 저장소(localStorage)에 저장하지 못했습니다: " + err.message);
+        const now = Date.now();
+        if (now - lastSaveErrorAt > 10000) {
+          lastSaveErrorAt = now;
+          alert("브라우저 저장소(localStorage)에 저장하지 못했습니다. 백업을 내보낸 뒤 브라우저 저장 공간을 확인하세요: " + err.message);
+        }
         return false;
       }
     }
@@ -2811,42 +3024,186 @@
     };
 
     // Backup & Restore
+    function countStateItems(data) {
+      return {
+        grinders: data.grinders.length,
+        measurements: data.grinders.reduce((sum, g) => sum + (g.measurements?.length || 0), 0),
+        recipes: data.recipes.length
+      };
+    }
+    function makeBackupPayload(data, reason = "manual") {
+      return {
+        schemaVersion: BACKUP_SCHEMA_VERSION,
+        appVersion: APP_VERSION,
+        exportedAt: new Date().toISOString(),
+        reason,
+        data: cloneData(data)
+      };
+    }
+    function parseBackupPayload(parsed) {
+      if (isPlainObject(parsed) && isPlainObject(parsed.data) && ("schemaVersion" in parsed || "exportedAt" in parsed)) {
+        if (Number(parsed.schemaVersion) > BACKUP_SCHEMA_VERSION) {
+          throw new Error(`이 백업은 더 새로운 형식(schemaVersion ${parsed.schemaVersion})이라 현재 앱에서 안전하게 복원할 수 없습니다.`);
+        }
+        return {
+          data: normalizeStateData(parsed.data, { strict: true }),
+          meta: {
+            schemaVersion: parsed.schemaVersion ?? "없음",
+            appVersion: parsed.appVersion || "알 수 없음",
+            exportedAt: parsed.exportedAt || null,
+            legacy: false
+          }
+        };
+      }
+      return {
+        data: normalizeStateData(parsed, { strict: true }),
+        meta: { schemaVersion: "구버전", appVersion: "알 수 없음", exportedAt: null, legacy: true }
+      };
+    }
+    function getStoredSnapshot() {
+      try {
+        const raw = localStorage.getItem(SNAPSHOT_KEY);
+        if (!raw) return null;
+        return parseBackupPayload(JSON.parse(raw));
+      } catch {
+        return null;
+      }
+    }
+    function updateBackupStatus() {
+      const status = document.getElementById("backupStatus");
+      const restoreBtn = document.getElementById("restoreSnapshotBtn");
+      const snapshot = getStoredSnapshot();
+      const lastBackupAt = localStorage.getItem(LAST_BACKUP_KEY);
+      const parts = [];
+      if (lastBackupAt) parts.push(`마지막 백업 내보내기: ${new Date(lastBackupAt).toLocaleString("ko-KR")}`);
+      if (snapshot?.meta.exportedAt) parts.push(`자동 스냅샷: ${new Date(snapshot.meta.exportedAt).toLocaleString("ko-KR")}`);
+      if (status) status.textContent = parts.join(" · ") || "아직 백업 내보내기 기록이 없습니다.";
+      if (restoreBtn) restoreBtn.classList.toggle("hidden", !snapshot);
+    }
+    function savePreImportSnapshot(reason) {
+      const payload = makeBackupPayload(state, reason);
+      localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(payload));
+      updateBackupStatus();
+      return payload;
+    }
+    function measurementMergeKey(m) {
+      return JSON.stringify([m.bean, m.clicks, m.microns1, m.err1, m.microns2, m.err2, m.note || ""]);
+    }
+    function mergeStateData(current, imported) {
+      const merged = cloneData(current);
+      for (const importedGrinder of imported.grinders) {
+        const existing = merged.grinders.find(g => g.id === importedGrinder.id);
+        if (!existing) {
+          merged.grinders.push(cloneData(importedGrinder));
+          continue;
+        }
+        const keys = new Set(existing.measurements.map(measurementMergeKey));
+        for (const measurement of importedGrinder.measurements) {
+          const key = measurementMergeKey(measurement);
+          if (!keys.has(key)) {
+            existing.measurements.push(cloneData(measurement));
+            keys.add(key);
+          }
+        }
+        existing.measurements.sort((a, b) => a.clicks - b.clicks);
+      }
+      for (const importedRecipe of imported.recipes) {
+        const idx = merged.recipes.findIndex(r => r.id === importedRecipe.id);
+        if (idx === -1) merged.recipes.push(cloneData(importedRecipe));
+        else merged.recipes[idx] = cloneData(importedRecipe);
+      }
+      if (!merged.grinders.some(g => g.id === merged.activeGrinderId)) {
+        merged.activeGrinderId = merged.grinders[0].id;
+      }
+      return normalizeStateData(merged, { strict: true });
+    }
+    function refreshAfterDataReplace() {
+      activeBeanFilter = "ALL";
+      activeRecipe = state.recipes?.[0] || null;
+      editingRecipeId = null;
+      renderGrinderUI();
+      renderStepBuilder();
+      populateRecipeSelectors(currentGrinder().id, activeRecipe?.beanName || "기본 블랜드");
+      renderRecipes();
+      syncTimerStandaloneUI();
+      renderSteps();
+      updateBackupStatus();
+    }
+    function applyImportedState(nextState) {
+      const previous = state;
+      state = nextState;
+      if (!saveState()) {
+        state = previous;
+        refreshAfterDataReplace();
+        throw new Error("복원한 데이터를 브라우저 저장소에 저장하지 못해 이전 상태로 되돌렸습니다.");
+      }
+      refreshAfterDataReplace();
+    }
     document.getElementById("exportBtn")?.addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const payload = makeBackupPayload(state, "manual-export");
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
+      const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
       a.href = URL.createObjectURL(blob);
-      a.download = "homecafe_backup.json";
+      a.download = `homecafe_backup_v${APP_VERSION}_${stamp}.json`;
       a.click();
-      URL.revokeObjectURL(a.href);
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      try { localStorage.setItem(LAST_BACKUP_KEY, payload.exportedAt); } catch {}
+      updateBackupStatus();
     });
     document.getElementById("importBtn")?.addEventListener("click", () => {
       document.getElementById("importFile").click();
     });
     document.getElementById("importFile").addEventListener("change", e => {
       const file = e.target.files?.[0];
+      e.target.value = "";
       if (!file) return;
       const reader = new FileReader();
+      reader.onerror = () => alert("복원 실패: 파일을 읽지 못했습니다.");
       reader.onload = () => {
         try {
-          const parsed = JSON.parse(reader.result);
-          if (!parsed.grinders?.length) throw new Error("올바른 백업 파일이 아닙니다.");
-          state = parsed;
-          activeRecipe = state.recipes?.[0] || null;
-          saveState();
-          renderGrinderUI();
-          renderStepBuilder();
-          populateRecipeSelectors(currentGrinder().id, "만개 블랜드");
-    renderRecipes();
-          syncTimerStandaloneUI();
-    renderSteps();
-          alert("백업 데이터를 성공적으로 복원했습니다.");
+          const { data: imported, meta } = parseBackupPayload(JSON.parse(reader.result));
+          const mode = document.getElementById("importModeSelect")?.value === "merge" ? "merge" : "overwrite";
+          const currentCounts = countStateItems(state);
+          const importedCounts = countStateItems(imported);
+          const exportedText = meta.exportedAt ? new Date(meta.exportedAt).toLocaleString("ko-KR") : "기록 없음";
+          const modeText = mode === "merge"
+            ? "병합: 현재 항목을 유지하고 백업 항목을 추가·갱신합니다."
+            : "덮어쓰기: 현재 데이터를 백업 상태로 완전히 교체합니다.";
+          const ok = confirm(
+            `백업 파일을 확인했습니다.\n` +
+            `형식: ${meta.legacy ? "구버전 JSON" : `schemaVersion ${meta.schemaVersion}`}, 앱 ${meta.appVersion}, 내보낸 시각 ${exportedText}\n` +
+            `현재: 그라인더 ${currentCounts.grinders}개, 실측 ${currentCounts.measurements}건, 레시피 ${currentCounts.recipes}개\n` +
+            `백업: 그라인더 ${importedCounts.grinders}개, 실측 ${importedCounts.measurements}건, 레시피 ${importedCounts.recipes}개\n\n` +
+            `${modeText}\n적용 전에 현재 데이터 자동 스냅샷을 보관합니다. 계속할까요?`
+          );
+          if (!ok) return;
+          savePreImportSnapshot("before-import");
+          applyImportedState(mode === "merge" ? mergeStateData(state, imported) : imported);
+          alert(mode === "merge" ? "백업 데이터를 병합했습니다." : "백업 데이터를 복원했습니다.");
         } catch (err) {
           alert("복원 실패: " + err.message);
         }
       };
       reader.readAsText(file);
-      e.target.value = "";
     });
+    document.getElementById("restoreSnapshotBtn")?.addEventListener("click", () => {
+      const snapshot = getStoredSnapshot();
+      if (!snapshot) return alert("되돌릴 자동 스냅샷이 없습니다.");
+      const counts = countStateItems(snapshot.data);
+      const when = snapshot.meta.exportedAt ? new Date(snapshot.meta.exportedAt).toLocaleString("ko-KR") : "시각 기록 없음";
+      if (!confirm(`자동 스냅샷(${when})으로 되돌릴까요?\n그라인더 ${counts.grinders}개, 실측 ${counts.measurements}건, 레시피 ${counts.recipes}개로 교체됩니다. 현재 상태도 새 스냅샷으로 보관합니다.`)) return;
+      try {
+        const currentPayload = makeBackupPayload(state, "before-snapshot-restore");
+        applyImportedState(snapshot.data);
+        localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(currentPayload));
+        updateBackupStatus();
+        alert("자동 스냅샷으로 되돌렸습니다.");
+      } catch (err) {
+        alert("스냅샷 복원 실패: " + err.message);
+      }
+    });
+    updateBackupStatus();
 
     // Tabs
     document.querySelectorAll(".tab-btn").forEach(btn => {
@@ -2901,9 +3258,31 @@
       }
       return { m1, e1, m2: null, e2: null, avg: m1, err: e1, minBound: m1 - e1, maxBound: m1 + e1 };
     }
+    function aggregateMeasurements(pts) {
+      const groups = new Map();
+      for (const point of (pts || [])) {
+        const clicks = finiteNumber(point?.clicks);
+        const stats = normalizeMeas(point || {});
+        if (!(clicks > 0) || !(stats.avg > 0)) continue;
+        const key = String(clicks);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(stats);
+      }
+      return Array.from(groups.entries()).map(([clicks, statsList]) => {
+        const avg = statsList.reduce((sum, st) => sum + st.avg, 0) / statsList.length;
+        const err = Math.max(...statsList.map(st => st.err));
+        return {
+          clicks: Number(clicks),
+          microns: avg,
+          errPlusMinus: err,
+          sampleCount: statsList.length
+        };
+      }).sort((a, b) => a.clicks - b.clicks);
+    }
     function predictError(clicks, pts) {
-      if (!pts?.length) return null;
-      const items = pts.map(p => ({ clicks: p.clicks, ...normalizeMeas(p) })).sort((a, b) => a.clicks - b.clicks);
+      if (!Number.isFinite(clicks) || !pts?.length) return null;
+      const items = aggregateMeasurements(pts).map(p => ({ clicks: p.clicks, ...normalizeMeas(p) }));
+      if (!items.length) return null;
       if (clicks <= items[0].clicks) return items[0].err;
       if (clicks >= items[items.length - 1].clicks) return items[items.length - 1].err;
       for (let i = 0; i < items.length - 1; i++) {
@@ -2915,7 +3294,8 @@
       }
       return items[0].err;
     }
-    function fitRegression(pts) {
+    function fitRegression(rawPts) {
+      const pts = aggregateMeasurements(rawPts);
       if (pts.length < 2) return null;
       const n = pts.length;
       let sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0;
@@ -2930,12 +3310,26 @@
       const intercept = (sy - slope * sx) / n;
       const rDen = Math.sqrt((n * sxx - sx * sx) * (n * syy - sy * sy));
       const r = rDen ? (n * sxy - sx * sy) / rDen : 0;
-      return { slope, intercept, r2: r * r };
+      let squaredError = 0;
+      let absoluteError = 0;
+      for (const point of pts) {
+        const residual = normalizeMeas(point).avg - (slope * point.clicks + intercept);
+        squaredError += residual * residual;
+        absoluteError += Math.abs(residual);
+      }
+      return {
+        slope,
+        intercept,
+        r2: r * r,
+        rmse: Math.sqrt(squaredError / n),
+        mae: absoluteError / n,
+        n
+      };
     }
 
-    function predictMicron(clicks, pts, mode) {
-      if (!pts.length) return null;
-      const sorted = [...pts].sort((a, b) => a.clicks - b.clicks);
+    function predictMicron(clicks, rawPts, mode) {
+      const sorted = aggregateMeasurements(rawPts);
+      if (!Number.isFinite(clicks) || sorted.length < 2) return null;
       const reg = fitRegression(sorted);
       if (mode === "reg" && reg) return reg.slope * clicks + reg.intercept;
       if (clicks <= sorted[0].clicks) {
@@ -2955,11 +3349,11 @@
       return normalizeMeas(sorted[0]).avg;
     }
 
-    function predictClicks(targetM, pts, mode) {
-      if (!pts.length) return null;
-      const sorted = [...pts].sort((a, b) => a.clicks - b.clicks);
+    function predictClicks(targetM, rawPts, mode) {
+      const sorted = aggregateMeasurements(rawPts);
+      if (!Number.isFinite(targetM) || sorted.length < 2) return null;
       const reg = fitRegression(sorted);
-      if (mode === "reg" && reg && reg.slope) return (targetM - reg.intercept) / reg.slope;
+      if (mode === "reg" && reg && reg.slope > 0) return (targetM - reg.intercept) / reg.slope;
       for (let i = 0; i < sorted.length - 1; i++) {
         const a = sorted[i], b = sorted[i + 1];
         const ya = normalizeMeas(a).avg, yb = normalizeMeas(b).avg;
@@ -2968,9 +3362,32 @@
           return a.clicks + t * (b.clicks - a.clicks);
         }
       }
-      return reg && reg.slope ? (targetM - reg.intercept) / reg.slope : sorted[0].clicks;
+      return reg && reg.slope > 0 ? (targetM - reg.intercept) / reg.slope : null;
     }
 
+    function predictionMeta(rawPts, clicks = null, targetMicrons = null) {
+      const pts = aggregateMeasurements(rawPts);
+      const reg = fitRegression(pts);
+      const clickValues = pts.map(p => p.clicks);
+      const micronValues = pts.map(p => normalizeMeas(p).avg);
+      const minClick = clickValues.length ? Math.min(...clickValues) : null;
+      const maxClick = clickValues.length ? Math.max(...clickValues) : null;
+      const minMicron = micronValues.length ? Math.min(...micronValues) : null;
+      const maxMicron = micronValues.length ? Math.max(...micronValues) : null;
+      return {
+        pts,
+        reg,
+        rawCount: Array.isArray(rawPts) ? rawPts.length : 0,
+        distinctCount: pts.length,
+        minClick,
+        maxClick,
+        minMicron,
+        maxMicron,
+        extrapolatedClick: Number.isFinite(clicks) && minClick != null && (clicks < minClick || clicks > maxClick),
+        extrapolatedTarget: Number.isFinite(targetMicrons) && minMicron != null && (targetMicrons < minMicron || targetMicrons > maxMicron),
+        nonMonotonic: micronValues.some((value, idx) => idx > 0 && value < micronValues[idx - 1])
+      };
+    }
     function brewBadgeText(m) {
       if (m == null) return "-";
       if (m < 450) return "에스프레소·모카";
@@ -2992,8 +3409,7 @@
     function getMeasurementsForBean(grinder, beanName) {
       const all = grinder?.measurements || [];
       if (!beanName || beanName === "ALL") return all;
-      const matched = all.filter(m => (m.bean || "기본 블랜드") === beanName);
-      return matched.length ? matched : all;
+      return all.filter(m => (m.bean || "기본 블랜드") === beanName);
     }
     function getRecipeMicron(recipe) {
       const g = state.grinders.find(x => x.id === recipe.grinderId)
@@ -3002,18 +3418,25 @@
       const beanName = recipe.beanName || "ALL";
       const all = g?.measurements || [];
       const exact = all.filter(m => (m.bean || "기본 블랜드") === beanName);
-      const pool = exact.length ? exact : all;
+      const exactMeta = predictionMeta(exact, recipe.clicks);
+      const allMeta = predictionMeta(all, recipe.clicks);
+      const useExact = exactMeta.distinctCount >= 2;
+      const pool = useExact ? exact : all;
+      const meta = useExact ? exactMeta : allMeta;
       return {
         grinder: g,
         beanName,
         hasExactBean: exact.length > 0,
+        basis: useExact ? `${beanName} 실측 기준` : (meta.distinctCount >= 2 ? "원두 실측 부족 · 전체 원두 기준" : "실측 부족"),
+        extrapolated: meta.extrapolatedClick,
+        sampleCount: meta.rawCount,
         micron: predictMicron(recipe.clicks, pool, "interp"),
         errPlusMinus: predictError(recipe.clicks, pool)
       };
     }
     function renderGrinderUI() {
       const sel = document.getElementById("grinderSelect");
-      sel.innerHTML = state.grinders.map(g => `<option value="${g.id}">${g.name}</option>`).join("");
+      sel.innerHTML = state.grinders.map(g => `<option value="${escapeAttr(g.id)}">${escapeAttr(g.name)}</option>`).join("");
       const g = currentGrinder();
       sel.value = g.id;
       g.measurements.sort((a, b) => a.clicks - b.clicks);
@@ -3024,7 +3447,7 @@
         activeBeanFilter = "ALL";
       }
       filterSel.innerHTML = `<option value="ALL">전체 원두 (${g.measurements.length})</option>` +
-        beans.map(b => `<option value="${escapeAttr(b)}">${b}</option>`).join("");
+        beans.map(b => `<option value="${escapeAttr(b)}">${escapeAttr(b)}</option>`).join("");
       filterSel.value = activeBeanFilter;
 
       const dl = document.getElementById("beanDatalist");
@@ -3043,12 +3466,12 @@
         const rangeText = `${Math.round(st.minBound)}~${Math.round(st.maxBound)}μm`;
         return `
         <tr>
-          <td><span class="badge">${m.bean || "기본 블랜드"}</span></td>
+          <td><span class="badge">${escapeAttr(m.bean || "기본 블랜드")}</span></td>
           <td>${m.clicks}</td>
           <td>${p1} / ${p2}</td>
           <td><strong>${avgErrText}</strong><div class="muted" style="font-size:0.76rem;">(${rangeText})</div></td>
-          <td>${m.note || ""}</td>
-          <td><button class="danger" onclick="delMeas(${idx})">×</button></td>
+          <td>${escapeAttr(m.note || "")}</td>
+          <td><button type="button" class="danger" aria-label="실측 데이터 삭제" onclick="delMeas(${idx})">×</button></td>
         </tr>
       `;
       }).join("") || `<tr><td colspan="6" class="muted">해당 원두의 실측 데이터가 없습니다.</td></tr>`;
@@ -3057,28 +3480,52 @@
       const mode = document.getElementById("calcMode").value;
       const clicks = parseFloat(document.getElementById("clickInput").value);
       const microns = parseFloat(document.getElementById("micronInput").value);
+      const meta = predictionMeta(calcPool, clicks, microns);
       const pm = predictMicron(clicks, calcPool, mode);
       const pc = predictClicks(microns, calcPool, mode);
-      const reg = fitRegression(calcPool);
+      const reg = meta.reg;
 
       const pe = predictError(clicks, calcPool);
       document.getElementById("predMicron").innerHTML = pm != null
-        ? `${Math.round(pm)}<span style="font-size:0.85rem;font-weight:700;display:block;color:var(--muted);">±${(pe ?? 0).toFixed(1)} μm</span>`
+        ? `${Math.round(pm)}<span style="font-size:0.78rem;font-weight:700;display:block;color:var(--muted);">±${Math.round(pe ?? 0)} μm 통합범위</span>`
         : "-";
       document.getElementById("predClick").textContent = pc != null ? pc.toFixed(1) + "클릭" : "-";
       document.getElementById("brewBadge").textContent = brewBadgeText(pm);
       document.getElementById("regInfo").textContent = reg ? `R² ${reg.r2.toFixed(3)}` : "-";
       document.getElementById("slopeInfo").textContent = reg ? `${reg.slope.toFixed(1)} μm/클릭` : "데이터 부족";
+      const warnings = [];
+      if (meta.distinctCount < 2) warnings.push("예측하려면 서로 다른 클릭의 실측이 최소 2건 필요합니다.");
+      if (meta.extrapolatedClick) warnings.push(`입력 클릭은 실측 범위(${meta.minClick}~${meta.maxClick}클릭) 밖이라 외삽값입니다.`);
+      if (meta.extrapolatedTarget) warnings.push(`목표 입도는 실측 평균 범위(${Math.round(meta.minMicron)}~${Math.round(meta.maxMicron)}μm) 밖이라 외삽값입니다.`);
+      if (meta.nonMonotonic) warnings.push("클릭이 커지는데 평균 입도가 줄어드는 구간이 있어 측정값을 다시 확인하세요.");
+      if (reg && reg.slope <= 0) warnings.push("회귀 기울기가 0 이하라 목표 입도에서 클릭을 추천할 수 없습니다.");
+      const warningEl = document.getElementById("predWarning");
+      if (warningEl) {
+        warningEl.textContent = warnings.join(" ");
+        warningEl.classList.toggle("hidden", !warnings.length);
+      }
+      const metaEl = document.getElementById("predMeta");
+      if (metaEl) {
+        metaEl.textContent = meta.distinctCount
+          ? `기준: ${activeBeanFilter === "ALL" ? "전체 원두" : activeBeanFilter} · 실측 ${meta.rawCount}건(서로 다른 클릭 ${meta.distinctCount}개) · 범위 ${meta.minClick}~${meta.maxClick}클릭${reg ? ` · 회귀 RMSE ${Math.round(reg.rmse)}μm, MAE ${Math.round(reg.mae)}μm` : ""} · ±는 평균 신뢰구간이 아닌 분포·측정 통합범위`
+          : "기준 데이터가 없습니다.";
+      }
 
       const ctx = document.getElementById("micronChart");
-      if (chart) chart.destroy();
-      const measData = g.measurements.map(p => ({ x: p.clicks, y: normalizeMeas(p).avg }));
-      const regLine = reg && g.measurements.length >= 2
+      if (chart) { chart.destroy(); chart = null; }
+      const chartPts = meta.pts;
+      const measData = chartPts.map(p => ({ x: p.clicks, y: normalizeMeas(p).avg }));
+      const regLine = reg && chartPts.length >= 2
         ? [
-            { x: g.measurements[0].clicks, y: reg.slope * g.measurements[0].clicks + reg.intercept },
-            { x: g.measurements[g.measurements.length - 1].clicks, y: reg.slope * g.measurements[g.measurements.length - 1].clicks + reg.intercept }
+            { x: chartPts[0].clicks, y: reg.slope * chartPts[0].clicks + reg.intercept },
+            { x: chartPts[chartPts.length - 1].clicks, y: reg.slope * chartPts[chartPts.length - 1].clicks + reg.intercept }
           ]
         : [];
+      if (typeof Chart === "undefined") {
+        if (metaEl) metaEl.textContent += " · 차트 라이브러리를 불러오지 못해 그래프만 표시되지 않습니다.";
+        saveState();
+        return;
+      }
       chart = new Chart(ctx, {
         type: "line",
         data: {
@@ -3097,8 +3544,12 @@
     }
 
     window.delMeas = (idx) => {
+      const target = currentGrinder().measurements[idx];
+      if (!target) return;
+      if (!confirm(`${target.bean || "기본 블랜드"} ${target.clicks}클릭 실측을 삭제할까요?`)) return;
       currentGrinder().measurements.splice(idx, 1);
       renderGrinderUI();
+      syncGrinderLinkedViews();
     };
 
     function syncGrinderLinkedViews() {
@@ -3126,8 +3577,18 @@
     });
     document.getElementById("delGrinderBtn")?.addEventListener("click", () => {
       if (state.grinders.length <= 1) return alert("최소 1대의 그라인더가 필요합니다.");
-      state.grinders = state.grinders.filter(g => g.id !== state.activeGrinderId);
+      const target = currentGrinder();
+      const linkedRecipes = state.recipes.filter(r => r.grinderId === target.id);
+      const message = linkedRecipes.length
+        ? `${target.name}을 삭제할까요? 연결된 레시피 ${linkedRecipes.length}개는 남은 첫 그라인더로 연결이 바뀝니다.`
+        : `${target.name}을 삭제할까요? 실측 ${target.measurements.length}건도 함께 삭제됩니다.`;
+      if (!confirm(message)) return;
+      state.grinders = state.grinders.filter(g => g.id !== target.id);
       state.activeGrinderId = state.grinders[0].id;
+      for (const recipe of linkedRecipes) {
+        recipe.grinderId = state.grinders[0].id;
+        recipe.grinderName = state.grinders[0].name;
+      }
       renderGrinderUI();
       syncGrinderLinkedViews();
     });
@@ -3149,15 +3610,17 @@
       const clicks = parseFloat(document.getElementById("mClick").value);
       const m1 = parseFloat(document.getElementById("mVal1").value);
       const e1Raw = document.getElementById("mErr1").value.trim();
-      const e1 = e1Raw === "" ? 0 : Math.abs(parseFloat(e1Raw));
+      const e1 = e1Raw === "" ? 0 : parseFloat(e1Raw);
       const m2Raw = document.getElementById("mVal2").value.trim();
       const m2 = m2Raw === "" ? null : parseFloat(m2Raw);
       const e2Raw = document.getElementById("mErr2").value.trim();
-      const e2 = m2 === null ? null : (e2Raw === "" ? e1 : Math.abs(parseFloat(e2Raw)));
+      const e2 = m2 === null ? null : (e2Raw === "" ? e1 : parseFloat(e2Raw));
       const note = document.getElementById("mNote").value.trim();
-      if (Number.isNaN(clicks) || Number.isNaN(m1)) return alert("클릭과 1차 마이크론(μm)을 입력하세요.");
-      if (Number.isNaN(e1)) return alert("1차 ±오차 값을 확인하세요.");
-      if (m2 !== null && (Number.isNaN(m2) || Number.isNaN(e2))) return alert("2차 마이크론 또는 ±오차 값을 확인하세요.");
+      if (!(clicks > 0) || !(m1 > 0)) return alert("클릭과 1차 마이크론(μm)은 0보다 큰 값으로 입력하세요.");
+      if (!(e1 >= 0)) return alert("1차 ± 통합범위는 0 이상의 값으로 입력하세요.");
+      if (m2 !== null && (!(m2 > 0) || !(e2 >= 0))) return alert("2차 마이크론은 0보다 크게, ± 통합범위는 0 이상으로 입력하세요.");
+      const duplicate = currentGrinder().measurements.some(m => (m.bean || "기본 블랜드") === bean && Number(m.clicks) === clicks);
+      if (duplicate && !confirm(`${bean} ${clicks}클릭 실측이 이미 있습니다. 별도 측정으로 추가할까요? 예측에서는 같은 클릭끼리 평균 냅니다.`)) return;
       const stats = normalizeMeas({ microns1: m1, err1: e1, microns2: m2, err2: e2 });
       currentGrinder().measurements.push({
         bean, clicks,
@@ -3211,10 +3674,12 @@
 
     function finishBrew(reason = "추출종료") {
       if (brewCompleted) return;
+      syncTimerElapsed();
       brewCompleted = true;
       finishedNotified = true;
-      clearInterval(timerInterval);
-      timerInterval = null;
+      stopTimerInterval();
+      timerPaused = false;
+      syncTimerButtons();
       releaseWakeLock();
       playStepSound("finish");
       speakText("추출을 종료합니다.");
@@ -3781,10 +4246,8 @@
       clearPrepTimers();
       prepLastWeight = 0; prepStableSince = 0; prepRinsingStarted = false; prepRinsingLastChangeAt = 0; prepRinsingFlowStartAt = 0; prepRinsingFlowStopAt = 0; prepMeasured = { server: 0, dripper: 0, rinsing: 0 }; prepRinsingDumpRemoved = false; prepRinsingDumpStableSince = 0; finalLiftOffSince = 0; window.__dropZeroSince = 0;
       stopWeighMonitor();
-      clearInterval(timerInterval);
-      timerInterval = null;
+      resetTimerClock();
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-      timerSec = 0;
       stepIdx = 0;
       stepStartWeightG = 0;
       finishedNotified = false;
@@ -3810,7 +4273,7 @@
       { const _el = document.getElementById("fsWeight"); if (_el) _el.textContent = "0.0"; }
       { const _el = document.getElementById("fsFlow"); if (_el) _el.textContent = "0.0"; }
       syncTimerWeightCard();
-      document.getElementById("fsPauseBtn").textContent = "정지";
+      syncTimerButtons();
       renderTimer();
       renderSteps();
     }
@@ -3880,7 +4343,7 @@
       const rInfo = getRecipeMicron(activeRecipe);
       const pm = rInfo.micron;
       const dripperName = (activeRecipe.dripper || "").trim();
-      const clickMicronText = `${activeRecipe.clicks}클릭${pm != null ? ` (${Math.round(pm)} ±${(rInfo.errPlusMinus ?? 0).toFixed(1)}μm)` : ""}`;
+      const clickMicronText = `${activeRecipe.clicks}클릭${pm != null ? ` (${Math.round(pm)} ±${Math.round(rInfo.errPlusMinus ?? 0)}μm · ${rInfo.basis}${rInfo.extrapolated ? " · 외삽" : ""})` : ` (${rInfo.basis})`}`;
       const infoText = `${formatRecipeDisplayName(activeRecipe)} · ${rInfo.beanName} · ${rInfo.grinder?.name || "-"}${dripperName ? ` · ${dripperName}` : ""} · ${clickMicronText} · ${activeRecipe.temp}℃`;
       banner.textContent = infoText;
       const fsInfoBtn = document.getElementById("fsInfoBtn");
@@ -3892,11 +4355,11 @@
         if (fsInfoFloatTitle) fsInfoFloatTitle.textContent = formatRecipeDisplayName(activeRecipe);
         if (fsInfoFloatBody) {
           fsInfoFloatBody.innerHTML = [
-            `<div class="fs-info-float-row"><span class="fs-info-float-label">원두</span><span class="fs-info-float-val">${rInfo.beanName} (${activeRecipe.beanDoseG ?? 17}g)</span></div>`,
-            `<div class="fs-info-float-row"><span class="fs-info-float-label">그라인더</span><span class="fs-info-float-val">${rInfo.grinder?.name || "-"}</span></div>`,
-            `<div class="fs-info-float-row"><span class="fs-info-float-label">클릭수</span><span class="fs-info-float-val" style="color:#ffd9b8;">${clickMicronText}</span></div>`,
+            `<div class="fs-info-float-row"><span class="fs-info-float-label">원두</span><span class="fs-info-float-val">${escapeAttr(rInfo.beanName)} (${activeRecipe.beanDoseG ?? 17}g)</span></div>`,
+            `<div class="fs-info-float-row"><span class="fs-info-float-label">그라인더</span><span class="fs-info-float-val">${escapeAttr(rInfo.grinder?.name || "-")}</span></div>`,
+            `<div class="fs-info-float-row"><span class="fs-info-float-label">클릭수</span><span class="fs-info-float-val" style="color:#ffd9b8;">${escapeAttr(clickMicronText)}</span></div>`,
             `<div class="fs-info-float-row"><span class="fs-info-float-label">물온도</span><span class="fs-info-float-val" style="color:#bae6fd;">${activeRecipe.temp}℃</span></div>`,
-            dripperName ? `<div class="fs-info-float-row"><span class="fs-info-float-label">드리퍼</span><span class="fs-info-float-val">${dripperName}</span></div>` : ""
+            dripperName ? `<div class="fs-info-float-row"><span class="fs-info-float-label">드리퍼</span><span class="fs-info-float-val">${escapeAttr(dripperName)}</span></div>` : ""
           ].filter(Boolean).join("");
         }
       } else {
@@ -3987,7 +4450,7 @@
         const cls = i === stepIdx && !brewCompleted ? "step-item active" : done ? "step-item done" : "step-item";
         const timeLabel = last ? "목표 시간 없음 (분리/종료)" : `목표 ${formatMinSec(st.sec)}`;
         return `<div class="${cls}">
-          <div><strong>${st.label}</strong><div class="muted">${timeLabel} · 누적 ${st.targetG}g</div></div>
+          <div><strong>${escapeAttr(st.label)}</strong><div class="muted">${timeLabel} · 누적 ${st.targetG}g</div></div>
           <div>${weightG >= st.targetG ? "✓ 목표달성" : `남은 ${Math.max(0, st.targetG - weightG).toFixed(0)}g`}</div>
         </div>`;
       }).join("");
@@ -4008,8 +4471,9 @@
       fsList.innerHTML = activeRecipe.steps.map((st, i) => {
         const done = brewCompleted || i < stepIdx;
         const cls = i === stepIdx && !brewCompleted ? "fs-rail-pill active" : done ? "fs-rail-pill done" : "fs-rail-pill";
-        return `<button type="button" class="${cls}" onclick="jumpToStep(${i})">${st.label}</button>`;
+        return `<button type="button" class="${cls}" onclick="jumpToStep(${i})">${escapeAttr(st.label)}</button>`;
       }).join("");
+      syncTimerButtons();
     }
 
     let weighMonitorInterval = null;
@@ -4604,28 +5068,82 @@
       renderIcedPanel();
     }
 
+    function syncTimerElapsed() {
+      if (timerStartedAt != null) {
+        timerSec = Math.max(0, Math.floor(timerBaseSec + (Date.now() - timerStartedAt) / 1000));
+      }
+      return timerSec;
+    }
+    function syncTimerButtons() {
+      const running = Boolean(timerInterval);
+      const startBtn = document.getElementById("fsStartBtn");
+      const statusBtn = document.getElementById("fsPauseBtn");
+      const pauseBtn = document.getElementById("pauseTimerBtn");
+      const nextBtn = document.getElementById("fsNextBtn");
+      const startLabel = running ? "정지" : (timerPaused || timerSec > 0 ? "재개" : "시작");
+      if (startBtn) {
+        startBtn.textContent = startLabel;
+        startBtn.setAttribute("aria-label", `타이머 ${startLabel}`);
+      }
+      if (statusBtn) {
+        statusBtn.textContent = running ? "진행 중" : (timerPaused ? "일시정지" : "대기");
+        statusBtn.setAttribute("aria-label", running ? "타이머 일시정지" : "타이머 시작 또는 재개");
+      }
+      if (pauseBtn) pauseBtn.textContent = running ? "일시정지" : (timerPaused ? "재개" : "일시정지");
+      if (nextBtn) {
+        const showNext = Boolean(recipeMode && activeRecipe?.steps?.length && !brewCompleted && (running || timerPaused || brewPhase === "pouring"));
+        nextBtn.classList.toggle("hidden", !showNext);
+        nextBtn.textContent = stepIdx < (activeRecipe?.steps?.length || 1) - 1 ? "다음 단계 →" : "마지막 단계 · 완료 안내";
+      }
+    }
+    function stopTimerInterval() {
+      syncTimerElapsed();
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerStartedAt = null;
+      timerBaseSec = timerSec;
+    }
+    function resetTimerClock() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerStartedAt = null;
+      timerBaseSec = 0;
+      timerPaused = false;
+      timerSec = 0;
+      syncTimerButtons();
+    }
     function beginPourTimerInterval() {
       if (timerInterval || brewCompleted) return;
+      const resuming = timerPaused;
       brewPhase = "pouring";
       setOverlayPhaseUI();
-      sendCmd(0x02, "타이머시작(0x02)");
-      if (recipeMode) speakStep(stepIdx);
-      timerInterval = setInterval(() => {
-        timerSec++;
+      sendCmd(0x02, resuming ? "타이머재개(0x02)" : "타이머시작(0x02)");
+      if (recipeMode && !resuming) speakStep(stepIdx);
+      timerBaseSec = timerSec;
+      timerStartedAt = Date.now();
+      timerPaused = false;
+      const tick = () => {
+        syncTimerElapsed();
         renderTimer();
-        if (recipeMode && activeRecipe && activeRecipe.steps[stepIdx] && !brewCompleted) {
-          const isLastStep = stepIdx === activeRecipe.steps.length - 1;
-          const curStep = activeRecipe.steps[stepIdx];
-          if (!isLastStep && timerSec >= curStep.sec) {
+        if (recipeMode && activeRecipe && !brewCompleted) {
+          let advanced = false;
+          while (stepIdx < activeRecipe.steps.length - 1 && timerSec >= activeRecipe.steps[stepIdx].sec) {
             stepIdx++;
             stepStartWeightG = weightG;
+            advanced = true;
+          }
+          if (advanced) {
             playStepSound("next");
             speakStep(stepIdx);
           }
         }
         renderStepCountdown();
         renderSteps();
-      }, 1000);
+        syncTimerButtons();
+      };
+      timerInterval = setInterval(tick, 250);
+      syncTimerButtons();
+      tick();
     }
     let weighedBeanG = 0;
     function enterLevelingStageFromWeigh() {
@@ -4644,7 +5162,7 @@
         sendCmd(0x0D, "푸어 진입 영점(0x0D)").catch(() => {});
       }
       brewPhase = "waiting_pour";
-      timerSec = 0;
+      resetTimerClock();
       stepIdx = 0;
       stepStartWeightG = 0;
       finishedNotified = false;
@@ -4677,27 +5195,37 @@
       ensureAudioCtx();
       requestWakeLock();
       openBrewOverlay();
-      document.getElementById("fsPauseBtn").textContent = "정지";
       if (!fromOverlayButton && brewPhase === "weigh") {
         setOverlayPhaseUI();
         return;
       }
       if (timerInterval) return;
-      if (fromOverlayButton || overlayManualGo || weightG >= 1.0) {
+      if (timerPaused || fromOverlayButton || overlayManualGo || weightG >= 1.0) {
         overlayManualGo = true;
         beginPourTimerInterval();
       } else {
         brewPhase = "waiting_pour";
         setOverlayPhaseUI();
+        syncTimerButtons();
         if (recipeMode) speakText("무게가 감지되면 타이머가 시작됩니다. 안에서 시작 버튼을 누르면 바로 진행됩니다.");
       }
     }
 
     function pauseTimer() {
-      clearInterval(timerInterval);
-      timerInterval = null;
+      if (!timerInterval) return;
+      stopTimerInterval();
+      timerPaused = true;
       releaseWakeLock();
-      document.getElementById("fsPauseBtn").textContent = "재개";
+      renderTimer();
+      renderSteps();
+      syncTimerButtons();
+    }
+    function toggleTimer() {
+      if (timerInterval) pauseTimer();
+      else {
+        overlayManualGo = true;
+        startTimer(true);
+      }
     }
 
     function resetTimer() {
@@ -4724,6 +5252,7 @@
         speakText("추출이 완료되었습니다.");
       }
       renderSteps();
+      syncTimerButtons();
     }
 
     document.getElementById("testVoiceBtn")?.addEventListener("click", () => {
@@ -4743,19 +5272,8 @@
       startTimer(false);
       document.getElementById("fsRecipeName").textContent = "타이머/저울";
     });
-    document.getElementById("fsStartBtn")?.addEventListener("click", () => {
-      const btn = document.getElementById("fsStartBtn");
-      if (timerInterval) {
-        pauseTimer();
-        if (btn) btn.textContent = "시작";
-      } else {
-        overlayManualGo = true;
-        brewPhase = "pouring";
-        startTimer(true);
-        if (btn) btn.textContent = "정지";
-      }
-    });
-    document.getElementById("pauseTimerBtn")?.addEventListener("click", pauseTimer);
+    document.getElementById("fsStartBtn")?.addEventListener("click", toggleTimer);
+    document.getElementById("pauseTimerBtn")?.addEventListener("click", toggleTimer);
     document.getElementById("resetTimerBtn")?.addEventListener("click", resetTimer);
     document.getElementById("nextStepBtn")?.addEventListener("click", nextStep);
 
@@ -4828,19 +5346,18 @@
         closeBrewOverlay();
       }
     });
-    document.getElementById("fsPauseBtn")?.addEventListener("click", () => {
-      if (timerInterval) pauseTimer();
-      else startTimer(true);
-    });
+    document.getElementById("fsPauseBtn")?.addEventListener("click", toggleTimer);
     document.getElementById("fsNextBtn")?.addEventListener("click", nextStep);
     document.getElementById("fsResetBtn")?.addEventListener("click", () => {
       if (recipeMode) {
         const recipeIce = parseFloat(activeRecipe?.iceG) || 0;
         const isServerIced = recipeIce > 0 && activeRecipe?.iceMode === "server";
         if (isServerIced) {
+          syncTimerElapsed();
           brewCompleted = true;
-          clearInterval(timerInterval);
-          timerInterval = null;
+          stopTimerInterval();
+          timerPaused = false;
+          syncTimerButtons();
           releaseWakeLock();
           playStepSound("finish");
           speakText("추출을 종료하고 레시피 화면으로 돌아갑니다.");
@@ -4861,10 +5378,12 @@
       const recipeIce = parseFloat(activeRecipe?.iceG) || 0;
       const isCupIced = recipeIce > 0 && activeRecipe?.iceMode !== "server";
       if (recipeMode && isCupIced) {
+        syncTimerElapsed();
         brewCompleted = true;
         finishedNotified = true;
-        clearInterval(timerInterval);
-        timerInterval = null;
+        stopTimerInterval();
+        timerPaused = false;
+        syncTimerButtons();
         releaseWakeLock();
         playStepSound("finish");
         brewPhase = "iced_remove";
@@ -4909,7 +5428,7 @@
       weighedBeanG = Math.max(0, weightG);
       applySoftTare("푸어 직접 시작 영점");
       brewPhase = "pouring";
-      timerSec = 0;
+      resetTimerClock();
       stepIdx = 0;
       finishedNotified = false;
       brewCompleted = false;
@@ -4957,7 +5476,7 @@
       return draftSteps.map(st => {
         const p = Math.max(0, parseFloat(st.pourG) || 0);
         sum += p;
-        return { label: (st.label || "푸어").trim(), sec: Math.max(1, parseInt(st.sec, 10) || 30), pourG: p, targetG: sum };
+        return { label: (st.label || "푸어").trim(), sec: Math.max(0, parseInt(st.sec, 10) || 0), pourG: p, targetG: sum };
       });
     }
     function renderStepBuilder() {
@@ -4965,48 +5484,104 @@
       let runningSum = 0;
       box.innerHTML = draftSteps.map((st, i) => {
         const { min, sec } = splitMinSec(st.sec);
-        const pourVal = Math.max(0, parseFloat(st.pourG) || 0);
-        runningSum += pourVal;
+        const pourNumber = parseFloat(st.pourG);
+        const pourVal = Number.isFinite(pourNumber) ? pourNumber : "";
+        if (Number.isFinite(pourNumber) && pourNumber > 0) runningSum += pourNumber;
         return `
         <div class="step-builder-row">
-          <input type="text" value="${escapeAttr(st.label)}" placeholder="단계명 (예: 블루밍, 1차 푸어)" onchange="updateDraftStep(${i}, 'label', this.value)" />
+          <input type="text" value="${escapeAttr(st.label)}" placeholder="단계명 (예: 블루밍, 1차 푸어)" aria-label="${i + 1}단계 이름" onchange="updateDraftStep(${i}, 'label', this.value)" />
           <div class="step-time-wrap" title="목표 분">
-            <input type="number" min="0" max="59" step="1" value="${min}" aria-label="목표 분" onchange="updateDraftStep(${i}, 'min', this.value)" />
+            <input type="number" min="0" step="1" value="${min}" aria-label="${i + 1}단계 목표 분" onchange="updateDraftStep(${i}, 'min', this.value)" />
             <span>분</span>
           </div>
           <div class="step-time-wrap" title="목표 초">
-            <input type="number" min="0" max="59" step="1" value="${sec}" aria-label="목표 초" onchange="updateDraftStep(${i}, 'secPart', this.value)" />
+            <input type="number" min="0" max="59" step="1" value="${sec}" aria-label="${i + 1}단계 목표 초" onchange="updateDraftStep(${i}, 'secPart', this.value)" />
             <span>초</span>
           </div>
-          <input type="number" min="0" step="1" value="${pourVal}" placeholder="푸어양g" aria-label="푸어양g" oninput="updateDraftStep(${i}, 'pourG', this.value, true)" onchange="updateDraftStep(${i}, 'pourG', this.value)" />
+          <input type="number" min="0" step="1" value="${pourVal}" placeholder="푸어양g" aria-label="${i + 1}단계 푸어양g" oninput="updateDraftStep(${i}, 'pourG', this.value, true)" onchange="updateDraftStep(${i}, 'pourG', this.value)" />
           <span class="step-cum-badge" id="cumBadge_${i}" title="누적 물량 자동합산">누적 ${runningSum}g</span>
-          <button type="button" class="danger" onclick="removeDraftStep(${i})" title="단계 삭제">×</button>
+          <button type="button" class="danger" onclick="removeDraftStep(${i})" title="단계 삭제" aria-label="${i + 1}단계 삭제">×</button>
         </div>
       `;
       }).join("");
+      updateRecipeFormSummary();
     }
     function escapeAttr(v) {
-      return String(v ?? "").replace(/"/g, "&quot;");
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+    function validateRecipeDraft() {
+      const errors = [];
+      const name = document.getElementById("recName")?.value.trim() || "";
+      const clicks = parseFloat(document.getElementById("recClicks")?.value);
+      const beanDoseG = parseFloat(document.getElementById("recBeanDose")?.value);
+      const temp = parseFloat(document.getElementById("recTemp")?.value);
+      const brewType = document.getElementById("recType")?.value === "hot" ? "hot" : "iced";
+      const iceG = brewType === "hot" ? 0 : parseFloat(document.getElementById("recIceG")?.value);
+      const iceMode = brewType === "iced" && document.getElementById("recIceMode")?.value === "server" ? "server" : "cup";
+      if (!name) errors.push("레시피 이름을 입력하세요.");
+      if (!(clicks > 0)) errors.push("클릭은 0보다 큰 값이어야 합니다.");
+      if (!(beanDoseG > 0)) errors.push("원두량은 0보다 큰 값이어야 합니다.");
+      if (!(temp >= 0 && temp <= 110)) errors.push("물온도는 0~110℃ 범위로 입력하세요.");
+      if (brewType === "iced" && !(iceG >= 0)) errors.push("얼음량은 0 이상의 값이어야 합니다.");
+      if (!draftSteps.length) errors.push("최소 1개 단계가 필요합니다.");
+      let prevSec = -Infinity;
+      let totalWaterG = 0;
+      draftSteps.forEach((step, idx) => {
+        const label = String(step.label || "").trim();
+        const sec = Number(step.sec);
+        const pourG = Number(step.pourG);
+        if (!label) errors.push(`${idx + 1}단계 이름을 입력하세요.`);
+        if (!(sec >= 0) || !Number.isInteger(sec)) errors.push(`${idx + 1}단계 시간은 0 이상의 정수 초여야 합니다.`);
+        else if (sec <= prevSec) errors.push(`${idx + 1}단계 시간은 앞 단계보다 커야 합니다.`);
+        if (!(pourG > 0)) errors.push(`${idx + 1}단계 푸어량은 0보다 큰 값이어야 합니다.`);
+        else totalWaterG += pourG;
+        if (Number.isFinite(sec)) prevSec = sec;
+      });
+      return { errors, name, clicks, beanDoseG, temp, brewType, iceG, iceMode, totalWaterG };
+    }
+    function updateRecipeFormSummary() {
+      const summary = document.getElementById("recipeFormSummary");
+      const errorBox = document.getElementById("recipeFormError");
+      if (!summary || !errorBox) return null;
+      const result = validateRecipeDraft();
+      const ratio = formatRecipeRatio(result.beanDoseG, result.totalWaterG);
+      const iceText = result.brewType === "iced"
+        ? ` · 얼음 ${Number.isFinite(result.iceG) ? result.iceG : "-"}g (${result.iceMode === "server" ? "서버에 넣고 추출" : "얼음컵 따로"})`
+        : "";
+      summary.textContent = `추출수 총 ${Math.round(result.totalWaterG * 10) / 10}g${ratio ? ` · 원두:추출수 ${ratio}` : ""}${iceText}`;
+      errorBox.textContent = result.errors.join(" ");
+      errorBox.classList.toggle("hidden", !result.errors.length);
+      return result;
     }
     window.updateDraftStep = (i, key, val, liveOnly = false) => {
       if (!draftSteps[i]) return;
-      if (key === "label") draftSteps[i].label = val.trim() || "푸어";
+      if (key === "label") draftSteps[i].label = val;
       if (key === "min" || key === "secPart") {
         const cur = splitMinSec(draftSteps[i].sec);
-        const nextMin = key === "min" ? Math.max(0, parseInt(val, 10) || 0) : cur.min;
-        const nextSec = key === "secPart" ? Math.max(0, Math.min(59, parseInt(val, 10) || 0)) : cur.sec;
-        draftSteps[i].sec = Math.max(1, nextMin * 60 + nextSec);
+        const parsed = val === "" ? NaN : Number(val);
+        const nextMin = key === "min" ? parsed : cur.min;
+        const nextSec = key === "secPart" ? parsed : cur.sec;
+        draftSteps[i].sec = Number.isInteger(nextMin) && nextMin >= 0 && Number.isInteger(nextSec) && nextSec >= 0 && nextSec <= 59
+          ? nextMin * 60 + nextSec
+          : NaN;
       }
       if (key === "pourG") {
-        draftSteps[i].pourG = Math.max(0, parseFloat(val) || 0);
+        draftSteps[i].pourG = val === "" ? NaN : Number(val);
         let sum = 0;
         draftSteps.forEach((st, idx) => {
-          sum += Math.max(0, parseFloat(st.pourG) || 0);
+          const pour = Number(st.pourG);
+          if (Number.isFinite(pour) && pour > 0) sum += pour;
           const el = document.getElementById("cumBadge_" + idx);
           if (el) el.textContent = "누적 " + sum + "g";
         });
         if (!liveOnly) renderStepBuilder();
       }
+      updateRecipeFormSummary();
     };
     window.removeDraftStep = (i) => {
       if (draftSteps.length <= 1) return alert("최소 1개 단계가 필요합니다.");
@@ -5082,10 +5657,22 @@
 
     function syncRecIceModeVisibility() {
       const tEl = document.getElementById("recType");
-      const wrap = document.getElementById("recIceModeWrap");
-      if (wrap && tEl) wrap.classList.toggle("hidden", tEl.value !== "iced");
+      const isIced = tEl?.value === "iced";
+      const modeWrap = document.getElementById("recIceModeWrap");
+      const amountWrap = document.getElementById("recIceGWrap");
+      if (modeWrap) modeWrap.classList.toggle("hidden", !isIced);
+      if (amountWrap) amountWrap.classList.toggle("hidden", !isIced);
+      const iceInput = document.getElementById("recIceG");
+      const modeInput = document.getElementById("recIceMode");
+      if (iceInput) iceInput.disabled = !isIced;
+      if (modeInput) modeInput.disabled = !isIced;
+      updateRecipeFormSummary();
     }
     document.getElementById("recType")?.addEventListener("change", syncRecIceModeVisibility);
+    ["recName", "recClicks", "recBeanDose", "recTemp", "recIceG", "recIceMode"].forEach(id => {
+      document.getElementById(id)?.addEventListener("input", updateRecipeFormSummary);
+      document.getElementById(id)?.addEventListener("change", updateRecipeFormSummary);
+    });
     function openRecipeModal(recipe = null) {
       setRecipeFormMode(recipe);
       const modal = document.getElementById("recipeModal");
@@ -5108,12 +5695,12 @@
       const gSel = document.getElementById("recGrinderSelect");
       const bSel = document.getElementById("recBeanSelect");
       if (!gSel || !bSel) return;
-      gSel.innerHTML = state.grinders.map(g => `<option value="${g.id}">${g.name}</option>`).join("");
+      gSel.innerHTML = state.grinders.map(g => `<option value="${escapeAttr(g.id)}">${escapeAttr(g.name)}</option>`).join("");
       const targetG = state.grinders.find(g => g.id === selectedGrinderId) || currentGrinder();
       gSel.value = targetG.id;
 
       const beans = getGrinderBeans(targetG);
-      bSel.innerHTML = beans.map(b => `<option value="${escapeAttr(b)}">${b}</option>`).join("");
+      bSel.innerHTML = beans.map(b => `<option value="${escapeAttr(b)}">${escapeAttr(b)}</option>`).join("");
       if (selectedBeanName && beans.includes(selectedBeanName)) {
         bSel.value = selectedBeanName;
       } else {
@@ -5128,17 +5715,23 @@
       if (!gSel || !bSel || !badge) return;
       const g = state.grinders.find(x => x.id === gSel.value) || currentGrinder();
       const beanName = bSel.value || "기본 블랜드";
-      const clicks = parseFloat(document.getElementById("recClicks").value) || 32;
-      const pool = getMeasurementsForBean(g, beanName);
+      const clicks = parseFloat(document.getElementById("recClicks").value);
+      const exact = getMeasurementsForBean(g, beanName);
+      const exactMeta = predictionMeta(exact, clicks);
+      const useExact = exactMeta.distinctCount >= 2;
+      const pool = useExact ? exact : (g.measurements || []);
+      const meta = predictionMeta(pool, clicks);
       const pm = predictMicron(clicks, pool, "interp");
       const pe = predictError(clicks, pool);
-      badge.textContent = pm != null ? `예상 ${Math.round(pm)} ±${(pe ?? 0).toFixed(1)} μm` : "예상 - μm";
+      badge.textContent = pm != null
+        ? `예상 ${Math.round(pm)} ±${Math.round(pe ?? 0)}μm${useExact ? "" : " · 전체 원두 기준"}${meta.extrapolatedClick ? " · 외삽" : ""}`
+        : "예상 - μm · 실측 부족";
     }
     document.getElementById("recGrinderSelect")?.addEventListener("change", () => {
       const g = state.grinders.find(x => x.id === document.getElementById("recGrinderSelect").value) || currentGrinder();
       const beans = getGrinderBeans(g);
       const bSel = document.getElementById("recBeanSelect");
-      bSel.innerHTML = beans.map(b => `<option value="${escapeAttr(b)}">${b}</option>`).join("");
+      bSel.innerHTML = beans.map(b => `<option value="${escapeAttr(b)}">${escapeAttr(b)}</option>`).join("");
       updateRecipePreviewMicron();
     });
     document.getElementById("recBeanSelect")?.addEventListener("change", updateRecipePreviewMicron);
@@ -5262,30 +5855,31 @@
         const chips = (r.steps || []).map((st) => {
           const pG = st.pourG != null ? st.pourG : Math.max(0, (st.targetG || 0) - prevG);
           prevG = st.targetG || prevG + pG;
-          return `<span class="step-chip">${st.label} · ${formatMinSec(st.sec)} · ${pG}g (누적 ${st.targetG}g)</span>`;
+          return `<span class="step-chip">${escapeAttr(st.label)} · ${formatMinSec(st.sec)} · ${pG}g (누적 ${st.targetG}g)</span>`;
         }).join("");
         return `<div class="recipe-accordion ${isOpen ? "open" : ""}">
           <button type="button" class="recipe-accordion-head" aria-expanded="${isOpen}" onclick="toggleRecipeAccordion('${escapeAttr(r.id)}')">
-            <span>${formatRecipeDisplayName(r)}</span>
+            <span>${escapeAttr(formatRecipeDisplayName(r))}</span>
             <span class="recipe-accordion-chevron">▼</span>
           </button>
           <div class="recipe-accordion-body">
             <div style="display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;">
               <div style="flex:1;min-width:220px;">
                 <div class="spec-pills">
-                  <span class="spec-pill">원두 ${info.beanName} (${r.beanDoseG ?? 17}g)</span>
-                  <span class="spec-pill">그라인더 ${info.grinder?.name || "-"}</span>
-                  <span class="spec-pill click">클릭 ${r.clicks} · ${pm != null ? Math.round(pm) + " ±" + (info.errPlusMinus ?? 0).toFixed(1) + "μm" : "-"}</span>
+                  <span class="spec-pill">원두 ${escapeAttr(info.beanName)} (${r.beanDoseG ?? 17}g)</span>
+                  <span class="spec-pill">그라인더 ${escapeAttr(info.grinder?.name || "-")}</span>
+                  <span class="spec-pill click">클릭 ${r.clicks} · ${pm != null ? Math.round(pm) + " ±" + Math.round(info.errPlusMinus ?? 0) + "μm" : "-"} · ${escapeAttr(info.basis)}${info.extrapolated ? " · 외삽" : ""}</span>
                   <span class="spec-pill temp">물온도 ${r.temp}℃</span>
                   ${(parseFloat(r.iceG) || 0) > 0 ? `<span class="spec-pill temp">얼음 ${r.iceG}g (${r.iceMode === "server" ? "서버에 넣고 추출" : "얼음컵 따로"})</span>` : ""}
-                  ${r.dripper ? `<span class="spec-pill">드리퍼 ${r.dripper}</span>` : ""}
+                  ${r.dripper ? `<span class="spec-pill">드리퍼 ${escapeAttr(r.dripper)}</span>` : ""}
                 </div>
                 <div class="step-chips">${chips}</div>
-                ${r.note ? `<div class="muted" style="margin-top:6px;">${r.note}</div>` : ""}
+                ${r.note ? `<div class="muted" style="margin-top:6px;">${escapeAttr(r.note)}</div>` : ""}
               </div>
               <div class="row" style="flex-direction:column;align-items:stretch;">
                 <button class="primary" onclick="startRecipe(${idx})">따라내리기</button>
                 <button onclick="editRecipe(${idx})">수정</button>
+                <button onclick="duplicateRecipe(${idx})">복제</button>
                 <button class="danger" onclick="delRecipe(${idx})">삭제</button>
               </div>
             </div>
@@ -5311,28 +5905,50 @@
       syncNormalModeBarUI();
       speakText("저울에 서버를 올려 주세요.");
     };
+    window.duplicateRecipe = (idx) => {
+      const source = state.recipes[idx];
+      if (!source) return;
+      const copy = cloneData(source);
+      copy.id = "r_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+      copy.name = `${source.name || "새 레시피"} 복사`;
+      state.recipes.splice(idx + 1, 0, copy);
+      expandedRecipeId = copy.id;
+      if (!saveState()) {
+        state.recipes.splice(idx + 1, 1);
+        expandedRecipeId = source.id;
+        alert("레시피를 복제했지만 저장하지 못했습니다.");
+      }
+      renderRecipes();
+    };
     window.delRecipe = (idx) => {
       const target = state.recipes[idx];
+      if (!target) return;
+      if (!confirm(`"${target.name || "새 레시피"}" 레시피를 삭제할까요?`)) return;
       state.recipes.splice(idx, 1);
-      if (editingRecipeId === target?.id) setRecipeFormMode(null);
-      if (activeRecipe?.id === target?.id) activeRecipe = state.recipes[0] || null;
-      saveState(); renderRecipes();
+      if (editingRecipeId === target.id) setRecipeFormMode(null);
+      if (activeRecipe?.id === target.id) activeRecipe = state.recipes[0] || null;
+      if (!saveState()) {
+        state.recipes.splice(idx, 0, target);
+        alert("레시피를 삭제했지만 저장하지 못해 되돌렸습니다.");
+      }
+      renderRecipes();
+      renderSteps();
     };
     document.getElementById("saveRecipeBtn")?.addEventListener("click", () => {
-      const name = document.getElementById("recName").value.trim() || "새 레시피";
-      const clicks = parseFloat(document.getElementById("recClicks").value) || 32;
-      const beanDoseG = parseFloat(document.getElementById("recBeanDose").value) || 17;
-      const temp = parseFloat(document.getElementById("recTemp").value) || 90;
-      const brewType = document.getElementById("recType")?.value === "hot" ? "hot" : "iced";
-      const iceG = brewType === "hot" ? 0 : Math.max(0, parseFloat(document.getElementById("recIceG").value) || 0);
-      const iceMode = brewType === "iced" && document.getElementById("recIceMode")?.value === "server" ? "server" : "cup";
+      const validation = updateRecipeFormSummary();
+      if (!validation || validation.errors.length) {
+        document.getElementById("recipeFormError")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+      const { name, clicks, beanDoseG, temp, brewType, iceG, iceMode } = validation;
+      const previousState = cloneData(state);
+      const previousActiveRecipe = activeRecipe;
       const grinderId = document.getElementById("recGrinderSelect").value || currentGrinder().id;
       const grinderObj = state.grinders.find(g => g.id === grinderId) || currentGrinder();
       const beanName = document.getElementById("recBeanSelect").value || "기본 블랜드";
       const dripper = (document.getElementById("recDripper")?.value || "").trim();
       const note = document.getElementById("recNote").value.trim();
-      const steps = recalcCumTargets().filter(s => s.label);
-      if (!steps.length) return alert("최소 1개 이상의 단계를 입력하세요.");
+      const steps = recalcCumTargets();
 
       if (editingRecipeId) {
         const idx = state.recipes.findIndex(r => r.id === editingRecipeId);
@@ -5352,7 +5968,14 @@
       document.querySelectorAll(".sub-tab-btn").forEach(b => {
         b.classList.toggle("active", b.dataset.subtype === activeRecipeSubType);
       });
-      saveState();
+      if (!saveState()) {
+        state = previousState;
+        activeRecipe = previousActiveRecipe;
+        renderRecipes();
+        renderSteps();
+        alert("레시피를 저장하지 못해 이전 상태로 되돌렸습니다.");
+        return;
+      }
       closeRecipeModal();
       renderRecipes();
       renderSteps();
