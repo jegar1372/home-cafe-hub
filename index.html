@@ -3438,7 +3438,7 @@
     }
 
 
-    /* v1.7.5 bean management */
+    /* v1.8.6 bean management */
     .bean-summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
     .bean-summary{background:#101216;border:1px solid rgba(255,255,255,.075);border-radius:16px;padding:12px}
     .bean-summary b{display:block;font-size:1.25rem;color:var(--ink)}
@@ -3466,6 +3466,11 @@
     .bean-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     .bean-form-grid label,.bean-form-full{display:grid;gap:5px;color:var(--muted);font-size:.84rem}
     .bean-form-grid input,.bean-form-grid select,.bean-form-full input,.bean-form-full textarea{width:100%;min-width:0}
+    .bean-name-type-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(118px,1fr);gap:10px}
+    .bean-name-type-grid label{display:grid;gap:5px;color:var(--muted);font-size:.84rem}
+    .bean-name-type-grid input,.bean-name-type-grid select{width:100%;min-width:0}
+    .bean-form-grid input[readonly]{background:#0b0d10;color:var(--accent-2);font-weight:850}
+    .bean-form-grid input:disabled,.bean-form-grid select:disabled{opacity:.38}
     .bean-form-section{margin:16px 0 10px;color:var(--accent-2);font-weight:850}
     .bean-photo-editor{display:flex;gap:12px;align-items:center;border:1.5px dashed rgba(217,154,78,.45);border-radius:16px;padding:12px;margin-bottom:12px}
     .bean-photo-editor img{width:72px;height:88px;object-fit:cover;border-radius:12px;background:#101216}
@@ -3513,7 +3518,7 @@
         <span class="mode-card-desc">저울 모드</span>
       </button>
     </div>
-    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 1.7.5">v1.7.5</div>
+    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 1.8.6">v1.8.6</div>
   </div>
   <script>
     setTimeout(function () {
@@ -3951,17 +3956,18 @@
         <img id="beanPhotoPreview" alt="원두 포장지 사진 미리보기" />
         <div style="display:grid;gap:8px;flex:1;min-width:0;">
           <strong>포장지 사진</strong><span class="muted">사진은 줄여서 저장하고 백업에도 포함합니다.</span>
-          <div class="row"><label class="button-like" for="beanPhotoInput" style="border:1px solid var(--border);border-radius:12px;padding:9px 13px;cursor:pointer;">사진 촬영·추가</label><button type="button" id="beanPhotoRemoveBtn">사진 제거</button></div>
-          <input id="beanPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" />
+          <div class="row"><label class="button-like" for="beanPhotoCameraInput" style="border:1px solid var(--border);border-radius:12px;padding:9px 13px;cursor:pointer;">사진 촬영</label><label class="button-like" for="beanPhotoGalleryInput" style="border:1px solid var(--border);border-radius:12px;padding:9px 13px;cursor:pointer;">사진 선택</label><button type="button" id="beanPhotoRemoveBtn">사진 제거</button></div>
+          <input id="beanPhotoCameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
+          <input id="beanPhotoGalleryInput" type="file" accept="image/*" class="hidden" />
         </div>
       </div>
-      <label class="bean-form-full">원두 이름 *<input id="beanFormName" type="text" placeholder="예: 아리차 에이미 네츄럴" /></label>
+      <div class="bean-name-type-grid"><label>원두 이름 *<input id="beanFormName" type="text" placeholder="예: 아리차 에이미 네츄럴" /></label><label>구분<select id="beanFormBeanType"><option value="single">싱글오리진</option><option value="blend">블렌드</option></select></label></div>
       <div class="bean-form-grid" style="margin-top:10px;">
         <label>로스터리<input id="beanFormRoaster" type="text" /></label>
         <label>배전도<select id="beanFormRoastLevel"><option value="">선택 안 함</option><option>약배전</option><option>중약배전</option><option>중배전</option><option>중강배전</option><option>강배전</option></select></label>
         <label>원산지<input id="beanFormOrigin" type="text" /></label>
         <label>품종<input id="beanFormVariety" type="text" /></label>
-        <label>가공 방식<input id="beanFormProcess" type="text" placeholder="내추럴·워시드 등" /></label>
+        <label>가공 방식<select id="beanFormProcess"><option value="">선택 안 함</option><option>워시드</option><option>내추럴</option><option>허니</option><option>기타</option><option>가향</option></select></label>
         <label>구매일<input id="beanFormPurchaseDate" type="date" /></label>
       </div>
       <label class="bean-form-full" style="margin-top:10px;">테이스팅 노트<input id="beanFormTastingNotes" type="text" placeholder="복숭아 · 자스민 · 꿀" /></label>
@@ -3971,7 +3977,8 @@
         <label>구매 용량(g) *<input id="beanFormPurchaseG" type="number" min="0" step="0.1" /></label>
         <label>현재 남은 양(g)<input id="beanFormRemainingG" type="number" min="0" step="0.1" /></label>
         <label>1회분 소분량(g)<input id="beanFormPortionG" type="number" min="0" step="0.1" value="20" /></label>
-        <label>냉동 소분 개수<input id="beanFormFrozenPortions" type="number" min="0" step="1" value="0" /></label>
+        <label>냉동 소분 개수 (자동)<input id="beanFormFrozenPortions" type="number" min="0" step="1" value="0" readonly /></label>
+        <label>소분 잔량(g)<input id="beanFormLooseG" type="number" min="0" step="0.1" value="0" readonly /></label>
       </div>
       <div id="beanFormStockHint" class="muted" style="margin-top:8px;"></div>
       <div class="bean-form-section">디게싱</div>
@@ -4437,7 +4444,7 @@
       }
       return JSON.parse(JSON.stringify(obj));
     }
-    const APP_VERSION = "1.7.5";
+    const APP_VERSION = "1.8.6";
     const BACKUP_SCHEMA_VERSION = 3;
     const STORAGE_KEY = "homecafe_hub_v1";
     const SNAPSHOT_KEY = "homecafe_hub_preimport_snapshot_v1";
@@ -4860,6 +4867,24 @@
         brewHistoryId: String(entry.brewHistoryId || "")
       }));
     }
+    function normalizeBeanProcess(value) {
+      const text = String(value || "").trim();
+      if (!text) return "";
+      if (["워시드","내추럴","허니","기타","가향"].includes(text)) return text;
+      const lower = text.toLowerCase();
+      if (/워시드|washed|수세/.test(lower)) return "워시드";
+      if (/내추럴|네츄럴|natural|건식/.test(lower)) return "내추럴";
+      if (/허니|honey/.test(lower)) return "허니";
+      if (/가향|인퓨즈|infused|flavored|flavoured/.test(lower)) return "가향";
+      return "기타";
+    }
+    function inferBeanType(value, name = "") {
+      if (value === "blend" || value === "single") return value;
+      return /블렌드|블랜드|blend/i.test(String(name || "")) ? "blend" : "single";
+    }
+    function beanTypeLabel(lot) {
+      return inferBeanType(lot?.beanType, lot?.name) === "blend" ? "블렌드" : "싱글오리진";
+    }
     function normalizeBeanLot(raw, strict, context, usedIds, grinderIdMap, grinderIds) {
       if (!isPlainObject(raw)) {
         if (strict) throw new Error(`${context} 원두 배치 형식이 올바르지 않습니다.`);
@@ -4878,6 +4903,9 @@
       ["roaster","origin","variety","process","roastLevel","tastingNotes","memo"].forEach(key => {
         lot[key] = String(lot[key] || "").trim();
       });
+      lot.beanType = inferBeanType(lot.beanType, lot.name);
+      lot.process = normalizeBeanProcess(lot.process);
+      if (lot.beanType === "blend") { lot.variety = ""; lot.process = ""; }
       lot.photoDataUrl = validBeanPhotoDataUrl(lot.photoDataUrl);
       lot.purchaseG = Math.max(0, roundGram(lot.purchaseG));
       lot.portionG = Math.max(0.1, roundGram(lot.portionG) || 20);
@@ -4924,7 +4952,7 @@
           usedIds.add(id);
           data.beanLots.push({
             id, grinderId: grinder.id, name,
-            roaster: "", origin: "", variety: "", process: "", roastLevel: "",
+            beanType: inferBeanType("", name), roaster: "", origin: "", variety: "", process: "", roastLevel: "",
             tastingNotes: "", memo: "", photoDataUrl: "",
             purchaseG: 0, remainingG: 0, inventoryConfigured: false,
             portionG: 20, frozenPortions: 0, looseG: 0,
@@ -5644,8 +5672,9 @@
     function beanLotStatus(lot, now = new Date()) {
       if (!lot) return "degassing";
       if (lot.finished) return "done";
-      if (lot.frozenPortions > 0 || lot.frozenDate) return "frozen";
       const ready = getDegassingReadyDate(lot);
+      if (ready && now < ready) return "degassing";
+      if (lot.frozenPortions > 0 || lot.frozenDate) return "frozen";
       if (ready && now >= ready) return "portion_wait";
       return "degassing";
     }
@@ -5666,7 +5695,7 @@
       return `${y}.${m}.${d}.`;
     }
     function beanLotMetaText(lot) {
-      return [lot.roaster, lot.origin, lot.roastLevel, lot.process].filter(Boolean).join(" · ") || "상세 정보 미입력";
+      return [beanTypeLabel(lot), lot.roaster, lot.origin, lot.roastLevel, lot.process].filter(Boolean).join(" · ");
     }
     function addBeanInventoryLog(lot, type, beforeG, note = "", brewHistoryId = "") {
       lot.inventoryLog = Array.isArray(lot.inventoryLog) ? lot.inventoryLog : [];
@@ -5716,7 +5745,7 @@
       const filtered = lots.filter(lot => {
         if (beanStatusFilter !== "all" && beanLotStatus(lot) !== beanStatusFilter) return false;
         if (!q) return true;
-        return [lot.name, lot.roaster, lot.origin, lot.variety, lot.process, lot.roastLevel, lot.tastingNotes, lot.memo]
+        return [lot.name, beanTypeLabel(lot), lot.roaster, lot.origin, lot.variety, lot.process, lot.roastLevel, lot.tastingNotes, lot.memo]
           .join(" ").toLowerCase().includes(q);
       }).sort((a,b) => Number(a.finished) - Number(b.finished)
         || String(a.roastDate || a.purchaseDate || a.createdAt).localeCompare(String(b.roastDate || b.purchaseDate || b.createdAt))
@@ -5767,6 +5796,43 @@
         img.style.opacity = beanPhotoDraft ? "1" : "0.25";
       }
     }
+    function syncBeanTypeFields() {
+      const isBlend = document.getElementById("beanFormBeanType")?.value === "blend";
+      const variety = document.getElementById("beanFormVariety");
+      const process = document.getElementById("beanFormProcess");
+      if (variety) variety.disabled = isBlend;
+      if (process) process.disabled = isBlend;
+    }
+    function calcBeanFormStock() {
+      const purchaseG = Math.max(0, roundGram(document.getElementById("beanFormPurchaseG")?.value));
+      const remainingRaw = document.getElementById("beanFormRemainingG")?.value.trim() || "";
+      const remainingG = remainingRaw === "" ? purchaseG : Math.max(0, roundGram(remainingRaw));
+      const portionG = Math.max(0, roundGram(document.getElementById("beanFormPortionG")?.value));
+      const frozenPortions = portionG > 0 ? Math.floor((remainingG + 0.0001) / portionG) : 0;
+      const looseG = Math.max(0, roundGram(remainingG - frozenPortions * portionG));
+      return { purchaseG, remainingG, portionG, frozenPortions, looseG };
+    }
+    function syncBeanFormStock() {
+      const stock = calcBeanFormStock();
+      const countEl = document.getElementById("beanFormFrozenPortions");
+      const looseEl = document.getElementById("beanFormLooseG");
+      if (countEl) countEl.value = stock.frozenPortions;
+      if (looseEl) looseEl.value = stock.looseG;
+      const hint = document.getElementById("beanFormStockHint");
+      if (!hint) return stock;
+      if (!(stock.portionG > 0)) {
+        hint.textContent = "1회분 소분량을 입력하면 냉동 소분 개수와 잔량을 자동으로 계산합니다.";
+        return stock;
+      }
+      const ready = getDegassingReadyDate({
+        roastDate: document.getElementById("beanFormRoastDate")?.value || "",
+        degassingDays: Number(document.getElementById("beanFormDegassingDays")?.value || 7),
+        alarmTime: document.getElementById("beanFormAlarmTime")?.value || "09:00"
+      });
+      const prefix = ready && new Date() < ready ? "디게싱 완료 후 냉동 소분 예정: " : "자동 계산: ";
+      hint.textContent = `${prefix}${roundGram(stock.portionG)}g × ${stock.frozenPortions}개 + 소분 잔량 ${roundGram(stock.looseG)}g = 총 ${roundGram(stock.remainingG)}g`;
+      return stock;
+    }
     function openBeanForm(lot = null, duplicate = false) {
       beanFormDuplicate = duplicate;
       editingBeanLotId = duplicate ? null : (lot?.id || null);
@@ -5776,10 +5842,11 @@
       document.getElementById("beanFormTitle").textContent = duplicate ? "같은 원두 복제 등록" : (lot ? "원두 정보 수정" : "원두 등록");
       document.getElementById("beanFormSaveBtn").textContent = duplicate ? "복제 등록" : (lot ? "수정 저장" : "원두 등록");
       document.getElementById("beanFormName").value = source.name || "";
+      document.getElementById("beanFormBeanType").value = inferBeanType(source.beanType, source.name);
       document.getElementById("beanFormRoaster").value = source.roaster || "";
       document.getElementById("beanFormOrigin").value = source.origin || "";
       document.getElementById("beanFormVariety").value = source.variety || "";
-      document.getElementById("beanFormProcess").value = source.process || "";
+      document.getElementById("beanFormProcess").value = normalizeBeanProcess(source.process);
       document.getElementById("beanFormRoastLevel").value = source.roastLevel || "";
       document.getElementById("beanFormTastingNotes").value = source.tastingNotes || "";
       document.getElementById("beanFormMemo").value = source.memo || "";
@@ -5788,16 +5855,19 @@
         ? (source.purchaseG > 0 ? source.purchaseG : "")
         : (source.inventoryConfigured ? source.remainingG : "");
       document.getElementById("beanFormPortionG").value = source.portionG || 20;
-      document.getElementById("beanFormFrozenPortions").value = duplicate ? 0 : (source.frozenPortions || 0);
+      document.getElementById("beanFormFrozenPortions").value = 0;
+      document.getElementById("beanFormLooseG").value = 0;
       document.getElementById("beanFormPurchaseDate").value = duplicate ? todayText : (source.purchaseDate || todayText);
       document.getElementById("beanFormRoastDate").value = duplicate ? "" : (source.roastDate || "");
       document.getElementById("beanFormDegassingDays").value = source.degassingDays ?? 7;
       document.getElementById("beanFormAlarmTime").value = source.alarmTime || "09:00";
       document.getElementById("beanFormAlarmEnabled").checked = source.alarmEnabled !== false;
       document.getElementById("beanFormError").textContent = "";
-      document.getElementById("beanFormStockHint").textContent = lot && !lot.inventoryConfigured && !duplicate
-        ? "기존 원두라 구매량과 남은 양을 임의로 정하지 않았습니다. 실제 값을 입력해 재고를 설정하세요."
-        : "남은 양을 비우면 구매 용량과 같게 등록합니다. 냉동 소분이 있으면 남은 양에서 소분 총량을 뺀 값이 개봉 잔량이 됩니다.";
+      syncBeanTypeFields();
+      syncBeanFormStock();
+      if (lot && !lot.inventoryConfigured && !duplicate) {
+        document.getElementById("beanFormStockHint").textContent = "기존 원두라 구매량과 남은 양을 임의로 정하지 않았습니다. 실제 값을 입력하면 냉동 소분 개수와 잔량이 자동 계산됩니다.";
+      }
       setBeanPhotoPreview(source.photoDataUrl || "");
       document.getElementById("beanFormModal")?.classList.remove("hidden");
     }
@@ -5834,18 +5904,17 @@
       const purchaseG = roundGram(document.getElementById("beanFormPurchaseG").value);
       const remainingRaw = document.getElementById("beanFormRemainingG").value.trim();
       const remainingG = remainingRaw === "" ? purchaseG : roundGram(remainingRaw);
-      const portionG = roundGram(document.getElementById("beanFormPortionG").value);
-      const frozenPortions = Number(document.getElementById("beanFormFrozenPortions").value);
+      const stock = syncBeanFormStock();
+      const portionG = stock.portionG;
+      const frozenPortions = stock.frozenPortions;
       const degassingDays = Number(document.getElementById("beanFormDegassingDays").value);
       if (!name) return fail("원두 이름을 입력하세요.");
       if (isVirtualBeanName(name)) return fail("약배전·중배전은 분쇄도 기준 원두 이름이라 실제 원두 이름으로 사용할 수 없습니다.");
       if (!(purchaseG > 0)) return fail("구매 용량은 0보다 큰 값으로 입력하세요.");
       if (!(remainingG >= 0)) return fail("현재 남은 양은 0 이상으로 입력하세요.");
       if (!(portionG > 0)) return fail("1회분 소분량은 0보다 큰 값으로 입력하세요.");
-      if (!Number.isInteger(frozenPortions) || frozenPortions < 0) return fail("냉동 소분 개수는 0 이상의 정수로 입력하세요.");
       if (!Number.isInteger(degassingDays) || degassingDays < 0 || degassingDays > 365) return fail("디게싱 기간은 0~365일 사이의 정수로 입력하세요.");
-      const looseG = roundGram(remainingG - frozenPortions * portionG);
-      if (looseG < -0.05) return fail("냉동 소분 총량이 현재 남은 양보다 많습니다.");
+      const looseG = stock.looseG;
       const previousState = cloneData(state);
       const grinder = currentGrinder();
       let lot = editingBeanLotId ? (state.beanLots || []).find(item => item.id === editingBeanLotId) : null;
@@ -5864,12 +5933,13 @@
         state.beanLots.push(lot);
       }
       if (oldName && oldName !== name) propagateBeanRename(grinder, oldName, name);
+      const beanType = document.getElementById("beanFormBeanType").value === "blend" ? "blend" : "single";
       Object.assign(lot, {
-        name,
+        name, beanType,
         roaster: document.getElementById("beanFormRoaster").value.trim(),
         origin: document.getElementById("beanFormOrigin").value.trim(),
-        variety: document.getElementById("beanFormVariety").value.trim(),
-        process: document.getElementById("beanFormProcess").value.trim(),
+        variety: beanType === "blend" ? "" : document.getElementById("beanFormVariety").value.trim(),
+        process: beanType === "blend" ? "" : normalizeBeanProcess(document.getElementById("beanFormProcess").value),
         roastLevel: document.getElementById("beanFormRoastLevel").value,
         tastingNotes: document.getElementById("beanFormTastingNotes").value.trim(),
         memo: document.getElementById("beanFormMemo").value.trim(),
@@ -5886,13 +5956,15 @@
       });
       if (isNew) {
         lot.finished = remainingG <= 0;
-        lot.frozenDate = frozenPortions > 0 ? new Date().toISOString().slice(0,10) : "";
+        const readyAtSave = getDegassingReadyDate(lot);
+        lot.frozenDate = frozenPortions > 0 && (!readyAtSave || new Date() >= readyAtSave) ? new Date().toISOString().slice(0,10) : "";
         lot.notifiedKey = "";
         addBeanInventoryLog(lot, "created", 0, "원두 등록");
       } else {
         if (remainingG > 0 && lot.finished) lot.finished = false;
         if (remainingG <= 0) lot.finished = true;
-        if (frozenPortions > 0 && !lot.frozenDate) lot.frozenDate = new Date().toISOString().slice(0,10);
+        const readyAtSave = getDegassingReadyDate(lot);
+        if (frozenPortions > 0 && !lot.frozenDate && (!readyAtSave || new Date() >= readyAtSave)) lot.frozenDate = new Date().toISOString().slice(0,10);
         if (Math.abs(remainingG - beforeG) > 0.05) addBeanInventoryLog(lot, "manual", beforeG, "원두 정보 수정에서 남은 양 조정");
       }
       const ready = getDegassingReadyDate(lot);
@@ -5959,7 +6031,9 @@
         ["로스팅일", beanDateLabel(lot.roastDate) || "-"],
         ["디게싱", formatDegassingStatus(lot) || "로스팅일 미입력"],
         ["냉동일", beanDateLabel(lot.frozenDate) || "-"],
-        ["품종", lot.variety || "-"],
+        ["구분", beanTypeLabel(lot)],
+        ["품종", lot.beanType === "blend" ? "블렌드라 입력 없음" : (lot.variety || "-")],
+        ["가공 방식", lot.beanType === "blend" ? "블렌드라 입력 없음" : (lot.process || "-")],
         ["테이스팅 노트", lot.tastingNotes || "-"],
         ["메모", lot.memo || "-"]
       ];
@@ -6538,11 +6612,16 @@
     document.getElementById("beanFormPurchaseG")?.addEventListener("input", e => {
       const remaining = document.getElementById("beanFormRemainingG");
       if (remaining && !editingBeanLotId && remaining.value.trim() === "") remaining.value = e.target.value;
+      syncBeanFormStock();
     });
-    document.getElementById("beanPhotoInput")?.addEventListener("change", async e => {
-      await handleBeanPhotoFile(e.target.files?.[0]);
-      e.target.value = "";
-    });
+    ["beanFormRemainingG","beanFormPortionG","beanFormRoastDate","beanFormDegassingDays","beanFormAlarmTime"].forEach(id =>
+      document.getElementById(id)?.addEventListener("input", syncBeanFormStock));
+    document.getElementById("beanFormBeanType")?.addEventListener("change", syncBeanTypeFields);
+    ["beanPhotoCameraInput","beanPhotoGalleryInput"].forEach(id =>
+      document.getElementById(id)?.addEventListener("change", async e => {
+        await handleBeanPhotoFile(e.target.files?.[0]);
+        e.target.value = "";
+      }));
     document.getElementById("beanPhotoRemoveBtn")?.addEventListener("click", () => setBeanPhotoPreview(""));
     document.getElementById("beanDetailCloseBtn")?.addEventListener("click", closeBeanDetail);
     document.getElementById("beanDetailModal")?.addEventListener("click", e => { if (e.target.id === "beanDetailModal") closeBeanDetail(); });
