@@ -3518,7 +3518,7 @@
         <span class="mode-card-desc">저울 모드</span>
       </button>
     </div>
-    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 1.8.6">v1.8.6</div>
+    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 1.9.6">v1.9.6</div>
   </div>
   <script>
     setTimeout(function () {
@@ -3781,6 +3781,18 @@
               <option value="cup">얼음컵에 따로 담기</option>
               <option value="server">서버에 얼음 넣고 추출</option>
             </select>
+          </label>
+          <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
+            <span>가수 기본g</span>
+            <input id="recBypassG" type="number" step="1" min="0" value="0" style="width:76px;" />
+          </label>
+          <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
+            <span>가수 최소g</span>
+            <input id="recBypassMinG" type="number" step="1" min="0" value="0" style="width:76px;" />
+          </label>
+          <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
+            <span>가수 최대g</span>
+            <input id="recBypassMaxG" type="number" step="1" min="0" value="0" style="width:76px;" />
           </label>
         </div>
         <div class="row" style="margin-bottom:8px;">
@@ -4311,6 +4323,35 @@
         </div>
         <button type="button" id="fsIcedCloseBtn" class="primary hidden" style="width:100%;padding:14px;border-radius:14px;">아이스 마무리 완료 · 레시피 선택으로</button>
       </div>
+  <!-- BYPASS POST-BREW WORKFLOW PANEL -->
+  <div id="fsBypassPanel" class="fs-weigh-panel hidden" style="position:relative;z-index:2;">
+    <div class="fs-section-tag">
+      <span id="fsBypassStageTitle">물 더하기(가수) · 1/2 드리퍼 제거</span>
+      <span id="fsBypassStatus" style="color:#bae6fd;font-weight:700;">드리퍼 제거 대기</span>
+    </div>
+    <div class="circle-water-wrap">
+      <div class="circle-water-stage" id="fsBypassCircleStage" aria-label="가수 마무리 원형 게이지">
+        <div class="circle-water-fill" id="fsBypassFill"><div class="circle-water-wave"></div></div>
+        <div class="circle-water-center">
+          <div class="circle-water-weight"><span id="fsBypassWeight">0.0</span>g</div>
+          <div class="circle-water-sub" id="fsBypassSub">서버는 저울 위에 그대로 두고 드리퍼만 제거하세요</div>
+          <div class="prep-arc-status" id="fsBypassArcStatus">대기 중</div>
+        </div>
+      </div>
+    </div>
+    <div class="muted" id="fsBypassHint" style="color:#e8ddd3;text-align:center;">이제 진하게 추출된 커피에 물을 더해 맛을 맞추는 가수 단계입니다. 서버는 저울 위에 그대로 두고 드리퍼만 제거한 뒤, 아래 버튼을 눌러 영점을 맞추세요.</div>
+    <label class="row hidden" id="fsBypassManualWrap" style="justify-content:center;gap:6px;color:var(--muted);font-size:0.86rem;">
+      <span>더한 물 양 직접 입력</span>
+      <input id="fsBypassManualG" type="number" step="0.1" min="0" placeholder="g" style="width:92px;text-align:center;" />
+      <button type="button" id="fsBypassManualBtn">입력값 사용</button>
+    </label>
+    <div class="weigh-actions" id="fsBypassActions">
+      <button type="button" id="fsBypassTareBtn" style="background:#3a2c25;color:#fff;border-color:#5a463c;">영점 (Tare)</button>
+      <button type="button" id="fsBypassSkipBtn">물 더하지 않고 건너뛰기</button>
+      <button type="button" id="fsBypassNextBtn" class="primary">드리퍼 제거했어요 · 영점 맞추기</button>
+    </div>
+  </div>
+
     </div>
   </div>
 
@@ -4444,7 +4485,15 @@
       }
       return JSON.parse(JSON.stringify(obj));
     }
-    const APP_VERSION = "1.8.6";
+    const APP_VERSION = "1.9.6";
+    const KNOWN_BYPASS_RECIPES = {
+      "정인성 기본 스페셜티": { bypassG: 70, bypassMinG: 60, bypassMaxG: 80 },
+      "정인성 2인분 핫": { bypassG: 195, bypassMinG: 180, bypassMaxG: 210 },
+      "정인성 3인분 핫": { bypassG: 260, bypassMinG: 240, bypassMaxG: 280 },
+      "정인성 슈가드립": { bypassG: 180, bypassMinG: 180, bypassMaxG: 180 },
+      "용챔 라이트 로스트": { bypassG: 10, bypassMinG: 10, bypassMaxG: 10 },
+      "하리오 25g": { bypassG: 150, bypassMinG: 150, bypassMaxG: 150 }
+    };
     const BACKUP_SCHEMA_VERSION = 3;
     const STORAGE_KEY = "homecafe_hub_v1";
     const SNAPSHOT_KEY = "homecafe_hub_preimport_snapshot_v1";
@@ -4525,6 +4574,9 @@
     let icedIceOverSince = 0;
     let icedIceShortSpoken = false;
     let icedRemoveStableSince = 0;
+    let bypassActualG = 0;
+    let bypassEstimated = false;
+    let bypassDone = false;
     let brewReportData = null;
     let brewReportShown = false;
     let brewStepActuals = [];
@@ -4745,6 +4797,40 @@
       m.errPlusMinus = stats.err;
       return m;
     }
+    function normalizeBypassFields(raw, strict, context, recipeName = "") {
+      const hasValue = key => raw?.[key] != null && String(raw[key]).trim() !== "";
+      const hasAny = ["bypassG", "bypassMinG", "bypassMaxG"].some(hasValue);
+      if (!hasAny) {
+        return { ...(KNOWN_BYPASS_RECIPES[String(recipeName || "").trim()] || { bypassG: 0, bypassMinG: 0, bypassMaxG: 0 }) };
+      }
+      let bypassG = hasValue("bypassG") ? finiteNumber(raw.bypassG) : null;
+      let bypassMinG = hasValue("bypassMinG") ? finiteNumber(raw.bypassMinG) : null;
+      let bypassMaxG = hasValue("bypassMaxG") ? finiteNumber(raw.bypassMaxG) : null;
+      if ([bypassG, bypassMinG, bypassMaxG].some(value => value != null && (!Number.isFinite(value) || value < 0))) {
+        if (strict) throw new Error(`${context} 레시피의 가수량은 0 이상의 값이어야 합니다.`);
+      }
+      bypassG = Math.max(0, bypassG || 0);
+      bypassMinG = bypassMinG == null ? bypassG : Math.max(0, bypassMinG);
+      bypassMaxG = bypassMaxG == null ? bypassG : Math.max(0, bypassMaxG);
+      if (!hasValue("bypassG") && (bypassMinG > 0 || bypassMaxG > 0)) bypassG = (bypassMinG + bypassMaxG) / 2;
+      if (bypassMinG > bypassMaxG || bypassG < bypassMinG || bypassG > bypassMaxG) {
+        if (strict) throw new Error(`${context} 레시피의 가수 범위가 올바르지 않습니다. 최소 ≤ 기본 ≤ 최대 순서로 입력하세요.`);
+        if (bypassMinG > bypassMaxG) [bypassMinG, bypassMaxG] = [bypassMaxG, bypassMinG];
+        bypassG = Math.max(bypassMinG, Math.min(bypassMaxG, bypassG));
+      }
+      if (bypassG === 0 && bypassMinG === 0 && bypassMaxG === 0) return { bypassG: 0, bypassMinG: 0, bypassMaxG: 0 };
+      return { bypassG, bypassMinG, bypassMaxG };
+    }
+    function recipeBypass(recipe) {
+      return normalizeBypassFields(recipe || {}, false, "", recipe?.name || "");
+    }
+    function formatBypass(recipe) {
+      const bypass = recipeBypass(recipe);
+      if (!(bypass.bypassG > 0)) return "";
+      return bypass.bypassMinG === bypass.bypassMaxG
+        ? `가수(물 더하기) ${bypass.bypassG}g`
+        : `가수(물 더하기) ${bypass.bypassMinG}~${bypass.bypassMaxG}g · 기본 ${bypass.bypassG}g`;
+    }
     function normalizeRecipe(raw, strict, context, grinderIdMap) {
       if (!isPlainObject(raw)) {
         if (strict) throw new Error(`${context} 레시피 형식이 올바르지 않습니다.`);
@@ -4788,6 +4874,7 @@
       const targetTotalSec = finiteNumber(r.targetTotalSec);
       r.targetTotalSec = targetTotalSec > 0 ? Math.round(targetTotalSec) : null;
       r.iceG = r.brewType === "hot" ? 0 : Math.max(0, finiteNumber(r.iceG, 0));
+      Object.assign(r, normalizeBypassFields(r, strict, context, r.name));
       if (grinderIdMap.has(String(r.grinderId))) r.grinderId = grinderIdMap.get(String(r.grinderId));
       if (!Array.isArray(r.steps) || !r.steps.length) {
         if (strict) throw new Error(`${context} 레시피 단계가 없습니다.`);
@@ -5034,6 +5121,7 @@
         [
           "clicks", "temp", "totalSec", "targetTotalSec", "doseG", "targetDoseG",
           "targetWaterG", "pouredWaterG", "remainingWeightG", "dropG", "iceG",
+          "bypassTargetG", "bypassMinG", "bypassMaxG", "bypassActualG",
           "extractedG", "beverageG", "cupG", "avgFlowAll", "avgFlowPouring"
         ].forEach(key => {
           const n = finiteNumber(r[key]);
@@ -5041,6 +5129,7 @@
         });
         if (!(r.targetTotalSec > 0)) r.targetTotalSec = null;
         r.actualMeasured = Boolean(r.actualMeasured);
+        r.bypassEstimated = Boolean(r.bypassEstimated);
         r.extractedBasis = String(r.extractedBasis || "");
         r.stepResults = Array.isArray(r.stepResults) ? r.stepResults.slice(0, 30).map(step => ({
           label: String(step?.label || "푸어"),
@@ -6769,6 +6858,9 @@
     function isCupIcedRecipe() {
       return Boolean(recipeMode && activeRecipe && getRecipeBrewType(activeRecipe) === "iced" && recipeIceAmountG() > 0 && activeRecipe.iceMode !== "server");
     }
+    function hasBypassRecipe() {
+      return Boolean(recipeMode && activeRecipe && recipeBypass(activeRecipe).bypassG > 0);
+    }
     function isServerIcedRecipe() {
       return Boolean(recipeMode && activeRecipe && getRecipeBrewType(activeRecipe) === "iced" && recipeIceAmountG() > 0 && activeRecipe.iceMode === "server");
     }
@@ -6964,6 +7056,7 @@
       }
       const extractedG = Math.max(0, pouredWaterG - retainedWaterG);
       const iceG = recipeIceAmountG();
+      const bypass = recipeBypass(activeRecipe);
       const beverageG = extractedG + iceG;
       const avgFlow = getAvgFlowStats();
       if (activeRecipe?.steps?.length) {
@@ -6995,6 +7088,11 @@
         remainingWeightG: Math.max(0, remainingWeightG),
         dropG: Math.max(0, dropG),
         iceG,
+        bypassTargetG: bypass.bypassG,
+        bypassMinG: bypass.bypassMinG,
+        bypassMaxG: bypass.bypassMaxG,
+        bypassActualG: 0,
+        bypassEstimated: false,
         extractedG,
         beverageG,
         cupG: 0,
@@ -7283,7 +7381,8 @@
       report.taste = taste;
       const doseG = report.doseG || report.targetDoseG;
       const tdsRaw = calcEstimatedTds(doseG, report.extractedG);
-      const tdsDiluted = report.iceG > 0 ? calcEstimatedTds(doseG, report.beverageG) : null;
+      const bypassActualG = Math.max(0, finiteNumber(report.bypassActualG, 0));
+      const tdsDiluted = (report.iceG > 0 || bypassActualG > 0) ? calcEstimatedTds(doseG, report.beverageG) : null;
       const timeDiff = report.targetTotalSec ? report.totalSec - report.targetTotalSec : null;
       document.getElementById("brewReportTitle").textContent = "추출 완료";
       document.getElementById("brewReportSub").textContent = [
@@ -7299,15 +7398,16 @@
         report.clicks ? `${report.clicks}클릭` : "",
         report.temp ? `${report.temp}°C` : "",
         report.dripper,
+        report.bypassTargetG > 0 ? `가수 ${report.bypassMinG === report.bypassMaxG ? `${report.bypassTargetG}g` : `${report.bypassMinG}~${report.bypassMaxG}g · 기본 ${report.bypassTargetG}g`}` : "",
         report.grinderName
       ].filter(Boolean);
       document.getElementById("brewReportMeta").innerHTML = meta.map(item => `<span>${escapeAttr(item)}</span>`).join("");
       const ratio = doseG > 0 ? report.pouredWaterG / doseG : 0;
-      const coffeeG = report.iceG > 0 ? report.beverageG : report.extractedG;
+      const coffeeG = (report.iceG > 0 || bypassActualG > 0) ? report.beverageG : report.extractedG;
       const kpis = [
         [formatMinSec(report.totalSec), "총 시간", report.targetTotalSec ? `목표 ${formatMinSec(Math.max(0, report.targetTotalSec - 10))}~${formatMinSec(report.targetTotalSec + 10)}` : "목표시간 미설정"],
         [`${report.pouredWaterG.toFixed(1)}g`, `부은 물${ratio ? ` (1:${ratio.toFixed(1)})` : ""}`, `목표 ${report.targetWaterG.toFixed(0)}g`],
-        [`${report.actualMeasured ? "" : "약 "}${coffeeG.toFixed(0)}g`, report.iceG > 0 ? "총 음료" : `커피 (${report.actualMeasured ? "실측" : "추정"})`, report.iceG > 0 ? `얼음 ${report.iceG.toFixed(0)}g 포함` : `예상 TDS ${tdsRaw == null ? "-" : tdsRaw.toFixed(2) + "%"}`]
+        [`${report.actualMeasured ? "" : "약 "}${coffeeG.toFixed(0)}g`, (report.iceG > 0 || bypassActualG > 0) ? "총 음료" : `커피 (${report.actualMeasured ? "실측" : "추정"})`, (report.iceG > 0 || bypassActualG > 0) ? [report.iceG > 0 ? `얼음 ${report.iceG.toFixed(0)}g` : "", bypassActualG > 0 ? `가수 ${bypassActualG.toFixed(1)}g${report.bypassEstimated ? " (기본값)" : ""}` : ""].filter(Boolean).join(" · ") + " 포함" : `예상 TDS ${tdsRaw == null ? "-" : tdsRaw.toFixed(2) + "%"}`]
       ];
       document.getElementById("brewReportKpis").innerHTML = kpis.map(([value, label, sub]) =>
         `<div class="brew-report-kpi"><div class="value">${escapeAttr(value)}</div><div class="label">${escapeAttr(label)}</div><div class="sub">${escapeAttr(sub)}</div></div>`
@@ -7376,6 +7476,7 @@
         ["원두 무게", `${doseG.toFixed(1)} g${Math.abs(doseG - report.targetDoseG) > 0.05 ? ` (목표 ${report.targetDoseG.toFixed(1)}g)` : ""}`],
         ["투입수 무게", `${report.pouredWaterG.toFixed(1)} g${report.targetWaterG ? ` / 목표 ${report.targetWaterG.toFixed(0)}g` : ""}`],
         ["얼음 양", `${report.iceG.toFixed(1)} g`],
+        ...(report.bypassTargetG > 0 ? [["가수", `목표 ${report.bypassMinG === report.bypassMaxG ? `${report.bypassTargetG}g` : `${report.bypassMinG}~${report.bypassMaxG}g · 기본 ${report.bypassTargetG}g`} / 실제 ${bypassActualG.toFixed(1)}g${report.bypassEstimated ? " (저울값 0이라 기본 목표량으로 기록)" : ""}`]] : []),
         ["추출액 양", `${report.extractedG.toFixed(1)} g${report.actualMeasured ? " (실측)" : " (추정)"}`],
         ["총 음료 양", `${report.beverageG.toFixed(1)} g`],
         ["평균 유량 (전체)", `${report.avgFlowAll.toFixed(2)} g/s`],
@@ -7393,7 +7494,7 @@
         `<div class="brew-report-row"><span>${escapeAttr(label)}</span><strong>${escapeAttr(value)}</strong></div>`
       ).join("");
       document.getElementById("brewReportNote").textContent = report.actualMeasured
-        ? "얼음·추출액·총 음료 양은 저울 실측값입니다. 예상 TDS는 추출수율 20% 가정의 근사치입니다."
+        ? "얼음·가수·추출액·총 음료 양은 저울 실측값입니다. 예상 TDS는 추출수율 20% 가정의 근사치입니다."
         : `추출액 양은 ${report.extractedBasis}입니다. 예상 TDS는 추출수율 20% 가정의 근사치입니다.`;
       const closeBtn = document.getElementById("brewReportCloseBtn");
       if (closeBtn) closeBtn.textContent = reportOpenedFromHistory ? "기록 목록으로" : "레시피 선택으로";
@@ -7524,6 +7625,106 @@
       syncTimerButtons();
       releaseWakeLock();
     }
+    function enterBypassFinishing(reason, remainingWeightG = weightG, dropG = 0) {
+      if (!brewReportData) captureBrewReport(reason, remainingWeightG, dropG);
+      brewCompleted = true;
+      finishedNotified = true;
+      bypassActualG = 0;
+      bypassEstimated = false;
+      bypassDone = false;
+      stopBrewClock();
+      playStepSound("finish");
+      brewPhase = "bypass_remove";
+      setOverlayPhaseUI();
+      renderBypassPanel();
+      const bypass = recipeBypass(activeRecipe);
+      speakText(`추출이 완료되었습니다. 드리퍼를 제거하세요. 이제 진하게 추출된 커피에 물을 더해 맛을 맞추는 가수 단계입니다. 서버는 저울 위에 그대로 두고 영점을 누른 뒤, 물 ${bypass.bypassMinG === bypass.bypassMaxG ? bypass.bypassG + "그램" : bypass.bypassMinG + "에서 " + bypass.bypassMaxG + "그램 사이"}을 천천히 부어 주세요.`);
+      logBle(reason + " → 가수 마무리 단계 진입");
+    }
+    function finishBypass(actualG, estimated = false) {
+      if (bypassDone) return;
+      bypassDone = true;
+      bypassActualG = Math.max(0, finiteNumber(actualG, 0));
+      bypassEstimated = Boolean(estimated);
+      if (!brewReportData) captureBrewReport("가수 마무리 완료", weightG, 0);
+      const bypass = recipeBypass(activeRecipe);
+      brewReportData.bypassTargetG = bypass.bypassG;
+      brewReportData.bypassMinG = bypass.bypassMinG;
+      brewReportData.bypassMaxG = bypass.bypassMaxG;
+      brewReportData.bypassActualG = bypassActualG;
+      brewReportData.bypassEstimated = bypassEstimated;
+      brewReportData.beverageG = Math.max(0, brewReportData.extractedG + brewReportData.iceG + bypassActualG);
+      playStepSound("finish");
+      if (isCupIcedRecipe()) {
+        enterCupIcedFinishing("가수 마무리 완료 · 컵 얼음 마무리로 이동", weightG, 0);
+        return;
+      }
+      brewPhase = "bypass_done";
+      setOverlayPhaseUI();
+      if (recipeMode) showBrewReport();
+    }
+    function advanceBypassPhase() {
+      if (brewPhase === "bypass_remove") {
+        applySoftTare("가수 전 서버·추출액 영점");
+        if (bleWriteChar || bleWriteChars.length) sendCmd(0x0D, "가수 영점(0x0D)").catch(() => {});
+        brewPhase = "bypass_pour";
+        const bypass = recipeBypass(activeRecipe);
+        speakText(bypass.bypassMinG === bypass.bypassMaxG
+          ? `영점을 맞췄습니다. 서버에 물 ${bypass.bypassG}그램을 천천히 부어 주세요.`
+          : `영점을 맞췄습니다. 서버에 물 ${bypass.bypassMinG}에서 ${bypass.bypassMaxG}그램 사이를 천천히 부어 주세요. 기본은 ${bypass.bypassG}그램입니다. 화면에 좋아요, 이 정도면 됩니다라고 나오면 멈추세요.`);
+        setOverlayPhaseUI();
+        renderBypassPanel();
+      } else if (brewPhase === "bypass_pour") {
+        const measured = Math.max(0, weightG);
+        if (measured <= 0.05) finishBypass(recipeBypass(activeRecipe).bypassG, true);
+        else finishBypass(measured, false);
+      }
+    }
+    function renderBypassPanel() {
+      const panel = document.getElementById("fsBypassPanel");
+      if (!panel) return;
+      const bypass = recipeBypass(activeRecipe);
+      const titleEl = document.getElementById("fsBypassStageTitle");
+      const statusEl = document.getElementById("fsBypassStatus");
+      const weightEl = document.getElementById("fsBypassWeight");
+      const subEl = document.getElementById("fsBypassSub");
+      const fillEl = document.getElementById("fsBypassFill");
+      const hintEl = document.getElementById("fsBypassHint");
+      const nextBtn = document.getElementById("fsBypassNextBtn");
+      const manualWrap = document.getElementById("fsBypassManualWrap");
+      const rangeText = bypass.bypassMinG === bypass.bypassMaxG
+        ? `${bypass.bypassG}g`
+        : `${bypass.bypassMinG}~${bypass.bypassMaxG}g · 기본 ${bypass.bypassG}g`;
+      fillEl.classList.remove("bean", "perfect", "over");
+      if (brewPhase === "bypass_remove") {
+        titleEl.textContent = "물 더하기(가수) · 1/2 드리퍼 제거";
+        statusEl.textContent = "드리퍼 제거 대기";
+        weightEl.textContent = Math.max(0, weightG).toFixed(1);
+        subEl.textContent = "서버는 저울 위에 그대로 두고 드리퍼만 제거하세요";
+        hintEl.textContent = `이제 진하게 추출된 커피에 물을 더해 맛을 맞추는 가수 단계입니다. 서버는 저울 위에 그대로 두고 드리퍼만 제거한 뒤, 아래 버튼을 눌러 영점을 맞추세요. 목표 가수량은 ${rangeText}입니다.`;
+        nextBtn.textContent = "드리퍼 제거했어요 · 영점 맞추기";
+        manualWrap.classList.add("hidden");
+        fillEl.style.height = "0%";
+        setStageArc("fsBypassCircleStage", 12, "waiting", "fsBypassArcStatus", "드리퍼 제거 대기");
+      } else if (brewPhase === "bypass_pour") {
+        const actual = Math.max(0, weightG);
+        const pct = bypass.bypassG > 0 ? Math.max(0, Math.min(100, actual / bypass.bypassG * 100)) : 0;
+        const inRange = actual >= bypass.bypassMinG && actual <= bypass.bypassMaxG;
+        titleEl.textContent = "물 더하기(가수) · 2/2 천천히 붓기";
+        statusEl.textContent = inRange ? "좋아요, 이 정도면 됩니다" : (actual < bypass.bypassMinG ? `목표까지 ${(bypass.bypassMinG - actual).toFixed(1)}g` : `범위 초과 +${(actual - bypass.bypassMaxG).toFixed(1)}g`);
+        weightEl.textContent = actual.toFixed(1);
+        subEl.textContent = `더할 물 ${rangeText} · ${Math.round(pct)}%`;
+        hintEl.textContent = inRange
+          ? "좋아요, 이 정도면 됩니다. 물 붓기를 멈추고 완료 버튼을 눌러 보고서를 확인하세요."
+          : "서버에 물을 천천히 부어 주세요. 화면에 ‘좋아요, 이 정도면 됩니다’가 나오면 멈추면 됩니다. 저울값이 0인 채 완료하면 기본 목표량을 더한 것으로 기록합니다.";
+        nextBtn.textContent = inRange ? "좋아요, 이 정도면 됩니다 · 완료" : "지금 더한 양으로 완료";
+        manualWrap.classList.remove("hidden");
+        fillEl.style.height = pct + "%";
+        if (inRange) fillEl.classList.add("perfect");
+        else if (actual > bypass.bypassMaxG) fillEl.classList.add("over");
+        setStageArc("fsBypassCircleStage", pct, inRange ? "done" : (actual > bypass.bypassMaxG ? "over" : "pouring"), "fsBypassArcStatus", inRange ? "좋아요, 이 정도면 됩니다" : `더한 물 ${actual.toFixed(1)}g`);
+      }
+    }
     function enterCupIcedFinishing(reason, remainingWeightG = weightG, dropG = 0) {
       if (!brewReportData) captureBrewReport(reason, remainingWeightG, dropG);
       brewCompleted = true;
@@ -7547,6 +7748,10 @@
     function completeBrewNormally(reason = "추출 완료", remainingWeightG = weightG, dropG = 0) {
       if (brewCompleted) return;
       captureBrewReport(reason, remainingWeightG, dropG);
+      if (hasBypassRecipe() && !bypassDone) {
+        enterBypassFinishing(reason, remainingWeightG, dropG);
+        return;
+      }
       if (isCupIcedRecipe()) {
         enterCupIcedFinishing(reason, remainingWeightG, dropG);
         return;
@@ -7582,9 +7787,11 @@
       const fullBtn = document.getElementById("fsChoiceFullFinishBtn");
       const confirmBtn = document.getElementById("fsChoiceConfirmFinishBtn");
       const cancelBtn = document.getElementById("fsFinishChoiceCancelBtn");
-      if (isCupIcedRecipe()) {
+      if (hasBypassRecipe() || isCupIcedRecipe()) {
         if (titleEl) titleEl.textContent = "추출 종료 메뉴";
-        if (textEl) textEl.textContent = "다음단계로 가면 컵·얼음 계량 후 추출액을 붓는 마무리로 이동합니다.";
+        if (textEl) textEl.textContent = hasBypassRecipe()
+          ? (isCupIcedRecipe() ? "다음단계로 가면 드리퍼 제거 후 가수하고, 이어서 컵·얼음 마무리로 이동합니다." : "다음단계로 가면 드리퍼 제거 후 가수하는 마무리로 이동합니다.")
+          : "다음단계로 가면 컵·얼음 계량 후 추출액을 붓는 마무리로 이동합니다.";
         nextBtn?.classList.remove("hidden");
         fullBtn?.classList.remove("hidden");
         confirmBtn?.classList.add("hidden");
@@ -7740,6 +7947,8 @@
         handlePrepScaleTick();
       } else if (brewPhase === "weigh") {
         renderWeighPanel();
+      } else if (brewPhase.startsWith("bypass_")) {
+        renderBypassPanel();
       } else if (brewPhase.startsWith("iced_")) {
         renderIcedPanel();
       } else if (brewPhase === "waiting_pour" && weightG >= 1.5 && weightG <= 5000 && !timerInterval && !brewCompleted) {
@@ -8192,6 +8401,9 @@
       currentBrewHistoryId = null;
       reportOpenedFromHistory = false;
       icedRemoveStableSince = 0;
+      bypassActualG = 0;
+      bypassEstimated = false;
+      bypassDone = false;
       document.getElementById("brewReportModal")?.classList.add("hidden");
       stopWeighMonitor();
       resetTimerClock();
@@ -8920,12 +9132,14 @@
       const levelPanel = document.getElementById("fsLevelingPanel");
       const brewGroup = document.getElementById("fsBrewStageGroup");
       const icedPanel = document.getElementById("fsIcedPanel");
+      const bypassPanel = document.getElementById("fsBypassPanel");
       if (brewPhase.startsWith("prep_")) {
         prepPanel?.classList.remove("hidden");
         panel?.classList.add("hidden");
         levelPanel?.classList.add("hidden");
         brewGroup?.classList.add("hidden");
         icedPanel?.classList.add("hidden");
+        bypassPanel?.classList.add("hidden");
         renderPrepPanel();
       } else if (brewPhase === "weigh") {
         prepPanel?.classList.add("hidden");
@@ -8933,6 +9147,7 @@
         levelPanel?.classList.add("hidden");
         brewGroup?.classList.add("hidden");
         icedPanel?.classList.add("hidden");
+        bypassPanel?.classList.add("hidden");
         renderWeighPanel();
       } else if (brewPhase === "leveling") {
         prepPanel?.classList.add("hidden");
@@ -8940,20 +9155,31 @@
         levelPanel?.classList.remove("hidden");
         brewGroup?.classList.add("hidden");
         icedPanel?.classList.add("hidden");
+        bypassPanel?.classList.add("hidden");
         const infoEl = document.getElementById("fsLevelingBeanInfo");
         if (infoEl) infoEl.textContent = `원두 ${weighedBeanG.toFixed(1)}g 계량 완료`;
+      } else if (brewPhase.startsWith("bypass_")) {
+        prepPanel?.classList.add("hidden");
+        panel?.classList.add("hidden");
+        levelPanel?.classList.add("hidden");
+        brewGroup?.classList.add("hidden");
+        icedPanel?.classList.add("hidden");
+        bypassPanel?.classList.remove("hidden");
+        renderBypassPanel();
       } else if (brewPhase.startsWith("iced_")) {
         prepPanel?.classList.add("hidden");
         panel?.classList.add("hidden");
         levelPanel?.classList.add("hidden");
         brewGroup?.classList.add("hidden");
         icedPanel?.classList.remove("hidden");
+        bypassPanel?.classList.add("hidden");
         renderIcedPanel();
       } else {
         prepPanel?.classList.add("hidden");
         panel?.classList.add("hidden");
         levelPanel?.classList.add("hidden");
         icedPanel?.classList.add("hidden");
+        bypassPanel?.classList.add("hidden");
         brewGroup?.classList.remove("hidden");
       }
       const lbl = document.getElementById("fsTimerLabel");
@@ -9110,7 +9336,7 @@
       } else if (brewPhase === "iced_done") {
         titleEl.textContent = "아이스 마무리 · 5/5 완료";
         statusEl.textContent = "TDS 추정 완료";
-        const totalBev = icedIceG + icedCoffeeG;
+        const totalBev = icedIceG + icedCoffeeG + Math.max(0, finiteNumber(brewReportData?.bypassActualG, 0));
         weightEl.textContent = totalBev.toFixed(1);
         subEl.textContent = "총 음료 양 (얼음+추출액)";
         hintEl.textContent = "추출수율 20% 기준 근사 예상 TDS 수치입니다.";
@@ -9161,10 +9387,10 @@
         brewReportData.cupG = icedCupG;
         brewReportData.iceG = icedIceG;
         brewReportData.extractedG = icedCoffeeG;
-        brewReportData.beverageG = icedIceG + icedCoffeeG;
+        brewReportData.beverageG = icedIceG + icedCoffeeG + Math.max(0, finiteNumber(brewReportData.bypassActualG, 0));
         brewReportData.actualMeasured = true;
         playStepSound("finish");
-        speakText(`총 음료 ${(icedIceG + icedCoffeeG).toFixed(0)}그램, 아이스 마무리가 완료되었습니다.`);
+        speakText(`총 음료 ${brewReportData.beverageG.toFixed(0)}그램, 아이스 마무리가 완료되었습니다.`);
       }
       renderIcedPanel();
       if (brewPhase === "iced_done") showBrewReport();
@@ -9468,7 +9694,10 @@
     });
     document.getElementById("fsChoiceNextStepBtn")?.addEventListener("click", () => {
       closeFinishChoiceFloat();
-      if (isCupIcedRecipe()) {
+      if (hasBypassRecipe() && !bypassDone) {
+        captureBrewReport("추출종료 버튼 · 가수 마무리로 이동", weightG, 0);
+        enterBypassFinishing("추출종료 버튼 · 가수 마무리로 이동", weightG, 0);
+      } else if (isCupIcedRecipe()) {
         captureBrewReport("추출종료 버튼 · 아이스 마무리로 이동", weightG, 0);
         enterCupIcedFinishing("추출종료 버튼 · 아이스 마무리로 이동", weightG, 0);
       }
@@ -9577,6 +9806,18 @@
     document.getElementById("fsIcedTareBtn")?.addEventListener("click", () => sendCmd(0x0D, "영점(0x0D)"));
     document.getElementById("fsIcedNextBtn")?.addEventListener("click", advanceIcedPhase);
     document.getElementById("fsIcedCloseBtn")?.addEventListener("click", returnToRecipeSelection);
+    document.getElementById("fsBypassTareBtn")?.addEventListener("click", () => {
+      applySoftTare("가수 수동 영점");
+      if (bleWriteChar || bleWriteChars.length) sendCmd(0x0D, "가수 영점(0x0D)").catch(() => {});
+      renderBypassPanel();
+    });
+    document.getElementById("fsBypassNextBtn")?.addEventListener("click", advanceBypassPhase);
+    document.getElementById("fsBypassSkipBtn")?.addEventListener("click", () => finishBypass(0, false));
+    document.getElementById("fsBypassManualBtn")?.addEventListener("click", () => {
+      const value = parseFloat(document.getElementById("fsBypassManualG")?.value);
+      if (!(value >= 0)) return alert("실제 가수량을 0 이상의 값으로 입력하세요.");
+      finishBypass(value, false);
+    });
 
     // Recipes (structured step rows + create/edit)
     let editingRecipeId = null;
@@ -9659,6 +9900,12 @@
       const category = document.getElementById("recCategory")?.value === "recipeBook" ? "recipeBook" : "custom";
       const iceG = brewType === "hot" ? 0 : parseFloat(document.getElementById("recIceG")?.value);
       const iceMode = brewType === "iced" && document.getElementById("recIceMode")?.value === "server" ? "server" : "cup";
+      const bypassRaw = document.getElementById("recBypassG")?.value ?? "0";
+      const bypassMinRaw = document.getElementById("recBypassMinG")?.value ?? "0";
+      const bypassMaxRaw = document.getElementById("recBypassMaxG")?.value ?? "0";
+      const bypassG = String(bypassRaw).trim() === "" ? 0 : Number(bypassRaw);
+      const bypassMinG = String(bypassMinRaw).trim() === "" ? bypassG : Number(bypassMinRaw);
+      const bypassMaxG = String(bypassMaxRaw).trim() === "" ? bypassG : Number(bypassMaxRaw);
       const targetMinRaw = document.getElementById("recTargetMin")?.value ?? "";
       const targetSecRaw = document.getElementById("recTargetSec")?.value ?? "";
       const hasTargetTime = String(targetMinRaw).trim() !== "" || String(targetSecRaw).trim() !== "";
@@ -9680,6 +9927,8 @@
       if (!(beanDoseG > 0)) errors.push("원두량은 0보다 큰 값이어야 합니다.");
       if (!(temp >= 0 && temp <= 110)) errors.push("물온도는 0~110℃ 범위로 입력하세요.");
       if (brewType === "iced" && !(iceG >= 0)) errors.push("얼음량은 0 이상의 값이어야 합니다.");
+      if (![bypassG, bypassMinG, bypassMaxG].every(value => Number.isFinite(value) && value >= 0)) errors.push("가수량은 0 이상의 값이어야 합니다.");
+      else if (bypassMinG > bypassMaxG || bypassG < bypassMinG || bypassG > bypassMaxG) errors.push("가수 범위는 최소 ≤ 기본 ≤ 최대 순서로 입력하세요.");
       if (hasTargetTime && !(targetTotalSec > 0)) errors.push("목표 총 추출시간은 0보다 큰 분:초로 입력하거나 비워 두세요.");
       if (!draftSteps.length) errors.push("최소 1개 단계가 필요합니다.");
       let prevSec = -Infinity;
@@ -9695,7 +9944,7 @@
         else totalWaterG += pourG;
         if (Number.isFinite(sec)) prevSec = sec;
       });
-      return { errors, name, clicks, beanDoseG, temp, brewType, category, iceG, iceMode, targetTotalSec, totalWaterG, grinderId, beanName, beanOptions };
+      return { errors, name, clicks, beanDoseG, temp, brewType, category, iceG, iceMode, bypassG, bypassMinG, bypassMaxG, targetTotalSec, totalWaterG, grinderId, beanName, beanOptions };
     }
     function updateRecipeFormSummary() {
       const summary = document.getElementById("recipeFormSummary");
@@ -9707,7 +9956,8 @@
         ? ` · 얼음 ${Number.isFinite(result.iceG) ? result.iceG : "-"}g (${result.iceMode === "server" ? "서버에 넣고 추출" : "얼음컵 따로"})`
         : "";
       const targetText = result.targetTotalSec ? ` · 목표 총시간 ${formatMinSec(result.targetTotalSec)}` : "";
-      summary.textContent = `추출수 총 ${Math.round(result.totalWaterG * 10) / 10}g${ratio ? ` · 원두:추출수 ${ratio}` : ""}${iceText}${targetText}`;
+      const bypassText = result.bypassG > 0 ? ` · ${formatBypass(result)}` : "";
+      summary.textContent = `추출수 총 ${Math.round(result.totalWaterG * 10) / 10}g${ratio ? ` · 원두:추출수 ${ratio}` : ""}${iceText}${bypassText}${targetText}`;
       errorBox.textContent = result.errors.join(" ");
       errorBox.classList.toggle("hidden", !result.errors.length);
       return result;
@@ -9771,6 +10021,10 @@
         document.getElementById("recTargetMin").value = recipe.targetTotalSec ? Math.floor(recipe.targetTotalSec / 60) : "";
         document.getElementById("recTargetSec").value = recipe.targetTotalSec ? recipe.targetTotalSec % 60 : "";
         document.getElementById("recIceG").value = recipe.iceG ?? 0;
+        const recipeBypassValues = recipeBypass(recipe);
+        document.getElementById("recBypassG").value = recipeBypassValues.bypassG;
+        document.getElementById("recBypassMinG").value = recipeBypassValues.bypassMinG;
+        document.getElementById("recBypassMaxG").value = recipeBypassValues.bypassMaxG;
         const tElEdit = document.getElementById("recType");
         if (tElEdit) tElEdit.value = getRecipeBrewType(recipe);
         const categoryElEdit = document.getElementById("recCategory");
@@ -9798,6 +10052,9 @@
         document.getElementById("recTargetMin").value = "";
         document.getElementById("recTargetSec").value = "";
         document.getElementById("recIceG").value = activeRecipeSubType === "iced" ? 100 : 0;
+        document.getElementById("recBypassG").value = 0;
+        document.getElementById("recBypassMinG").value = 0;
+        document.getElementById("recBypassMaxG").value = 0;
         const tElNew = document.getElementById("recType");
         if (tElNew) tElNew.value = activeRecipeSubType;
         const categoryElNew = document.getElementById("recCategory");
@@ -9832,7 +10089,7 @@
       updateRecipeFormSummary();
     }
     document.getElementById("recType")?.addEventListener("change", syncRecIceModeVisibility);
-    ["recName", "recBeanDose", "recTemp", "recTargetMin", "recTargetSec", "recIceG", "recIceMode"].forEach(id => {
+    ["recName", "recBeanDose", "recTemp", "recTargetMin", "recTargetSec", "recIceG", "recIceMode", "recBypassG", "recBypassMinG", "recBypassMaxG"].forEach(id => {
       document.getElementById(id)?.addEventListener("input", updateRecipeFormSummary);
       document.getElementById(id)?.addEventListener("change", updateRecipeFormSummary);
     });
@@ -10063,6 +10320,7 @@
             r.clicks != null ? `${r.clicks}클릭 ${r.clicks}` : "",
             r.beanDoseG != null ? `${r.beanDoseG}g ${r.beanDoseG}` : "",
             r.iceG != null && Number(r.iceG) > 0 ? `얼음 ${r.iceG}g ${r.iceG}` : "",
+            formatBypass(r),
             totalWater > 0 ? `${totalWater}g ${totalWater}` : "",
             ratioStr,
             r.note || "",
@@ -10107,6 +10365,7 @@
               <span>${escapeAttr(r.temp)}°C</span>
               <span>${escapeAttr(totalWater)}g</span>
               ${(parseFloat(r.iceG) || 0) > 0 ? `<span>얼음 ${escapeAttr(r.iceG)}g</span>` : ""}
+              ${formatBypass(r) ? `<span>${escapeAttr(formatBypass(r))}</span>` : ""}
             </div>
             ${r.note ? `<div class="recipe-card-note">${escapeAttr(r.note)}</div>` : ""}
             <button type="button" class="recipe-follow-btn" onclick="startRecipe(${idx})">
@@ -10121,6 +10380,7 @@
               <span class="spec-pill temp">물온도 ${r.temp}℃</span>
               ${r.targetTotalSec ? `<span class="spec-pill">목표 총시간 ${formatMinSec(r.targetTotalSec)}</span>` : ""}
               ${(parseFloat(r.iceG) || 0) > 0 ? `<span class="spec-pill temp">얼음 ${r.iceG}g (${r.iceMode === "server" ? "서버에 넣고 추출" : "얼음컵 따로"})</span>` : ""}
+              ${formatBypass(r) ? `<span class="spec-pill temp">${escapeAttr(formatBypass(r))}</span>` : ""}
               ${r.dripper ? `<span class="spec-pill">드리퍼 ${escapeAttr(r.dripper)}</span>` : ""}
             </div>
             <div class="step-chips">${chips}</div>
@@ -10237,7 +10497,7 @@
         document.getElementById("recipeFormError")?.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
       }
-      const { name, clicks, beanDoseG, temp, brewType, category, iceG, iceMode, targetTotalSec, grinderId, beanName, beanOptions } = validation;
+      const { name, clicks, beanDoseG, temp, brewType, category, iceG, iceMode, bypassG, bypassMinG, bypassMaxG, targetTotalSec, grinderId, beanName, beanOptions } = validation;
       const previousState = cloneData(state);
       const previousActiveRecipe = activeRecipe;
       const grinderObj = state.grinders.find(g => g.id === grinderId) || currentGrinder();
@@ -10248,13 +10508,13 @@
       if (editingRecipeId) {
         const idx = state.recipes.findIndex(r => r.id === editingRecipeId);
         if (idx !== -1) {
-          const updated = { ...state.recipes[idx], name, brewType, category, iceMode, grinderId, grinderName: grinderObj.name, beanName, beanOptions, dripper, clicks, beanDoseG, iceG, temp, targetTotalSec, note, steps };
+          const updated = { ...state.recipes[idx], name, brewType, category, iceMode, grinderId, grinderName: grinderObj.name, beanName, beanOptions, dripper, clicks, beanDoseG, iceG, bypassG, bypassMinG, bypassMaxG, temp, targetTotalSec, note, steps };
           state.recipes[idx] = updated;
           if (activeRecipe?.id === editingRecipeId) activeRecipe = updated;
         }
         setRecipeFormMode(null);
       } else {
-        const created = { id: "r_" + Date.now(), name, brewType, category, iceMode, grinderId, grinderName: grinderObj.name, beanName, beanOptions, dripper, clicks, beanDoseG, iceG, temp, targetTotalSec, note, steps };
+        const created = { id: "r_" + Date.now(), name, brewType, category, iceMode, grinderId, grinderName: grinderObj.name, beanName, beanOptions, dripper, clicks, beanDoseG, iceG, bypassG, bypassMinG, bypassMaxG, temp, targetTotalSec, note, steps };
         state.recipes.unshift(created);
         if (!activeRecipe) activeRecipe = created;
         setRecipeFormMode(null);
@@ -10438,6 +10698,7 @@
       if (brewPhase.startsWith("prep_")) renderPrepPanel();
       if (brewPhase === "weigh") renderWeighPanel();
       if (brewPhase === "iced_remove" || brewPhase === "iced_cup" || brewPhase === "iced_ice") renderIcedPanel();
+      if (brewPhase === "bypass_remove" || brewPhase === "bypass_pour") renderBypassPanel();
     }, 500);
 
     // Mode Select Screen Buttons
