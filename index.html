@@ -1799,6 +1799,15 @@
       border-radius: 14px;
       font-weight: 800;
     }
+    .pour-tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+    .pour-tool-btn{padding:16px 10px;border-radius:16px;font-weight:900;line-height:1.35}
+    .pour-tool-btn.selected{outline:3px solid var(--accent);background:rgba(216,162,74,.18)}
+    .pour-practice-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+    .pour-practice-stat{border:1px solid var(--border);border-radius:14px;padding:12px 6px;text-align:center;background:var(--surface)}
+    .pour-practice-stat strong{display:block;font-size:1.35rem}
+    .pour-practice-guide{padding:13px;border-radius:14px;text-align:center;font-weight:900;background:rgba(216,162,74,.16);border:1px solid rgba(216,162,74,.45)}
+    .pour-practice-guide.good{background:rgba(74,222,128,.14);border-color:rgba(74,222,128,.5)}
+    .pour-practice-guide.fast{background:rgba(248,113,113,.14);border-color:rgba(248,113,113,.5)}
     .degassing-box {
       margin: 14px 0;
       padding: 14px;
@@ -3572,7 +3581,7 @@
         <span class="mode-card-desc">저울 모드</span>
       </button>
     </div>
-    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 2.1.7">v2.1.7</div>
+    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 2.2.8">v2.2.8</div>
   </div>
   <script>
     setTimeout(function () {
@@ -3898,6 +3907,24 @@
       </div>
     </div>
 
+    <div id="pourPracticeModal" class="recipe-modal hidden" role="dialog" aria-modal="true" aria-label="추출 전 푸어 연습">
+      <div class="recipe-modal-card">
+        <div class="row" style="justify-content:space-between;margin-bottom:6px;"><h2 style="margin:0;">푸어 연습</h2><button type="button" id="closePourPracticeBtn">닫기</button></div>
+        <div id="pourPracticeSub" class="muted"></div>
+        <div id="pourPracticeGuide" class="pour-practice-guide" style="margin-top:14px;">빈 컵을 저울에 올리고 영점을 누르세요</div>
+        <div class="pour-practice-stats">
+          <div class="pour-practice-stat"><strong id="practiceFlow">0.0</strong><span class="muted">현재 유속 g/s</span></div>
+          <div class="pour-practice-stat"><strong id="practiceWeight">0.0g</strong><span class="muted">연습 누적량</span></div>
+          <div class="pour-practice-stat"><strong id="practiceAvg">-</strong><span class="muted">평균 유속</span></div>
+        </div>
+        <div id="pourPracticeResult" class="muted" style="text-align:center;min-height:1.4em;"></div>
+        <div class="row" style="gap:8px;margin-top:14px;">
+          <button type="button" id="practiceTareBtn" style="flex:1;padding:13px;">영점</button>
+          <button type="button" id="practiceRepeatBtn" style="flex:1;padding:13px;">다시 연습</button>
+          <button type="button" id="practiceStartBrewBtn" class="primary" style="flex:1.4;padding:13px;">본추출 시작</button>
+        </div>
+      </div>
+    </div>
     <!-- TAB 4: SETTINGS -->
     <section id="tab-settings" class="hidden">
       <div class="row" style="justify-content:flex-end;margin-top:14px;margin-bottom:4px;">
@@ -4558,7 +4585,7 @@
       }
       return JSON.parse(JSON.stringify(obj));
     }
-    const APP_VERSION = "2.1.7";
+    const APP_VERSION = "2.2.8";
     const KNOWN_BYPASS_RECIPES = {
       "정인성 기본 스페셜티": { bypassG: 70, bypassMinG: 60, bypassMaxG: 80 },
       "정인성 2인분 핫": { bypassG: 195, bypassMinG: 180, bypassMaxG: 210 },
@@ -7246,6 +7273,7 @@
         beanLotId: activeRecipe?.beanLotId || "",
         inventoryDeduction: null,
         grinderName: activeRecipe?.grinderName || currentGrinder()?.name || "",
+        pourTool: activeRecipe?.pourTool || "",
         dripper: activeRecipe?.dripper || "",
         brewType: activeRecipe ? getRecipeBrewType(activeRecipe) : "hot",
         iceMode: activeRecipe?.iceMode === "server" ? "server" : "cup",
@@ -10673,7 +10701,90 @@
     document.getElementById("recipeBeanChoiceModal")?.addEventListener("click", (e) => {
       if (e.target.id === "recipeBeanChoiceModal") closeRecipeBeanChoice();
     });
-    window.startRecipe = (idx, beanOptionIndex = null, beanLotId = null) => {
+
+    let pendingPourTool = "kettle";
+    function recommendedPourTool(recipe) { return recipe?.flowValve === "kettle" ? "kettle" : "valve"; }
+    function showPourToolChoice(idx, beanOptionIndex, beanLotId, recipe) {
+      pendingPourTool = state.lastPourTool || recommendedPourTool(recipe);
+      const title = document.getElementById("recipeBeanChoiceTitle");
+      const list = document.getElementById("recipeBeanChoiceList");
+      if (title) title.textContent = `${formatRecipeDisplayName(recipe)} · 푸어 도구 선택`;
+      const rec = recipe.flowValve === "recommended" ? "유량 밸브 추천" : recipe.flowValve === "possible" ? "유량 밸브 가능" : "주전자 추천";
+      const render = () => {
+        if (!list) return;
+        list.innerHTML = `
+          <div class="muted">레시피 기준: ${rec}. 실제로 사용할 도구를 고르세요.</div>
+          <div class="pour-tool-grid">
+            <button type="button" class="pour-tool-btn ${pendingPourTool === "valve" ? "selected" : ""}" data-pour-tool="valve">유량 밸브 사용<br><span class="muted">밸브 개도로 유속 고정</span></button>
+            <button type="button" class="pour-tool-btn ${pendingPourTool === "kettle" ? "selected" : ""}" data-pour-tool="kettle">주전자 직접 푸어<br><span class="muted">물줄기로 유속 조절</span></button>
+          </div>
+          ${pendingPourTool === "valve" && recipe.flowValve === "kettle" ? `<div class="muted">주의: 이 레시피는 빠른 푸어가 필요해 밸브 최대 개방으로도 목표 유속에 못 미칠 수 있습니다.</div>` : ""}
+          <button type="button" class="recipe-bean-choice-btn" id="pourPracticeChoiceBtn">푸어 연습 후 본추출</button>
+          <button type="button" class="recipe-bean-choice-btn primary" id="pourDirectChoiceBtn">바로 본추출</button>`;
+        list.querySelectorAll("[data-pour-tool]").forEach(btn => btn.addEventListener("click", () => { pendingPourTool = btn.dataset.pourTool; render(); }));
+        document.getElementById("pourPracticeChoiceBtn")?.addEventListener("click", () => { state.lastPourTool = pendingPourTool; saveState(); startRecipe(idx, beanOptionIndex, beanLotId, pendingPourTool, true); });
+        document.getElementById("pourDirectChoiceBtn")?.addEventListener("click", () => { state.lastPourTool = pendingPourTool; saveState(); startRecipe(idx, beanOptionIndex, beanLotId, pendingPourTool, false); });
+      };
+      render();
+      document.getElementById("recipeBeanChoiceModal")?.classList.remove("hidden");
+    }
+    let practiceTimer = null, practiceStartedAt = 0, practiceStartWeight = 0, practiceDone = false;
+    function practiceTarget() {
+      const steps = (activeRecipe?.steps || []).filter(step => (parseFloat(step.pourG) || 0) > 0 && ((parseInt(step.pourEndSec, 10) || 0) > (parseInt(step.startSec, 10) || 0)));
+      const step = steps.reduce((best, cur) => !best || (parseFloat(cur.pourG) || 0) > (parseFloat(best.pourG) || 0) ? cur : best, null);
+      if (!step) return { flow: 3.5, amount: 35, duration: 10 };
+      const duration0 = Math.max(1, (parseInt(step.pourEndSec, 10) || 0) - (parseInt(step.startSec, 10) || 0));
+      const flow = (parseFloat(step.pourG) || 0) / duration0;
+      const duration = Math.min(10, Math.max(5, duration0));
+      return { flow, amount: Math.round(flow * duration), duration };
+    }
+    function updatePourPractice() {
+      const target = practiceTarget();
+      const guide = document.getElementById("pourPracticeGuide");
+      const flowEl = document.getElementById("practiceFlow");
+      const weightEl = document.getElementById("practiceWeight");
+      const avgEl = document.getElementById("practiceAvg");
+      if (!guide || document.getElementById("pourPracticeModal")?.classList.contains("hidden")) return;
+      flowEl.textContent = Math.max(0, flowGps || 0).toFixed(1);
+      const poured = practiceStartedAt ? Math.max(0, weightG - practiceStartWeight) : Math.max(0, weightG);
+      weightEl.textContent = poured.toFixed(1) + "g";
+      if (!practiceStartedAt && weightG >= 2 && flowGps > 0.5) { practiceStartedAt = Date.now(); practiceStartWeight = Math.max(0, weightG - 2); }
+      if (!practiceStartedAt) { guide.className = "pour-practice-guide"; guide.textContent = "빈 컵을 저울에 올리고 영점을 누른 뒤 물을 부어보세요"; return; }
+      const elapsed = Math.max(0.1, (Date.now() - practiceStartedAt) / 1000);
+      const avg = poured / elapsed;
+      avgEl.textContent = avg.toFixed(1);
+      const ratio = flowGps / target.flow;
+      if (!practiceDone && (elapsed >= target.duration || poured >= target.amount)) {
+        practiceDone = true;
+        const toolGuide = activeRecipe?.pourTool === "valve"
+          ? (avg < target.flow * 0.85 ? "밸브를 조금 더 열고 다시 연습하세요." : avg > target.flow * 1.15 ? "밸브를 조금 닫고 다시 연습하세요." : "지금 밸브 위치를 그대로 유지하고 본추출하세요.")
+          : (avg < target.flow * 0.85 ? "물줄기를 조금 굵게 해 다시 연습하세요." : avg > target.flow * 1.15 ? "물줄기를 조금 가늘게 해 다시 연습하세요." : "지금 물줄기 감각을 그대로 본추출에 쓰세요.");
+        document.getElementById("pourPracticeResult").textContent = `연습 완료 · 평균 ${avg.toFixed(1)}g/s · ${poured.toFixed(1)}g · ${toolGuide}`;
+        guide.className = "pour-practice-guide good"; guide.textContent = "연습 완료";
+        return;
+      }
+      if (practiceDone) return;
+      if (ratio < 0.85) { guide.className = "pour-practice-guide"; guide.textContent = activeRecipe?.pourTool === "valve" ? "조금 더 빠르게 · 밸브를 조금 여세요" : "조금 더 빠르게 부으세요"; }
+      else if (ratio > 1.15) { guide.className = "pour-practice-guide fast"; guide.textContent = activeRecipe?.pourTool === "valve" ? "조금 천천히 · 밸브를 조금 닫으세요" : "조금 천천히 부으세요"; }
+      else { guide.className = "pour-practice-guide good"; guide.textContent = "좋아요, 이 속도를 유지하세요"; }
+    }
+    function showPourPractice() {
+      const target = practiceTarget();
+      practiceStartedAt = 0; practiceStartWeight = 0; practiceDone = false;
+      document.getElementById("pourPracticeSub").textContent = `${activeRecipe?.pourTool === "valve" ? "유량 밸브" : "주전자 직접"} · 목표 ${target.flow.toFixed(1)}g/s · ${target.duration}초 · ${target.amount}g`;
+      document.getElementById("pourPracticeResult").textContent = "연습은 추출 기록과 원두 재고에 반영되지 않습니다.";
+      document.getElementById("practiceAvg").textContent = "-";
+      document.getElementById("pourPracticeModal")?.classList.remove("hidden");
+      clearInterval(practiceTimer); practiceTimer = setInterval(updatePourPractice, 200); updatePourPractice();
+    }
+    function closePourPractice() { clearInterval(practiceTimer); document.getElementById("pourPracticeModal")?.classList.add("hidden"); }
+    document.getElementById("closePourPracticeBtn")?.addEventListener("click", closePourPractice);
+    document.getElementById("practiceTareBtn")?.addEventListener("click", () => { applySoftTare("푸어 연습 영점"); practiceStartedAt = 0; practiceDone = false; updatePourPractice(); });
+    document.getElementById("practiceRepeatBtn")?.addEventListener("click", showPourPractice);
+    document.getElementById("practiceStartBrewBtn")?.addEventListener("click", () => {
+      closePourPractice(); resetBrewSession(); brewPhase = "prep_server"; prepRinsingLastChangeAt = Date.now(); openBrewOverlay(); setOverlayPhaseUI(); syncNormalModeBarUI(); speakText("저울에 서버를 올려 주세요.");
+    });
+    window.startRecipe = (idx, beanOptionIndex = null, beanLotId = null, pourTool = null, practice = null) => {
       const recipe = state.recipes[idx];
       if (!recipe) return;
       const beanOptions = getRecipeBeanOptions(recipe);
@@ -10709,6 +10820,7 @@
       const selectedLot = beanLotId === ""
         ? null
         : (candidates.find(lot => lot.id === beanLotId) || candidates[0] || null);
+      if (!pourTool) { showPourToolChoice(idx, selectedOptionIndex, beanLotId ?? (selectedLot?.id || ""), recipe); return; }
       closeRecipeBeanChoice();
       isNormalModeOverlay = false;
       activeRecipe = {
@@ -10717,10 +10829,12 @@
         beanLotId: selectedLot?.id || "",
         beanLotLabel: selectedLot ? beanLotChoiceLabel(selectedLot) : "",
         clicks: selected.clicks,
-        beanOptions
+        beanOptions,
+        pourTool
       };
       recipeMode = true;
       overlayManualGo = false;
+      if (practice) { showPourPractice(); return; }
       resetBrewSession();
       brewPhase = "prep_server";
       prepRinsingLastChangeAt = Date.now();
