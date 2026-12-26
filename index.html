@@ -3485,6 +3485,60 @@
     .bean-log-item{background:#101216;border:1px solid rgba(255,255,255,.065);border-radius:13px;padding:10px 11px;font-size:.84rem;line-height:1.5}
     .bean-log-item span{color:var(--muted);font-size:.76rem}
     @media(max-width:520px){.bean-form-grid{grid-template-columns:1fr 1fr}.bean-summary{padding:10px}.bean-summary b{font-size:1.05rem}}
+
+    /* v2.0.7 — one-screen brew essentials, reference data below the fold */
+    .brew-overlay{padding:10px 14px calc(18px + env(safe-area-inset-bottom,0px));}
+    .brew-overlay-inner{gap:7px;max-width:560px;}
+    .fs-top.mockup-top{min-height:38px;}
+    .fs-back-btn,.fs-top.mockup-top .fs-info-btn{width:38px;height:38px;}
+    .fs-meta-bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;justify-content:flex-start;}
+    .fs-meta-bar::-webkit-scrollbar{display:none;}
+    .fs-meta-chip{white-space:nowrap;padding:5px 8px;font-size:.76rem;}
+    #fsBrewStageGroup{gap:7px !important;min-height:calc(100dvh - 112px);}
+    .fs-timer-hero{padding:0;}
+    .fs-timer-hero .hero-val{font-size:clamp(3rem,11dvh,4.8rem);line-height:.95;}
+    .fs-step-status{padding-top:0;}
+    .fs-progress-bar{margin-top:6px;}
+    .fs-pace-banner{margin-top:8px;border:1px solid rgba(217,154,78,.45);background:rgba(217,154,78,.12);border-radius:14px;padding:8px 10px;text-align:center;}
+    .fs-pace-banner strong{display:block;font-size:1.02rem;line-height:1.25;color:#f7f3ec;}
+    .fs-pace-banner span{display:block;margin-top:2px;color:#d8d3c8;font-size:.8rem;font-variant-numeric:tabular-nums;}
+    .fs-pace-banner.good{border-color:rgba(143,174,148,.55);background:rgba(143,174,148,.13);}
+    .fs-pace-banner.wait{border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.06);}
+    .scale-gauge-stage{width:min(262px,72vw,32dvh);}
+    .scale-gauge-weight{font-size:clamp(2.8rem,9dvh,4.2rem);}
+    .scale-gauge-details{margin-top:-24px;gap:1px;}
+    #fsCircleStepTarget,#fsCircleCumWeight{font-size:.9rem;}
+    .fs-pour-timeline{margin:10px 2px 0;}
+    .fs-pour-timeline-bar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:#24262b;}
+    .fs-pour-timeline-pour{background:#d99a4e;min-width:0;}
+    .fs-pour-timeline-wait{background:#3a3d43;min-width:0;}
+    .fs-pour-timeline-labels{display:flex;justify-content:space-between;gap:6px;color:#aaa49a;font-size:.68rem;margin-top:4px;font-variant-numeric:tabular-nums;}
+    .fs-pour-timeline-labels span:nth-child(2){text-align:center;}
+    .fs-pour-timeline-labels span:last-child{text-align:right;}
+    .fs-stage-rail{margin-top:9px;gap:5px;overflow-x:auto;scrollbar-width:none;}
+    .fs-stage-rail::-webkit-scrollbar{display:none;}
+    .fs-rail-pill{min-width:auto;flex:1 0 auto;padding:6px 8px;font-size:.76rem;white-space:nowrap;}
+    .brew-control-row{margin-top:8px;}
+    .brew-control-row .ref-btn-circle,.brew-control-row .ref-btn-circle.main,.brew-control-row #fsNextBtn{height:42px;min-height:42px;}
+    .brew-control-row .ref-btn-circle{width:42px;}
+    .brew-finish-btn{min-height:40px;padding:8px 14px;margin-top:6px;}
+    .fs-reference-hint{text-align:center;color:#8f897e;font-size:.72rem;margin-top:2px;}
+    #fsReferenceGroup{display:flex;flex-direction:column;gap:10px;margin-top:18px;}
+    .recipe-tool-badge{display:inline-flex;align-items:center;border-radius:999px;padding:3px 8px;font-size:.72rem;font-weight:800;border:1px solid rgba(217,154,78,.45);color:var(--accent-2);background:rgba(217,154,78,.1);}
+    .step-builder-row{grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:6px;padding:8px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;}
+    .step-builder-row .step-label-input{grid-column:1/4;}
+    .step-builder-row .step-time-field{display:flex;flex-direction:column;gap:3px;font-size:.72rem;color:var(--muted);}
+    .step-builder-row .step-pour-field{display:flex;flex-direction:column;gap:3px;font-size:.72rem;color:var(--muted);}
+    .step-builder-row .step-cum-badge{grid-column:2/4;align-self:end;}
+    @media (max-height:760px){
+      .fs-meta-bar{display:none;}
+      .fs-timer-hero .hero-val{font-size:3.2rem;}
+      .scale-gauge-stage{width:min(232px,64vw,30dvh);}
+      .scale-gauge-weight{font-size:2.8rem;}
+      .fs-pace-banner{padding:6px 8px;}
+      .fs-pace-banner strong{font-size:.94rem;}
+      #fsBrewStageGroup{min-height:calc(100dvh - 62px);}
+    }
   </style>
 </head>
 <body>
@@ -3518,7 +3572,7 @@
         <span class="mode-card-desc">저울 모드</span>
       </button>
     </div>
-    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 1.9.6">v1.9.6</div>
+    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 2.0.7">v2.0.7</div>
   </div>
   <script>
     setTimeout(function () {
@@ -3791,6 +3845,14 @@
             <input id="recBypassMinG" type="number" step="1" min="0" value="0" style="width:76px;" />
           </label>
           <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
+            <span>푸어 도구</span>
+            <select id="recFlowValve" style="width:132px;">
+              <option value="recommended">유량 밸브 추천</option>
+              <option value="possible">유량 밸브 가능</option>
+              <option value="kettle">주전자 추천</option>
+            </select>
+          </label>
+          <label class="row" style="gap:4px;font-size:0.84rem;color:var(--muted);">
             <span>가수 최대g</span>
             <input id="recBypassMaxG" type="number" step="1" min="0" value="0" style="width:76px;" />
           </label>
@@ -3810,7 +3872,7 @@
         <div id="recBeanOptions" class="recipe-bean-options"></div>
 
         <div class="row" style="justify-content:space-between;margin-bottom:6px;">
-          <span class="muted">블루밍 · 푸어 단계별 입력 (단계명 / 목표 분·초 / 푸어양g → 누적 자동합산)</span>
+          <span class="muted">단계별 입력 (시작초 / 푸어 끝초 / 대기 끝초 / 푸어양g → 누적 자동합산)</span>
           <button type="button" id="addStepRowBtn">+ 푸어 단계 추가</button>
         </div>
         <div id="stepBuilderRows"></div>
@@ -4215,6 +4277,10 @@
         <div class="fs-progress-bar" aria-hidden="true">
           <div class="fs-progress-fill" id="fsProgressFill"></div>
         </div>
+        <div class="fs-pace-banner wait" id="fsPaceBanner" aria-live="polite">
+          <strong id="fsPaceHeadline">푸어 구간을 확인하세요</strong>
+          <span id="fsPaceDetail">시작 · 푸어 끝 · 대기 시간을 표시합니다</span>
+        </div>
         <div class="scale-gauge-wrap">
           <div class="scale-gauge-stage" id="fsScaleGaugeStage" role="img" aria-label="현재 무게 저울 게이지">
             <svg class="scale-gauge-svg" viewBox="0 0 320 320" aria-hidden="true" focusable="false">
@@ -4245,6 +4311,10 @@
             <div class="circle-water-sub" id="fsCircleCumWeight">누적 푸어량 0g</div>
           </div>
         </div>
+        <div class="fs-pour-timeline" aria-label="푸어와 대기 시간 구간">
+          <div class="fs-pour-timeline-bar"><div class="fs-pour-timeline-pour" id="fsTimelinePour"></div><div class="fs-pour-timeline-wait" id="fsTimelineWait"></div></div>
+          <div class="fs-pour-timeline-labels"><span id="fsTimelineStart">시작</span><span id="fsTimelinePourEnd">푸어 끝</span><span id="fsTimelineNext">다음 시작</span></div>
+        </div>
         <div class="fs-stage-rail" id="fsStepList"></div>
         <div id="fsFinishBanner" class="fs-finish-banner hidden">
           <span id="fsFinishText">추출이 종료되었습니다.</span>
@@ -4263,6 +4333,11 @@
         </div>
         <button type="button" id="fsNextBtn" class="warn hidden">다음 단계 →</button>
       </div>
+      <button type="button" id="fsResetBtn" class="brew-finish-btn" aria-label="초기화">초기화</button>
+      <span id="fsResetLabel" class="hidden">초기화</span>
+      <div class="fs-reference-hint">아래로 스크롤하면 그래프와 평균 유량</div>
+      </div>
+      <div id="fsReferenceGroup">
       <div class="ref-chart-card">
         <canvas id="brewTelemetryChart" height="112" aria-label="추출 무게와 유량 그래프"></canvas>
         <div class="ref-chart-legend">
@@ -4285,8 +4360,6 @@
           </div>
         </div>
       </div>
-      <button type="button" id="fsResetBtn" class="brew-finish-btn" aria-label="초기화">초기화</button>
-      <span id="fsResetLabel" class="hidden">초기화</span>
       </div>
 
       <!-- ICED POST-BREW WORKFLOW PANEL -->
@@ -4485,7 +4558,7 @@
       }
       return JSON.parse(JSON.stringify(obj));
     }
-    const APP_VERSION = "1.9.6";
+    const APP_VERSION = "2.0.7";
     const KNOWN_BYPASS_RECIPES = {
       "정인성 기본 스페셜티": { bypassG: 70, bypassMinG: 60, bypassMaxG: 80 },
       "정인성 2인분 핫": { bypassG: 195, bypassMinG: 180, bypassMaxG: 210 },
@@ -4715,13 +4788,15 @@
       const label = (st.label || "푸어").replace(/\s*\(.*?\)/g, "").trim();
       const timeStr = formatKoreanTime(st.sec);
 
+      const timing = stepTiming(st, idx, activeRecipe.steps);
+      const pourEndStr = formatKoreanTime(timing.pourEndSec);
       let msg = "";
-      if (idx === 0) {
-        msg = `${label}, ${pourG}그램의 물을 붓고 ${timeStr}까지 기다립니다.`;
+      if (!(pourG > 0)) {
+        msg = `${label}. ${timeStr}까지 진행합니다.`;
       } else if (isLast) {
-        msg = `${label}, 마지막 ${pourG}그램의 물을 붓고 기다립니다.`;
+        msg = `${label}, 마지막 ${pourG}그램의 물을 ${pourEndStr}까지 붓고 물빠짐을 기다립니다.`;
       } else {
-        msg = `${label}, ${pourG}그램의 물을 ${timeStr} 안에 붓고 기다립니다.`;
+        msg = `${label}, ${pourG}그램의 물을 ${pourEndStr}까지 붓고 ${timeStr}까지 기다립니다.`;
       }
       speakText(msg);
     }
@@ -4831,6 +4906,25 @@
         ? `가수(물 더하기) ${bypass.bypassG}g`
         : `가수(물 더하기) ${bypass.bypassMinG}~${bypass.bypassMaxG}g · 기본 ${bypass.bypassG}g`;
     }
+
+    function normalizeFlowValve(value, steps = []) {
+      if (["recommended","possible","kettle"].includes(value)) return value;
+      const flows = (steps || []).filter(step => step.pourG > 0 && step.pourEndSec > step.startSec)
+        .map(step => step.pourG / (step.pourEndSec - step.startSec));
+      if (!flows.length) return "possible";
+      const maxFlow = Math.max(...flows);
+      return maxFlow <= 3.5 ? "recommended" : (maxFlow <= 5 ? "possible" : "kettle");
+    }
+    function flowValveLabel(value) {
+      return ({recommended:"유량 밸브 추천",possible:"유량 밸브 가능",kettle:"주전자 추천"})[value] || "유량 밸브 가능";
+    }
+    function stepTiming(step, idx = 0, steps = []) {
+      const prev = idx > 0 ? steps[idx - 1] : null;
+      const startSec = finiteNumber(step?.startSec, prev ? finiteNumber(prev.waitUntilSec ?? prev.sec, 0) : 0);
+      const waitUntilSec = finiteNumber(step?.waitUntilSec ?? step?.sec, startSec);
+      const pourEndSec = finiteNumber(step?.pourEndSec, waitUntilSec);
+      return { startSec, pourEndSec, waitUntilSec };
+    }
     function normalizeRecipe(raw, strict, context, grinderIdMap) {
       if (!isPlainObject(raw)) {
         if (strict) throw new Error(`${context} 레시피 형식이 올바르지 않습니다.`);
@@ -4885,30 +4979,55 @@
       r.steps = r.steps.map((rawStep, stepIdx) => {
         if (!isPlainObject(rawStep)) {
           if (strict) throw new Error(`${context} ${stepIdx + 1}단계 형식이 올바르지 않습니다.`);
-          return { label: "푸어", sec: prevSec === -Infinity ? 30 : prevSec + 30, pourG: 0, targetG: prevTarget };
+          const startSec = prevSec === -Infinity ? 0 : prevSec;
+          const waitUntilSec = startSec + 30;
+          prevSec = waitUntilSec;
+          return { label: "푸어", sec: waitUntilSec, startSec, pourEndSec: waitUntilSec, waitUntilSec, pourG: 0, targetG: prevTarget, actionType: "action", timingSource: "estimated" };
         }
         const step = cloneData(rawStep);
         step.label = String(step.label || "푸어").trim() || "푸어";
-        step.sec = finiteNumber(step.sec);
         const hasTarget = step.targetG != null && step.targetG !== "";
         const hasPour = step.pourG != null && step.pourG !== "";
         step.targetG = hasTarget ? finiteNumber(step.targetG) : null;
         step.pourG = hasPour ? finiteNumber(step.pourG) : null;
         if (step.targetG == null && step.pourG != null) step.targetG = prevTarget + step.pourG;
         if (step.pourG == null && step.targetG != null) step.pourG = step.targetG - prevTarget;
-        const invalid = !(step.sec >= 0) || !(step.targetG >= 0) || !(step.pourG >= 0)
-          || step.sec <= prevSec || step.targetG < prevTarget;
-        if (invalid && strict) {
-          throw new Error(`${context} ${stepIdx + 1}단계의 시간 또는 물량이 올바르지 않습니다. 단계 시간은 앞 단계보다 커야 합니다.`);
-        }
-        if (!(step.sec >= 0)) step.sec = prevSec === -Infinity ? 30 : prevSec + 30;
-        if (step.sec <= prevSec) step.sec = prevSec + 1;
         if (!(step.targetG >= prevTarget)) step.targetG = prevTarget;
         step.pourG = Math.max(0, step.targetG - prevTarget);
-        prevSec = step.sec;
+        const explicitStart = finiteNumber(step.startSec);
+        const explicitPourEnd = finiteNumber(step.pourEndSec);
+        const explicitWait = finiteNumber(step.waitUntilSec ?? step.sec);
+        step.startSec = explicitStart != null ? explicitStart : (prevSec === -Infinity ? 0 : prevSec);
+        step.waitUntilSec = explicitWait != null ? explicitWait : step.startSec + 30;
+        if (step.waitUntilSec <= prevSec) step.waitUntilSec = prevSec + 1;
+        if (step.startSec < 0 || step.startSec > step.waitUntilSec) step.startSec = Math.max(0, Math.min(step.startSec, step.waitUntilSec));
+        if (explicitPourEnd != null) {
+          step.pourEndSec = explicitPourEnd;
+        } else if (step.pourG > 0) {
+          step.pourEndSec = Math.min(step.waitUntilSec, step.startSec + Math.max(5, Math.round(step.pourG / 4)));
+        } else {
+          step.pourEndSec = step.startSec;
+        }
+        step.pourEndSec = Math.max(step.startSec, Math.min(step.waitUntilSec, step.pourEndSec));
+        step.sec = step.waitUntilSec;
+        step.actionType = ["pour","wait","action"].includes(step.actionType) ? step.actionType : (step.pourG > 0 ? "pour" : "action");
+        step.timingSource = ["verified","estimated"].includes(step.timingSource)
+          ? step.timingSource
+          : (explicitStart != null && explicitPourEnd != null && explicitWait != null ? "verified" : "estimated");
+        const invalid = !(step.targetG >= 0) || !(step.pourG >= 0)
+          || step.startSec < 0 || step.pourEndSec < step.startSec || step.waitUntilSec < step.pourEndSec
+          || step.waitUntilSec <= prevSec;
+        if (invalid && strict) {
+          throw new Error(`${context} ${stepIdx + 1}단계의 시간 또는 물량이 올바르지 않습니다. 시작 ≤ 푸어 끝 ≤ 대기 끝 순서여야 합니다.`);
+        }
+        prevSec = step.waitUntilSec;
         prevTarget = step.targetG;
         return step;
       });
+      r.flowValve = normalizeFlowValve(r.flowValve, r.steps);
+      r.timingSource = ["verified","estimated","mixed"].includes(r.timingSource)
+        ? r.timingSource
+        : (r.steps.every(step => step.timingSource === "verified") ? "verified" : (r.steps.some(step => step.timingSource === "verified") ? "mixed" : "estimated"));
       if (strict && (!(r.clicks > 0) || !(r.beanDoseG > 0) || !(r.temp >= 0 && r.temp <= 110) || (r.targetTotalSec != null && !(r.targetTotalSec > 0)))) {
         throw new Error(`${context} 레시피의 클릭, 원두량 또는 물온도가 올바르지 않습니다.`);
       }
@@ -5134,6 +5253,13 @@
         r.stepResults = Array.isArray(r.stepResults) ? r.stepResults.slice(0, 30).map(step => ({
           label: String(step?.label || "푸어"),
           sec: Math.max(0, finiteNumber(step?.sec, 0)),
+          startSec: Math.max(0, finiteNumber(step?.startSec, 0)),
+          pourEndSec: Math.max(0, finiteNumber(step?.pourEndSec, step?.sec || 0)),
+          waitUntilSec: Math.max(0, finiteNumber(step?.waitUntilSec, step?.sec || 0)),
+          pourG: Math.max(0, finiteNumber(step?.pourG, 0)),
+          targetFlowGps: step?.targetFlowGps == null ? null : Math.max(0, finiteNumber(step.targetFlowGps, 0)),
+          actualPourEndSec: step?.actualPourEndSec == null ? null : Math.max(0, finiteNumber(step.actualPourEndSec, 0)),
+          actualFlowGps: step?.actualFlowGps == null ? null : Math.max(0, finiteNumber(step.actualFlowGps, 0)),
           targetG: Math.max(0, finiteNumber(step?.targetG, 0)),
           actualG: step?.actualG == null ? null : Math.max(0, finiteNumber(step.actualG, 0)),
           actualSec: step?.actualSec == null ? null : Math.max(0, finiteNumber(step.actualSec, 0))
@@ -6902,9 +7028,25 @@
             actual = { actualG: nearest.w, actualSec: nearest.t };
           }
         }
+        const timing = stepTiming(step, idx, steps);
+        const prevTargetG = idx > 0 ? Math.max(0, parseFloat(steps[idx - 1].targetG) || 0) : 0;
+        const pourG = Math.max(0, (parseFloat(step.targetG) || 0) - prevTargetG);
+        const targetFlowGps = pourG > 0 && timing.pourEndSec > timing.startSec
+          ? pourG / (timing.pourEndSec - timing.startSec) : null;
+        const reached = pourG > 0 ? brewTelemetrySamples.find(point => point.t >= timing.startSec && point.w >= (parseFloat(step.targetG) || 0) - 2) : null;
+        const actualPourEndSec = reached ? reached.t : null;
+        const actualFlowGps = actualPourEndSec != null && actualPourEndSec > timing.startSec
+          ? pourG / (actualPourEndSec - timing.startSec) : null;
         return {
           label: step.label || `${idx + 1}차 푸어`,
-          sec: Math.max(0, parseFloat(step.sec) || 0),
+          sec: timing.waitUntilSec,
+          startSec: timing.startSec,
+          pourEndSec: timing.pourEndSec,
+          waitUntilSec: timing.waitUntilSec,
+          pourG,
+          targetFlowGps,
+          actualPourEndSec,
+          actualFlowGps,
           targetG: Math.max(0, parseFloat(step.targetG) || 0),
           actualG: actual ? Math.max(0, actual.actualG) : null,
           actualSec: actual ? Math.max(0, actual.actualSec) : null
@@ -7433,8 +7575,14 @@
       ).join("");
       const stepRows = (report.stepResults || []).map(step => {
         const diff = step.actualG == null ? null : step.actualG - step.targetG;
+        const timingText = step.pourG > 0
+          ? `${formatMinSec(step.startSec || 0)} 시작 · ${formatMinSec(step.pourEndSec ?? step.sec)} 푸어 끝 · ${formatMinSec(step.waitUntilSec ?? step.sec)} 대기 끝`
+          : `${formatMinSec(step.startSec || 0)} 시작 · ${formatMinSec(step.waitUntilSec ?? step.sec)} 완료`;
+        const flowText = step.targetFlowGps
+          ? `<br><span class="muted">목표 ${step.targetFlowGps.toFixed(1)}g/s${step.actualFlowGps ? ` · 실제 ${step.actualFlowGps.toFixed(1)}g/s (${formatMinSec(step.actualPourEndSec)} 도달)` : ""}</span>`
+          : "";
         return `<div class="brew-step-result">
-          <span>${escapeAttr(step.label)}<br><span class="muted">${formatMinSec(step.sec)}</span></span>
+          <span>${escapeAttr(step.label)}<br><span class="muted">${timingText}</span>${flowText}</span>
           <span>${step.targetG.toFixed(0)}g</span>
           <span>${step.actualG == null ? "-" : `${step.actualG.toFixed(1)}g`}</span>
           <span>${diff == null ? "-" : `${diff >= 0 ? "+" : ""}${diff.toFixed(1)}g`}</span>
@@ -8516,10 +8664,11 @@
           const totalPourG = getRecipeTotalWaterG(activeRecipe);
           const iceG = recipeIceAmountG();
           fsRecipeMeta.innerHTML = [
-            `<span class="fs-meta-chip">${escapeAttr(activeRecipe.beanDoseG ?? 17)}g</span>`,
+            `<span class="fs-meta-chip">${escapeAttr(rInfo.beanName)} ${escapeAttr(activeRecipe.beanDoseG ?? 17)}g</span>`,
             `<span class="fs-meta-chip click">${escapeAttr(activeRecipe.clicks)}클릭</span>`,
             `<span class="fs-meta-chip temp">${escapeAttr(activeRecipe.temp)}°C</span>`,
             `<span class="fs-meta-chip total-pour">총 푸어량 ${escapeAttr(totalPourG)}g</span>`,
+            `<span class="fs-meta-chip">${escapeAttr(flowValveLabel(activeRecipe.flowValve))}</span>`,
             iceG > 0 ? `<span class="fs-meta-chip">얼음 ${escapeAttr(iceG)}g</span>` : ""
           ].filter(Boolean).join("");
           fsRecipeMeta.classList.remove("hidden");
@@ -8599,8 +8748,71 @@
       const circleCumWeight = document.getElementById("fsCircleCumWeight");
       if (circleW) circleW.textContent = safeWeightG.toFixed(1);
       if (circleF) circleF.textContent = flowGps.toFixed(1);
-      if (circleStepTarget) circleStepTarget.textContent = `${cur.label} 목표 ${stepCumG}g`;
-      if (circleCumWeight) circleCumWeight.textContent = `누적 푸어량 ${safeWeightG.toFixed(0)}g`;
+      if (circleStepTarget) {
+        circleStepTarget.textContent = stepPourG > 0
+          ? `이번 푸어 +${stepPourG.toFixed(0)}g · 누적 목표 ${stepCumG.toFixed(0)}g · ${remainG.toFixed(0)}g 남음`
+          : `${cur.label} · 누적 목표 ${stepCumG.toFixed(0)}g`;
+      }
+      if (circleCumWeight) circleCumWeight.textContent = `현재 누적 ${safeWeightG.toFixed(0)}g`;
+      const timing = stepTiming(cur, stepIdx, activeRecipe.steps);
+      const paceBanner = document.getElementById("fsPaceBanner");
+      const paceHeadline = document.getElementById("fsPaceHeadline");
+      const paceDetail = document.getElementById("fsPaceDetail");
+      const targetFlow = stepPourG > 0 && timing.pourEndSec > timing.startSec
+        ? stepPourG / (timing.pourEndSec - timing.startSec) : 0;
+      let paceClass = "wait";
+      let headline = "다음 단계를 준비하세요";
+      let detail = `${formatMinSec(timing.startSec)} 시작 · ${formatMinSec(timing.pourEndSec)} 푸어 끝 · ${formatMinSec(timing.waitUntilSec)} 다음 단계`;
+      if (brewCompleted) {
+        headline = "추출이 완료되었습니다";
+        detail = `총 ${formatMinSec(timerSec)} · 누적 ${safeWeightG.toFixed(0)}g`;
+        paceClass = "good";
+      } else if (stepPourG > 0 && timerSec < timing.pourEndSec && remainG > 2) {
+        const elapsedPour = Math.max(1, timerSec - timing.startSec);
+        const pouredNow = Math.max(0, safeWeightG - prevTargetG);
+        const observedFlow = flowGps >= 0.6 ? flowGps : (pouredNow > 1 ? pouredNow / elapsedPour : 0);
+        const projectedEnd = observedFlow > 0.3 ? timerSec + remainG / observedFlow : null;
+        const diffSec = projectedEnd == null ? null : Math.round(projectedEnd - timing.pourEndSec);
+        if (observedFlow <= 0.3) {
+          headline = "푸어를 시작하세요";
+          detail = `목표 유량 ${targetFlow.toFixed(1)}g/s · ${formatMinSec(timing.pourEndSec)}까지 ${stepCumG.toFixed(0)}g`;
+        } else if (observedFlow < targetFlow * 0.85 || diffSec >= 4) {
+          headline = "조금 더 빠르게 부으세요";
+          detail = `현재 ${observedFlow.toFixed(1)}g/s · 목표 ${targetFlow.toFixed(1)}g/s · ${diffSec > 0 ? `약 ${diffSec}초 늦음` : "유량이 목표보다 낮음"}`;
+        } else if (observedFlow > targetFlow * 1.15 || diffSec <= -4) {
+          headline = "조금 천천히 부으세요";
+          detail = `현재 ${observedFlow.toFixed(1)}g/s · 목표 ${targetFlow.toFixed(1)}g/s · ${diffSec < 0 ? `약 ${Math.abs(diffSec)}초 빠름` : "유량이 목표보다 높음"}`;
+        } else {
+          headline = "좋아요, 이 속도를 유지하세요";
+          detail = `현재 ${observedFlow.toFixed(1)}g/s · 목표 ${targetFlow.toFixed(1)}g/s · 종료 시간 적정`;
+          paceClass = "good";
+        }
+      } else if (timerSec < timing.waitUntilSec) {
+        const remainWait = Math.max(0, timing.waitUntilSec - timerSec);
+        headline = stepPourG > 0 && remainG <= 2 ? "푸어 완료 · 물빠짐을 기다리세요" : "물빠짐을 기다리세요";
+        detail = isLastStep
+          ? `목표 종료 ${formatMinSec(timing.waitUntilSec)}까지 ${remainWait}초`
+          : `다음 단계까지 ${remainWait}초 · ${formatMinSec(timing.waitUntilSec)} 시작`;
+      } else if (isLastStep) {
+        headline = "물빠짐 상태를 확인하세요";
+        detail = `목표 종료 ${formatMinSec(timing.waitUntilSec)} · 누적 ${safeWeightG.toFixed(0)}g`;
+      }
+      if (paceBanner) paceBanner.className = `fs-pace-banner ${paceClass}`;
+      if (paceHeadline) paceHeadline.textContent = headline;
+      if (paceDetail) paceDetail.textContent = detail;
+      const timelinePour = document.getElementById("fsTimelinePour");
+      const timelineWait = document.getElementById("fsTimelineWait");
+      const pourSpan = Math.max(0, timing.pourEndSec - timing.startSec);
+      const waitSpan = Math.max(0, timing.waitUntilSec - timing.pourEndSec);
+      const totalSpan = Math.max(1, pourSpan + waitSpan);
+      if (timelinePour) timelinePour.style.width = `${(pourSpan / totalSpan) * 100}%`;
+      if (timelineWait) timelineWait.style.width = `${(waitSpan / totalSpan) * 100}%`;
+      const timelineStart = document.getElementById("fsTimelineStart");
+      const timelinePourEnd = document.getElementById("fsTimelinePourEnd");
+      const timelineNext = document.getElementById("fsTimelineNext");
+      if (timelineStart) timelineStart.textContent = `${formatMinSec(timing.startSec)} 시작`;
+      if (timelinePourEnd) timelinePourEnd.textContent = `${formatMinSec(timing.pourEndSec)} 푸어 끝`;
+      if (timelineNext) timelineNext.textContent = `${formatMinSec(timing.waitUntilSec)} ${isLastStep ? "종료 목표" : "다음 시작"}`;
       if (carafePct) carafePct.textContent = String(Math.round(waterPct));
       if (carafeSub) carafeSub.textContent = `${pouredInStep.toFixed(0)} / ${stepSpan}g`;
       const streamEl = document.getElementById("fsPourStream");
@@ -8628,8 +8840,8 @@
           : "마지막 푸어 후 드리퍼를 들면 자동 종료 · 최종 보고서 표시";
         fsFill.style.width = gPct + "%";
       } else {
-        const stepDur = Math.max(1, cur.sec - prevSec);
-        const elapsedInStep = Math.max(0, Math.min(stepDur, timerSec - prevSec));
+        const stepDur = Math.max(1, timing.waitUntilSec - timing.startSec);
+        const elapsedInStep = Math.max(0, Math.min(stepDur, timerSec - timing.startSec));
         const pct = Math.round((elapsedInStep / stepDur) * 100);
         const remainSec = Math.max(0, cur.sec - timerSec);
         if (fsMeta) fsMeta.textContent = `목표 ${formatMinSec(cur.sec)} (남은 ${formatMinSec(remainSec)}) · 남은 ${remainG.toFixed(0)}g`;
@@ -8664,7 +8876,9 @@
       fsList.innerHTML = activeRecipe.steps.map((st, i) => {
         const done = brewCompleted || i < stepIdx;
         const cls = i === stepIdx && !brewCompleted ? "fs-rail-pill active" : done ? "fs-rail-pill done" : "fs-rail-pill";
-        return `<button type="button" class="${cls}" onclick="jumpToStep(${i})">${escapeAttr(st.label)}</button>`;
+        const shortLabel = String(st.label || `${i + 1}차`).replace(/^\d+:\d{2}\s*/, "").replace(/\s*후.*$/, "").trim();
+        const railLabel = st.pourG > 0 ? `${shortLabel} ${st.targetG}g` : shortLabel;
+        return `<button type="button" class="${cls}" onclick="jumpToStep(${i})">${escapeAttr(railLabel)}</button>`;
       }).join("");
       syncTimerButtons();
     }
@@ -9131,6 +9345,7 @@
       const panel = document.getElementById("fsWeighPanel");
       const levelPanel = document.getElementById("fsLevelingPanel");
       const brewGroup = document.getElementById("fsBrewStageGroup");
+      const referenceGroup = document.getElementById("fsReferenceGroup");
       const icedPanel = document.getElementById("fsIcedPanel");
       const bypassPanel = document.getElementById("fsBypassPanel");
       if (brewPhase.startsWith("prep_")) {
@@ -9138,6 +9353,7 @@
         panel?.classList.add("hidden");
         levelPanel?.classList.add("hidden");
         brewGroup?.classList.add("hidden");
+        referenceGroup?.classList.add("hidden");
         icedPanel?.classList.add("hidden");
         bypassPanel?.classList.add("hidden");
         renderPrepPanel();
@@ -9146,6 +9362,7 @@
         panel?.classList.remove("hidden");
         levelPanel?.classList.add("hidden");
         brewGroup?.classList.add("hidden");
+        referenceGroup?.classList.add("hidden");
         icedPanel?.classList.add("hidden");
         bypassPanel?.classList.add("hidden");
         renderWeighPanel();
@@ -9154,6 +9371,7 @@
         panel?.classList.add("hidden");
         levelPanel?.classList.remove("hidden");
         brewGroup?.classList.add("hidden");
+        referenceGroup?.classList.add("hidden");
         icedPanel?.classList.add("hidden");
         bypassPanel?.classList.add("hidden");
         const infoEl = document.getElementById("fsLevelingBeanInfo");
@@ -9163,6 +9381,7 @@
         panel?.classList.add("hidden");
         levelPanel?.classList.add("hidden");
         brewGroup?.classList.add("hidden");
+        referenceGroup?.classList.add("hidden");
         icedPanel?.classList.add("hidden");
         bypassPanel?.classList.remove("hidden");
         renderBypassPanel();
@@ -9171,6 +9390,7 @@
         panel?.classList.add("hidden");
         levelPanel?.classList.add("hidden");
         brewGroup?.classList.add("hidden");
+        referenceGroup?.classList.add("hidden");
         icedPanel?.classList.remove("hidden");
         bypassPanel?.classList.add("hidden");
         renderIcedPanel();
@@ -9181,6 +9401,7 @@
         icedPanel?.classList.add("hidden");
         bypassPanel?.classList.add("hidden");
         brewGroup?.classList.remove("hidden");
+        referenceGroup?.classList.remove("hidden");
       }
       const lbl = document.getElementById("fsTimerLabel");
       if (lbl) {
@@ -9822,10 +10043,10 @@
     // Recipes (structured step rows + create/edit)
     let editingRecipeId = null;
     const defaultDraftSteps = [
-      { label: "블루밍 (뜸 들이기)", sec: 30, pourG: 35 },
-      { label: "1차 푸어", sec: 60, pourG: 45 },
-      { label: "2차 푸어", sec: 95, pourG: 50 },
-      { label: "3차 푸어", sec: 130, pourG: 40 }
+      { label: "블루밍 (뜸 들이기)", startSec: 0, pourEndSec: 10, sec: 30, pourG: 35 },
+      { label: "1차 푸어", startSec: 30, pourEndSec: 42, sec: 60, pourG: 45 },
+      { label: "2차 푸어", startSec: 60, pourEndSec: 73, sec: 95, pourG: 50 },
+      { label: "3차 푸어", startSec: 95, pourEndSec: 105, sec: 130, pourG: 40 }
     ];
     let draftSteps = cloneData(defaultDraftSteps);
 
@@ -9839,11 +10060,12 @@
     }
     function stepsToPourDrafts(steps) {
       let prev = 0;
-      return (steps || []).map(s => {
+      return (steps || []).map((s, idx) => {
         const target = parseFloat(s.targetG) || 0;
         const pourG = s.pourG != null ? parseFloat(s.pourG) || 0 : Math.max(0, target - prev);
         prev = target;
-        return { label: s.label || "푸어", sec: s.sec || 30, pourG };
+        const timing = stepTiming(s, idx, steps);
+        return { label: s.label || "푸어", startSec: timing.startSec, pourEndSec: timing.pourEndSec, sec: timing.waitUntilSec, pourG, timingSource: s.timingSource || "estimated" };
       });
     }
     function recalcCumTargets() {
@@ -9851,31 +10073,29 @@
       return draftSteps.map(st => {
         const p = Math.max(0, parseFloat(st.pourG) || 0);
         sum += p;
-        return { label: (st.label || "푸어").trim(), sec: Math.max(0, parseInt(st.sec, 10) || 0), pourG: p, targetG: sum };
+        const startSec = Math.max(0, parseInt(st.startSec, 10) || 0);
+        const waitUntilSec = Math.max(startSec, parseInt(st.sec, 10) || 0);
+        const pourEndSec = Math.max(startSec, Math.min(waitUntilSec, parseInt(st.pourEndSec, 10) || startSec));
+        return { label: (st.label || "푸어").trim(), startSec, pourEndSec, waitUntilSec, sec: waitUntilSec, pourG: p, targetG: sum, actionType: p > 0 ? "pour" : "action", timingSource: st.timingSource || "estimated" };
       });
     }
     function renderStepBuilder() {
       const box = document.getElementById("stepBuilderRows");
       let runningSum = 0;
       box.innerHTML = draftSteps.map((st, i) => {
-        const { min, sec } = splitMinSec(st.sec);
         const pourNumber = parseFloat(st.pourG);
         const pourVal = Number.isFinite(pourNumber) ? pourNumber : "";
         if (Number.isFinite(pourNumber) && pourNumber > 0) runningSum += pourNumber;
+        const timeField = (key, label, value) => `<label class="step-time-field"><span>${label}</span><input type="number" min="0" step="1" value="${Number.isFinite(Number(value)) ? value : ""}" aria-label="${i + 1}단계 ${label}" onchange="updateDraftStep(${i}, '${key}', this.value)" /></label>`;
         return `
         <div class="step-builder-row">
-          <input type="text" value="${escapeAttr(st.label)}" placeholder="단계명 (예: 블루밍, 1차 푸어)" aria-label="${i + 1}단계 이름" onchange="updateDraftStep(${i}, 'label', this.value)" />
-          <div class="step-time-wrap" title="목표 분">
-            <input type="number" min="0" step="1" value="${min}" aria-label="${i + 1}단계 목표 분" onchange="updateDraftStep(${i}, 'min', this.value)" />
-            <span>분</span>
-          </div>
-          <div class="step-time-wrap" title="목표 초">
-            <input type="number" min="0" max="59" step="1" value="${sec}" aria-label="${i + 1}단계 목표 초" onchange="updateDraftStep(${i}, 'secPart', this.value)" />
-            <span>초</span>
-          </div>
-          <input type="number" min="0" step="1" value="${pourVal}" placeholder="푸어양g" aria-label="${i + 1}단계 푸어양g" oninput="updateDraftStep(${i}, 'pourG', this.value, true)" onchange="updateDraftStep(${i}, 'pourG', this.value)" />
-          <span class="step-cum-badge" id="cumBadge_${i}" title="누적 물량 자동합산">누적 ${runningSum}g</span>
+          <input class="step-label-input" type="text" value="${escapeAttr(st.label)}" placeholder="단계명 (예: 블루밍, 1차 푸어)" aria-label="${i + 1}단계 이름" onchange="updateDraftStep(${i}, 'label', this.value)" />
           <button type="button" class="danger" onclick="removeDraftStep(${i})" title="단계 삭제" aria-label="${i + 1}단계 삭제">×</button>
+          ${timeField("startSec", "시작초", st.startSec)}
+          ${timeField("pourEndSec", "푸어 끝초", st.pourEndSec)}
+          ${timeField("sec", "대기 끝초", st.sec)}
+          <label class="step-pour-field"><span>푸어양g</span><input type="number" min="0" step="1" value="${pourVal}" placeholder="0" aria-label="${i + 1}단계 푸어양g" oninput="updateDraftStep(${i}, 'pourG', this.value, true)" onchange="updateDraftStep(${i}, 'pourG', this.value)" /></label>
+          <span class="step-cum-badge" id="cumBadge_${i}" title="누적 물량 자동합산">누적 ${runningSum}g</span>
         </div>
       `;
       }).join("");
@@ -9935,15 +10155,23 @@
       let totalWaterG = 0;
       draftSteps.forEach((step, idx) => {
         const label = String(step.label || "").trim();
+        const startSec = Number(step.startSec);
+        const pourEndSec = Number(step.pourEndSec);
         const sec = Number(step.sec);
         const pourG = Number(step.pourG);
         if (!label) errors.push(`${idx + 1}단계 이름을 입력하세요.`);
-        if (!(sec >= 0) || !Number.isInteger(sec)) errors.push(`${idx + 1}단계 시간은 0 이상의 정수 초여야 합니다.`);
-        else if (sec <= prevSec) errors.push(`${idx + 1}단계 시간은 앞 단계보다 커야 합니다.`);
-        if (!(pourG > 0)) errors.push(`${idx + 1}단계 푸어량은 0보다 큰 값이어야 합니다.`);
+        if (![startSec, pourEndSec, sec].every(value => Number.isInteger(value) && value >= 0)) {
+          errors.push(`${idx + 1}단계 시작·푸어 끝·대기 끝은 0 이상의 정수 초여야 합니다.`);
+        } else if (!(startSec <= pourEndSec && pourEndSec <= sec)) {
+          errors.push(`${idx + 1}단계는 시작 ≤ 푸어 끝 ≤ 대기 끝 순서여야 합니다.`);
+        } else if (sec <= prevSec) {
+          errors.push(`${idx + 1}단계 대기 끝은 앞 단계보다 커야 합니다.`);
+        }
+        if (!(pourG >= 0)) errors.push(`${idx + 1}단계 푸어량은 0 이상의 값이어야 합니다.`);
         else totalWaterG += pourG;
         if (Number.isFinite(sec)) prevSec = sec;
       });
+      if (!(totalWaterG > 0)) errors.push("전체 푸어량은 0보다 커야 합니다.");
       return { errors, name, clicks, beanDoseG, temp, brewType, category, iceG, iceMode, bypassG, bypassMinG, bypassMaxG, targetTotalSec, totalWaterG, grinderId, beanName, beanOptions };
     }
     function updateRecipeFormSummary() {
@@ -9965,14 +10193,9 @@
     window.updateDraftStep = (i, key, val, liveOnly = false) => {
       if (!draftSteps[i]) return;
       if (key === "label") draftSteps[i].label = val;
-      if (key === "min" || key === "secPart") {
-        const cur = splitMinSec(draftSteps[i].sec);
-        const parsed = val === "" ? NaN : Number(val);
-        const nextMin = key === "min" ? parsed : cur.min;
-        const nextSec = key === "secPart" ? parsed : cur.sec;
-        draftSteps[i].sec = Number.isInteger(nextMin) && nextMin >= 0 && Number.isInteger(nextSec) && nextSec >= 0 && nextSec <= 59
-          ? nextMin * 60 + nextSec
-          : NaN;
+      if (["startSec", "pourEndSec", "sec"].includes(key)) {
+        draftSteps[i][key] = val === "" ? NaN : Number(val);
+        draftSteps[i].timingSource = "estimated";
       }
       if (key === "pourG") {
         draftSteps[i].pourG = val === "" ? NaN : Number(val);
@@ -9995,10 +10218,14 @@
     document.getElementById("addStepRowBtn")?.addEventListener("click", () => {
       const last = draftSteps[draftSteps.length - 1] || { sec: 0, pourG: 40 };
       const nextNum = draftSteps.length;
+      const startSec = parseInt(last.sec, 10) || 0;
       draftSteps.push({
         label: nextNum === 0 ? "블루밍 (뜸 들이기)" : `${nextNum}차 푸어`,
-        sec: (parseInt(last.sec, 10) || 0) + 35,
-        pourG: 45
+        startSec,
+        pourEndSec: startSec + 12,
+        sec: startSec + 35,
+        pourG: 45,
+        timingSource: "estimated"
       });
       renderStepBuilder();
     });
@@ -10025,6 +10252,7 @@
         document.getElementById("recBypassG").value = recipeBypassValues.bypassG;
         document.getElementById("recBypassMinG").value = recipeBypassValues.bypassMinG;
         document.getElementById("recBypassMaxG").value = recipeBypassValues.bypassMaxG;
+        document.getElementById("recFlowValve").value = normalizeFlowValve(recipe.flowValve, recipe.steps);
         const tElEdit = document.getElementById("recType");
         if (tElEdit) tElEdit.value = getRecipeBrewType(recipe);
         const categoryElEdit = document.getElementById("recCategory");
@@ -10055,6 +10283,7 @@
         document.getElementById("recBypassG").value = 0;
         document.getElementById("recBypassMinG").value = 0;
         document.getElementById("recBypassMaxG").value = 0;
+        document.getElementById("recFlowValve").value = "possible";
         const tElNew = document.getElementById("recType");
         if (tElNew) tElNew.value = activeRecipeSubType;
         const categoryElNew = document.getElementById("recCategory");
@@ -10321,6 +10550,7 @@
             r.beanDoseG != null ? `${r.beanDoseG}g ${r.beanDoseG}` : "",
             r.iceG != null && Number(r.iceG) > 0 ? `얼음 ${r.iceG}g ${r.iceG}` : "",
             formatBypass(r),
+            flowValveLabel(r.flowValve),
             totalWater > 0 ? `${totalWater}g ${totalWater}` : "",
             ratioStr,
             r.note || "",
@@ -10343,10 +10573,14 @@
         const beanInfos = beanOptions.map(option => ({ option, info: getRecipeMicron(r, option) }));
         const info = beanInfos[0]?.info || getRecipeMicron(r);
         let prevG = 0;
-        const chips = (r.steps || []).map((st) => {
+        const chips = (r.steps || []).map((st, stepIdx) => {
           const pG = st.pourG != null ? st.pourG : Math.max(0, (st.targetG || 0) - prevG);
           prevG = st.targetG || prevG + pG;
-          return `<span class="step-chip">${escapeAttr(st.label)} · ${formatMinSec(st.sec)} · ${pG}g (누적 ${st.targetG}g)</span>`;
+          const timing = stepTiming(st, stepIdx, r.steps);
+          const timingText = pG > 0
+            ? `${formatMinSec(timing.startSec)} 시작 → ${formatMinSec(timing.pourEndSec)} 푸어 끝 → ${formatMinSec(timing.waitUntilSec)} 대기 끝`
+            : `${formatMinSec(timing.startSec)} 시작 → ${formatMinSec(timing.waitUntilSec)} 완료`;
+          return `<span class="step-chip">${escapeAttr(st.label)} · ${timingText} · +${pG}g (누적 ${st.targetG}g)${st.timingSource === "estimated" ? " · 구간 추정" : ""}</span>`;
         }).join("");
         const totalWater = getRecipeTotalWaterG(r);
         const isIced = r.brewType === "iced" || (parseFloat(r.iceG) || 0) > 0;
@@ -10366,6 +10600,7 @@
               <span>${escapeAttr(totalWater)}g</span>
               ${(parseFloat(r.iceG) || 0) > 0 ? `<span>얼음 ${escapeAttr(r.iceG)}g</span>` : ""}
               ${formatBypass(r) ? `<span>${escapeAttr(formatBypass(r))}</span>` : ""}
+              <span class="recipe-tool-badge">${escapeAttr(flowValveLabel(r.flowValve))}</span>
             </div>
             ${r.note ? `<div class="recipe-card-note">${escapeAttr(r.note)}</div>` : ""}
             <button type="button" class="recipe-follow-btn" onclick="startRecipe(${idx})">
@@ -10382,6 +10617,8 @@
               ${(parseFloat(r.iceG) || 0) > 0 ? `<span class="spec-pill temp">얼음 ${r.iceG}g (${r.iceMode === "server" ? "서버에 넣고 추출" : "얼음컵 따로"})</span>` : ""}
               ${formatBypass(r) ? `<span class="spec-pill temp">${escapeAttr(formatBypass(r))}</span>` : ""}
               ${r.dripper ? `<span class="spec-pill">드리퍼 ${escapeAttr(r.dripper)}</span>` : ""}
+              <span class="spec-pill">${escapeAttr(flowValveLabel(r.flowValve))}</span>
+              <span class="spec-pill">푸어 구간 ${r.timingSource === "verified" ? "영상 확인" : (r.timingSource === "mixed" ? "일부 영상 확인" : "추정")}</span>
             </div>
             <div class="step-chips">${chips}</div>
             ${r.note ? `<div class="muted" style="margin-top:8px;line-height:1.55;">${escapeAttr(r.note)}</div>` : ""}
@@ -10502,19 +10739,20 @@
       const previousActiveRecipe = activeRecipe;
       const grinderObj = state.grinders.find(g => g.id === grinderId) || currentGrinder();
       const dripper = (document.getElementById("recDripper")?.value || "").trim();
+      const flowValve = document.getElementById("recFlowValve")?.value || "possible";
       const note = document.getElementById("recNote").value.trim();
       const steps = recalcCumTargets();
 
       if (editingRecipeId) {
         const idx = state.recipes.findIndex(r => r.id === editingRecipeId);
         if (idx !== -1) {
-          const updated = { ...state.recipes[idx], name, brewType, category, iceMode, grinderId, grinderName: grinderObj.name, beanName, beanOptions, dripper, clicks, beanDoseG, iceG, bypassG, bypassMinG, bypassMaxG, temp, targetTotalSec, note, steps };
+          const updated = { ...state.recipes[idx], name, brewType, category, iceMode, grinderId, grinderName: grinderObj.name, beanName, beanOptions, dripper, clicks, beanDoseG, iceG, bypassG, bypassMinG, bypassMaxG, flowValve, temp, targetTotalSec, note, steps };
           state.recipes[idx] = updated;
           if (activeRecipe?.id === editingRecipeId) activeRecipe = updated;
         }
         setRecipeFormMode(null);
       } else {
-        const created = { id: "r_" + Date.now(), name, brewType, category, iceMode, grinderId, grinderName: grinderObj.name, beanName, beanOptions, dripper, clicks, beanDoseG, iceG, bypassG, bypassMinG, bypassMaxG, temp, targetTotalSec, note, steps };
+        const created = { id: "r_" + Date.now(), name, brewType, category, iceMode, grinderId, grinderName: grinderObj.name, beanName, beanOptions, dripper, clicks, beanDoseG, iceG, bypassG, bypassMinG, bypassMaxG, flowValve, temp, targetTotalSec, note, steps };
         state.recipes.unshift(created);
         if (!activeRecipe) activeRecipe = created;
         setRecipeFormMode(null);
