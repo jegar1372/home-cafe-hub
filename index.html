@@ -3572,7 +3572,7 @@
         <span class="mode-card-desc">저울 모드</span>
       </button>
     </div>
-    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 2.0.7">v2.0.7</div>
+    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 2.1.7">v2.1.7</div>
   </div>
   <script>
     setTimeout(function () {
@@ -4558,7 +4558,7 @@
       }
       return JSON.parse(JSON.stringify(obj));
     }
-    const APP_VERSION = "2.0.7";
+    const APP_VERSION = "2.1.7";
     const KNOWN_BYPASS_RECIPES = {
       "정인성 기본 스페셜티": { bypassG: 70, bypassMinG: 60, bypassMaxG: 80 },
       "정인성 2인분 핫": { bypassG: 195, bypassMinG: 180, bypassMaxG: 210 },
@@ -7063,6 +7063,7 @@
         .sort((a, b) => a.t - b.t || a.w - b.w);
       const deduped = [];
       for (const point of merged) {
+        if (pouredWaterG > 0 && point.w > pouredWaterG + 5) continue;
         const last = deduped[deduped.length - 1];
         if (last && Math.abs(last.t - point.t) < 0.25 && Math.abs(last.w - point.w) < 0.2) continue;
         deduped.push(point);
@@ -7184,11 +7185,40 @@
       return true;
     }
 
+
+    function computeStablePeakWeightG() {
+      const samples = [
+        ...(Array.isArray(brewTelemetrySamples) ? brewTelemetrySamples : []),
+        ...(Array.isArray(telemetryHistory) ? telemetryHistory : [])
+      ].map(point => ({ t: Math.max(0, parseFloat(point.t) || 0), w: Math.max(0, parseFloat(point.w) || 0) }))
+        .filter(point => point.w > 0)
+        .sort((a, b) => a.t - b.t);
+      let stable = 0;
+      for (let i = 0; i < samples.length; i++) {
+        const point = samples[i];
+        for (let j = i + 1; j < samples.length; j++) {
+          const later = samples[j];
+          const dt = later.t - point.t;
+          if (dt > 1.6) break;
+          if (dt >= 0.8 && Math.abs(later.w - point.w) <= 2.5) {
+            stable = Math.max(stable, Math.min(point.w, later.w));
+            break;
+          }
+        }
+      }
+      return stable;
+    }
+    function stablePouredWaterG(targetWaterG = 0) {
+      const stable = computeStablePeakWeightG();
+      if (stable > 0) return stable;
+      if (peakWeightG > 0 && weightG > 0 && Math.abs(peakWeightG - weightG) <= 2.5) return peakWeightG;
+      return targetWaterG;
+    }
     function captureBrewReport(reason, remainingWeightG = weightG, dropG = 0) {
       syncTimerElapsed();
       const doseG = weighedBeanG > 0.5 ? weighedBeanG : (parseFloat(activeRecipe?.beanDoseG) || 0);
       const targetWaterG = getRecipeTotalWaterG(activeRecipe);
-      const pouredWaterG = peakWeightG > 0 ? peakWeightG : targetWaterG;
+      const pouredWaterG = stablePouredWaterG(targetWaterG);
       const dripperG = Math.max(0, parseFloat(prepMeasured?.dripper) || 0);
       let retainedWaterG = doseG * 2;
       let extractedBasis = "원두 잔류수 약 2배 가정";
@@ -7974,7 +8004,7 @@
       }
       const isLastStep = stepIdx === lastStepIndex;
       if (!isLastStep) { resetFinalLiftCandidate(); return; }
-      if (weightG > peakWeightG) peakWeightG = weightG;
+      peakWeightG = Math.max(peakWeightG, computeStablePeakWeightG());
       const targetG = Math.max(0, parseFloat(lastStep.targetG) || 0);
       const reachedTarget = peakWeightG >= Math.max(25, targetG * 0.9);
       const finalPourDone = timerSec >= (parseInt(lastStep.sec, 10) || 0) || peakWeightG >= targetG * 0.98;
