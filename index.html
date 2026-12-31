@@ -3581,7 +3581,7 @@
         <span class="mode-card-desc">저울 모드</span>
       </button>
     </div>
-    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 2.2.8">v2.2.8</div>
+    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 2.3.8">v2.3.8</div>
   </div>
   <script>
     setTimeout(function () {
@@ -4585,7 +4585,7 @@
       }
       return JSON.parse(JSON.stringify(obj));
     }
-    const APP_VERSION = "2.2.8";
+    const APP_VERSION = "2.3.8";
     const KNOWN_BYPASS_RECIPES = {
       "정인성 기본 스페셜티": { bypassG: 70, bypassMinG: 60, bypassMaxG: 80 },
       "정인성 2인분 핫": { bypassG: 195, bypassMinG: 180, bypassMaxG: 210 },
@@ -9075,6 +9075,10 @@
     let prepMeasured = { server: 0, dripper: 0, rinsing: 0 };
     let prepRinsingDumpRemoved = false;
     let prepRinsingDumpStableSince = 0;
+    let prepServerIceReady = false;
+    let prepServerIceLiftStableSince = 0;
+    let prepServerIceLastWeight = 0;
+    let prepServerIceMeasuredG = null;
 
     function clearPrepTimers() {
       if (prepTimer) { clearInterval(prepTimer); prepTimer = null; }
@@ -9219,18 +9223,32 @@
         }
       } else if (brewPhase === "prep_server_ice") {
         const targetIce = Math.max(1, parseFloat(activeRecipe?.iceG) || 100);
-        const pct = Math.max(0, Math.min(100, (shownW / targetIce) * 100));
-        const diff = shownW - targetIce;
+        const iceW = prepServerIceMeasuredG != null ? prepServerIceMeasuredG : (prepServerIceReady ? shownW : 0);
+        const pct = Math.max(0, Math.min(100, (iceW / targetIce) * 100));
+        const diff = iceW - targetIce;
+        wEl.textContent = iceW.toFixed(1);
         lbl.textContent = "사전 준비 · 서버에 얼음 담기";
-        st.textContent = Math.abs(diff) <= 3 ? "목표 얼음량 근접" : (diff > 3 ? `초과 (+${diff.toFixed(0)}g)` : `얼음 ${shownW.toFixed(1)} / ${targetIce}g`);
-        sub.textContent = `목표 얼음 ${targetIce}g · ${Math.round(pct)}%`;
-        hint.textContent = `드리퍼를 잠시 들고 서버에 얼음 ${targetIce}g을 담은 뒤, 드리퍼를 다시 올리고 [바로 다음 단계]를 눌러 원두 계량으로 넘어가세요.`;
-        fill.style.height = pct + "%";
-        if (Math.abs(diff) <= 3) fill.classList.add("perfect");
-        else if (diff > 3) fill.classList.add("over");
-        prepArcPct = pct;
-        prepArcState = Math.abs(diff) <= 3 ? "done" : (diff > 3 ? "over" : "pouring");
-        prepArcStatus = Math.abs(diff) <= 3 ? "목표 얼음량 도달" : (diff > 0 ? `목표 초과 +${diff.toFixed(1)}g` : `목표까지 ${Math.abs(diff).toFixed(1)}g`);
+        if (!prepServerIceReady) {
+          st.textContent = "드리퍼 분리 대기";
+          sub.textContent = `목표 얼음 ${targetIce}g`;
+          hint.textContent = "드리퍼를 들고 잠시 기다리세요. 서버만 남은 무게를 자동으로 영점한 뒤 얼음을 넣으면 바로 무게가 반응합니다.";
+          fill.style.height = "0%";
+          prepArcPct = Math.min(18, Math.max(0, -weightG));
+          prepArcState = "waiting";
+          prepArcStatus = weightG < -5 ? "드리퍼 분리 확인 중" : "드리퍼를 들어 주세요";
+        } else {
+          st.textContent = prepServerIceMeasuredG != null ? "얼음량 확인 완료" : (Math.abs(diff) <= 3 ? "목표 얼음량 근접" : (diff > 3 ? `초과 (+${diff.toFixed(0)}g)` : `얼음 ${iceW.toFixed(1)} / ${targetIce}g`));
+          sub.textContent = `목표 얼음 ${targetIce}g · ${Math.round(pct)}%`;
+          hint.textContent = prepServerIceMeasuredG != null
+            ? "드리퍼를 다시 올린 것으로 확인했습니다. [바로 다음 단계]를 눌러 원두 계량으로 넘어가세요."
+            : `서버 자동 영점이 끝났습니다. 얼음 ${targetIce}g을 넣으면 무게가 바로 반응합니다. 다 넣은 뒤 드리퍼를 다시 올리세요.`;
+          fill.style.height = pct + "%";
+          if (Math.abs(diff) <= 3) fill.classList.add("perfect");
+          else if (diff > 3) fill.classList.add("over");
+          prepArcPct = pct;
+          prepArcState = Math.abs(diff) <= 3 ? "done" : (diff > 3 ? "over" : "pouring");
+          prepArcStatus = Math.abs(diff) <= 3 ? "목표 얼음량 도달" : (diff > 0 ? `목표 초과 +${diff.toFixed(1)}g` : `목표까지 ${Math.abs(diff).toFixed(1)}g`);
+        }
         floatBtn?.classList.add("hidden");
       }
       setStageArc("fsPrepStage", prepArcPct, prepArcState, "fsPrepArcStatus", prepArcStatus);
@@ -9268,10 +9286,14 @@
         const needsServerIce = (activeRecipe?.iceMode === "server") && ((parseFloat(activeRecipe?.iceG) || 0) > 0);
         if (needsServerIce) {
           clearPrepTimers();
-          applySoftTare("서버 얼음 담기 영점");
+          applySoftTare("서버 얼음 담기 시작 영점");
+          prepServerIceReady = false;
+          prepServerIceLiftStableSince = 0;
+          prepServerIceLastWeight = 0;
+          prepServerIceMeasuredG = null;
           brewPhase = "prep_server_ice";
           setOverlayPhaseUI();
-          speakText(`드리퍼를 들고 서버에 얼음 ${parseFloat(activeRecipe?.iceG) || 100}그램을 담아 주세요.`);
+          speakText("드리퍼를 들고 잠시 기다려 주세요. 자동 영점 후 얼음을 담아 주세요.");
         } else {
           enterWeighStageFromPrep();
         }
@@ -9291,7 +9313,46 @@
 
     function handlePrepScaleTick() {
       if (!recipeMode || !brewPhase.startsWith("prep_")) return;
-      if (brewPhase === "prep_rinsing_done" || brewPhase === "prep_server_ice") {
+      if (brewPhase === "prep_rinsing_done") {
+        renderPrepPanel();
+        return;
+      }
+      if (brewPhase === "prep_server_ice") {
+        const nowIce = Date.now();
+        if (!prepServerIceReady) {
+          // Entry tare includes server+dripper. Once the dripper is lifted,
+          // tare again on the server alone so added ice reacts immediately.
+          if (weightG < -20) {
+            if (!prepServerIceLiftStableSince || Math.abs(weightG - prepServerIceLastWeight) > 1.5) {
+              prepServerIceLiftStableSince = nowIce;
+            } else if (nowIce - prepServerIceLiftStableSince >= 600) {
+              applySoftTare("드리퍼 분리 후 서버 얼음 자동 영점");
+              prepServerIceReady = true;
+              prepServerIceLiftStableSince = 0;
+              prepServerIceLastWeight = 0;
+              playStepSound("next");
+              speakText(`자동 영점 완료. 서버에 얼음 ${parseFloat(activeRecipe?.iceG) || 100}그램을 담아 주세요.`);
+            }
+            if (!prepServerIceReady) prepServerIceLastWeight = weightG;
+          } else if (weightG > 2) {
+            // Manual tare after lifting the dripper also counts as ready.
+            prepServerIceReady = true;
+            prepServerIceLiftStableSince = 0;
+            prepServerIceLastWeight = weightG;
+          } else {
+            prepServerIceLiftStableSince = 0;
+            prepServerIceLastWeight = weightG;
+          }
+        } else if (prepServerIceMeasuredG == null) {
+          const jumpG = weightG - prepServerIceLastWeight;
+          const targetIceG = Math.max(1, parseFloat(activeRecipe?.iceG) || 100);
+          if (prepServerIceLastWeight >= targetIceG - 15 && jumpG >= 40) {
+            prepServerIceMeasuredG = Math.max(0, prepServerIceLastWeight);
+            logBle(`서버 얼음량 확정: ${prepServerIceMeasuredG.toFixed(1)}g (드리퍼 복귀 감지)`);
+          } else {
+            prepServerIceLastWeight = weightG;
+          }
+        }
         renderPrepPanel();
         return;
       }
