@@ -3581,7 +3581,7 @@
         <span class="mode-card-desc">저울 모드</span>
       </button>
     </div>
-    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 2.3.8">v2.3.8</div>
+    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 2.4.8">v2.4.8</div>
   </div>
   <script>
     setTimeout(function () {
@@ -4585,7 +4585,7 @@
       }
       return JSON.parse(JSON.stringify(obj));
     }
-    const APP_VERSION = "2.3.8";
+    const APP_VERSION = "2.4.8";
     const KNOWN_BYPASS_RECIPES = {
       "정인성 기본 스페셜티": { bypassG: 70, bypassMinG: 60, bypassMaxG: 80 },
       "정인성 2인분 핫": { bypassG: 195, bypassMinG: 180, bypassMaxG: 210 },
@@ -8597,6 +8597,7 @@
       }
     }
     function resetBrewSession() {
+      try { localStorage.removeItem("homecafe_hub_active_brew_v1"); } catch {}
       clearPrepTimers();
       prepLastWeight = 0; prepStableSince = 0; prepRinsingStarted = false; prepRinsingLastChangeAt = 0; prepRinsingFlowStartAt = 0; prepRinsingFlowStopAt = 0; prepMeasured = { server: 0, dripper: 0, rinsing: 0 }; prepRinsingDumpRemoved = false; prepRinsingDumpStableSince = 0; resetFinalLiftCandidate(); window.__dropZeroSince = 0;
       brewReportData = null;
@@ -10995,7 +10996,7 @@
           const themeMeta = document.getElementById("themeColorMeta");
           if (themeMeta) themeMeta.setAttribute("content", "#050505");
           const modeScreen = document.getElementById("modeSelectScreen");
-          if (modeScreen) modeScreen.classList.remove("hidden");
+          if (modeScreen && !window.__restoredBrewSession) modeScreen.classList.remove("hidden");
         } catch {}
         if (splash) {
           splash.classList.add("hide");
@@ -11233,12 +11234,128 @@
       pushTelemetrySample();
     }, 1000);
 
+
+    // 따라내리기 세션 유지: 홈 버튼/다른 앱 전환 후 웹뷰가 재시작돼도 복원
+    const ACTIVE_BREW_KEY = "homecafe_hub_active_brew_v1";
+    function saveActiveBrewSession() {
+      try {
+        const ov = document.getElementById("brewOverlay");
+        if (!recipeMode || !activeRecipe || !ov || ov.classList.contains("hidden")) return;
+        syncTimerElapsed();
+        const snapshot = {
+          savedAt: Date.now(),
+          activeRecipe: cloneData(activeRecipe),
+          brewPhase, stepIdx, stepStartWeightG,
+          timerSec, timerBaseSec, timerStartedAt, timerPaused,
+          timerRunning: Boolean(timerInterval),
+          weightG, prevWeightG, peakWeightG, rawWeightG, tareOffsetG,
+          finishedNotified, brewCompleted, overlayManualGo, startMode,
+          weighedBeanG, prepMeasured: cloneData(prepMeasured),
+          prepServerIceReady, prepServerIceMeasuredG,
+          icedCupG, icedIceG, icedCoffeeG,
+          bypassActualG, bypassEstimated, bypassDone,
+          brewStepActuals: cloneData(brewStepActuals),
+          brewTelemetrySamples: cloneData(brewTelemetrySamples),
+          brewReportData: brewReportData ? cloneData(brewReportData) : null,
+          brewReportShown, currentBrewHistoryId
+        };
+        localStorage.setItem(ACTIVE_BREW_KEY, JSON.stringify(snapshot));
+      } catch {}
+    }
+    function clearActiveBrewSession() {
+      try { localStorage.removeItem(ACTIVE_BREW_KEY); } catch {}
+    }
+    function restoreActiveBrewSession() {
+      let snap = null;
+      try { snap = JSON.parse(localStorage.getItem(ACTIVE_BREW_KEY) || "null"); } catch {}
+      if (!snap || !snap.activeRecipe?.steps?.length) return false;
+      // 2시간 넘게 지난 세션은 오래된 추출로 보고 복원하지 않음
+      if (!snap.savedAt || Date.now() - snap.savedAt > 2 * 60 * 60 * 1000) {
+        clearActiveBrewSession();
+        return false;
+      }
+      activeRecipe = snap.activeRecipe;
+      recipeMode = true;
+      isNormalModeOverlay = false;
+      brewPhase = snap.brewPhase || "waiting_pour";
+      stepIdx = Math.max(0, Math.min(activeRecipe.steps.length - 1, parseInt(snap.stepIdx, 10) || 0));
+      stepStartWeightG = parseFloat(snap.stepStartWeightG) || 0;
+      timerSec = Math.max(0, parseInt(snap.timerSec, 10) || 0);
+      timerBaseSec = Math.max(0, parseFloat(snap.timerBaseSec) || timerSec);
+      timerStartedAt = snap.timerRunning && snap.timerStartedAt ? snap.timerStartedAt : null;
+      timerPaused = Boolean(snap.timerPaused);
+      weightG = parseFloat(snap.weightG) || 0;
+      prevWeightG = parseFloat(snap.prevWeightG) || weightG;
+      peakWeightG = parseFloat(snap.peakWeightG) || 0;
+      rawWeightG = parseFloat(snap.rawWeightG) || 0;
+      tareOffsetG = parseFloat(snap.tareOffsetG) || 0;
+      finishedNotified = Boolean(snap.finishedNotified);
+      brewCompleted = Boolean(snap.brewCompleted);
+      overlayManualGo = Boolean(snap.overlayManualGo);
+      startMode = snap.startMode === "manual" ? "manual" : "auto";
+      weighedBeanG = parseFloat(snap.weighedBeanG) || 0;
+      prepMeasured = snap.prepMeasured || { server: 0, dripper: 0, rinsing: 0 };
+      prepServerIceReady = Boolean(snap.prepServerIceReady);
+      prepServerIceMeasuredG = snap.prepServerIceMeasuredG ?? null;
+      icedCupG = parseFloat(snap.icedCupG) || 0;
+      icedIceG = parseFloat(snap.icedIceG) || 0;
+      icedCoffeeG = parseFloat(snap.icedCoffeeG) || 0;
+      bypassActualG = parseFloat(snap.bypassActualG) || 0;
+      bypassEstimated = Boolean(snap.bypassEstimated);
+      bypassDone = Boolean(snap.bypassDone);
+      brewStepActuals = Array.isArray(snap.brewStepActuals) ? snap.brewStepActuals : [];
+      brewTelemetrySamples = Array.isArray(snap.brewTelemetrySamples) ? snap.brewTelemetrySamples : [];
+      brewReportData = snap.brewReportData || null;
+      brewReportShown = Boolean(snap.brewReportShown);
+      currentBrewHistoryId = snap.currentBrewHistoryId || null;
+      reportOpenedFromHistory = false;
+      flowGps = 0;
+      window.__restoredBrewSession = true;
+      document.getElementById("splashScreen")?.remove();
+      document.getElementById("modeSelectScreen")?.classList.add("hidden");
+      syncTimerElapsed();
+      // 자리 비운 사이 지난 단계는 조용히 현재 단계로 맞춤
+      if (brewPhase === "pouring" && !brewCompleted) {
+        while (stepIdx < activeRecipe.steps.length - 1 && timerSec >= (parseInt(activeRecipe.steps[stepIdx].sec, 10) || 0)) {
+          recordBrewStepActual(stepIdx, weightG, timerSec);
+          stepIdx++;
+          stepStartWeightG = weightG;
+        }
+      }
+      openBrewOverlay();
+      setOverlayPhaseUI();
+      syncNormalModeBarUI();
+      syncTimerStandaloneUI();
+      renderTimer();
+      renderSteps();
+      if (brewPhase === "weigh") startWeighMonitor();
+      if (snap.timerRunning && brewPhase === "pouring" && !brewCompleted) {
+        timerPaused = true; // 재개로 처리해 단계 음성을 다시 읽지 않음
+        beginPourTimerInterval();
+      } else {
+        syncTimerButtons();
+      }
+      if (brewReportData && brewReportShown) {
+        document.getElementById("brewReportModal")?.classList.remove("hidden");
+        renderBrewReport();
+      }
+      saveActiveBrewSession();
+      return true;
+    }
+    setInterval(saveActiveBrewSession, 1000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") saveActiveBrewSession();
+    });
+    window.addEventListener("pagehide", saveActiveBrewSession);
+    window.addEventListener("blur", saveActiveBrewSession);
+
     // Init (safe guards)
     try { renderGrinderUI(); } catch (e) { console.warn("renderGrinderUI:", e); }
     try { renderTimer(); } catch (e) { console.warn("renderTimer:", e); }
     try { renderSteps(); } catch (e) { console.warn("renderSteps:", e); }
     try { renderStepBuilder(); } catch (e) { console.warn("renderStepBuilder:", e); }
     try { renderRecipes(); } catch (e) { console.warn("renderRecipes:", e); }
+    try { restoreActiveBrewSession(); } catch (e) { console.warn("restoreActiveBrewSession:", e); }
     try { checkDegassingAlarms(); } catch (e) { console.warn("checkDegassingAlarms:", e); }
 
     function exitAppCompletely() {
