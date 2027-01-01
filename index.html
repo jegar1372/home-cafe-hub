@@ -3581,7 +3581,7 @@
         <span class="mode-card-desc">저울 모드</span>
       </button>
     </div>
-    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 2.6.8">v2.6.8</div>
+    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 2.7.8">v2.7.8</div>
   </div>
   <script>
     setTimeout(function () {
@@ -4585,7 +4585,7 @@
       }
       return JSON.parse(JSON.stringify(obj));
     }
-    const APP_VERSION = "2.6.8";
+    const APP_VERSION = "2.7.8";
     const KNOWN_BYPASS_RECIPES = {
       "정인성 기본 스페셜티": { bypassG: 70, bypassMinG: 60, bypassMaxG: 80 },
       "정인성 2인분 핫": { bypassG: 195, bypassMinG: 180, bypassMaxG: 210 },
@@ -4640,6 +4640,15 @@
       ]
     };
 
+    const spokenSwitchCues = new Set();
+    const STREAM_STYLES = {
+      thickFast: "굵고 빠르게",
+      thinSlow: "가늘고 천천히",
+      centerGentle: "가운데로 부드럽게",
+      center: "가운데로",
+      spiral: "나선형으로",
+      gentle: "부드럽게"
+    };
     let state = loadState();
     let chart = null;
 
@@ -4806,7 +4815,6 @@
         window.speechSynthesis.speak(utter);
       } catch (e) {}
     }
-    const spokenSwitchCues = new Set();
     function switchCuesForStep(st, idx = 0, steps = activeRecipe?.steps || []) {
       if (!st) return [];
       const timing = stepTiming(st, idx, steps);
@@ -4822,14 +4830,6 @@
       if (/열/.test(label)) cues.push(make("open", /후\s*열/.test(label) ? timing.pourEndSec : timing.startSec));
       return cues.sort((a,b) => a.atSec - b.atSec);
     }
-    const STREAM_STYLES = {
-      thickFast: "굵고 빠르게",
-      thinSlow: "가늘고 천천히",
-      centerGentle: "가운데로 부드럽게",
-      center: "가운데로",
-      spiral: "나선형으로",
-      gentle: "부드럽게"
-    };
     function streamStyleLabel(st) {
       if (STREAM_STYLES[st?.streamStyle]) return STREAM_STYLES[st.streamStyle];
       const label = String(st?.label || "");
