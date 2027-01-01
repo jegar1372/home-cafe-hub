@@ -3581,7 +3581,7 @@
         <span class="mode-card-desc">저울 모드</span>
       </button>
     </div>
-    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 2.4.8">v2.4.8</div>
+    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 2.5.8">v2.5.8</div>
   </div>
   <script>
     setTimeout(function () {
@@ -4585,7 +4585,7 @@
       }
       return JSON.parse(JSON.stringify(obj));
     }
-    const APP_VERSION = "2.4.8";
+    const APP_VERSION = "2.5.8";
     const KNOWN_BYPASS_RECIPES = {
       "정인성 기본 스페셜티": { bypassG: 70, bypassMinG: 60, bypassMaxG: 80 },
       "정인성 2인분 핫": { bypassG: 195, bypassMinG: 180, bypassMaxG: 210 },
@@ -4806,6 +4806,22 @@
         window.speechSynthesis.speak(utter);
       } catch (e) {}
     }
+    const spokenSwitchCues = new Set();
+    function switchCuesForStep(st, idx = 0, steps = activeRecipe?.steps || []) {
+      if (!st) return [];
+      const timing = stepTiming(st, idx, steps);
+      const make = (action, atSec) => ({ action, atSec: Math.max(0, Math.round(atSec ?? timing.startSec)), label: action === "open" ? "스위치 열기" : "스위치 닫기" });
+      if (Array.isArray(st.switchCues) && st.switchCues.length) {
+        return st.switchCues.filter(c => ["open","close"].includes(c?.action)).map(c => make(c.action, finiteNumber(c.atSec))).sort((a,b) => a.atSec - b.atSec);
+      }
+      if (["open","close"].includes(st.switchAction)) return [make(st.switchAction, finiteNumber(st.switchAtSec))];
+      const label = String(st.label || "");
+      if (!/스위치/.test(label)) return [];
+      const cues = [];
+      if (/닫/.test(label)) cues.push(make("close", timing.startSec));
+      if (/열/.test(label)) cues.push(make("open", /후\s*열/.test(label) ? timing.pourEndSec : timing.startSec));
+      return cues.sort((a,b) => a.atSec - b.atSec);
+    }
     function speakStep(idx) {
       if (!activeRecipe || !activeRecipe.steps || !activeRecipe.steps[idx]) return;
       const st = activeRecipe.steps[idx];
@@ -4825,6 +4841,7 @@
       } else {
         msg = `${label}, ${pourG}그램의 물을 ${pourEndStr}까지 붓고 ${timeStr}까지 기다립니다.`;
       }
+      for (const cue of switchCuesForStep(st, idx, activeRecipe.steps)) msg += ` ${formatKoreanTime(cue.atSec)}에 ${cue.label}를 해 주세요.`;
       speakText(msg);
     }
 
@@ -5038,6 +5055,9 @@
         step.pourEndSec = Math.max(step.startSec, Math.min(step.waitUntilSec, step.pourEndSec));
         step.sec = step.waitUntilSec;
         step.actionType = ["pour","wait","action"].includes(step.actionType) ? step.actionType : (step.pourG > 0 ? "pour" : "action");
+        if (!["open","close"].includes(step.switchAction)) delete step.switchAction;
+        if (step.switchAction && finiteNumber(step.switchAtSec) == null) step.switchAtSec = step.startSec;
+        if (!step.switchAction) delete step.switchAtSec;
         step.timingSource = ["verified","estimated"].includes(step.timingSource)
           ? step.timingSource
           : (explicitStart != null && explicitPourEnd != null && explicitWait != null ? "verified" : "estimated");
@@ -8603,6 +8623,7 @@
       brewReportData = null;
       brewReportShown = false;
       brewStepActuals = [];
+      spokenSwitchCues.clear();
       brewTelemetrySamples = [];
       brewLastSampleAt = 0;
       currentBrewHistoryId = null;
@@ -8855,6 +8876,19 @@
       } else if (isLastStep) {
         headline = "물빠짐 상태를 확인하세요";
         detail = `목표 종료 ${formatMinSec(timing.waitUntilSec)} · 누적 ${safeWeightG.toFixed(0)}g`;
+      }
+      const switchCues = switchCuesForStep(cur, stepIdx, activeRecipe?.steps || []);
+      const switchCue = switchCues.find(cue => timerSec < cue.atSec + 5) || switchCues[switchCues.length - 1];
+      if (switchCue && !brewCompleted) {
+        if (timerSec >= switchCue.atSec && timerSec < switchCue.atSec + 5) {
+          headline = switchCue.action === "open" ? "지금 스위치를 여세요" : "지금 스위치를 닫으세요";
+          detail = `${formatMinSec(switchCue.atSec)} ${switchCue.label} · 누적 목표 ${stepCumG.toFixed(0)}g`;
+          paceClass = "good";
+        } else if (timerSec < switchCue.atSec) {
+          detail += ` · ${formatMinSec(switchCue.atSec)} ${switchCue.label}`;
+        } else {
+          detail += ` · 스위치 ${switchCue.action === "open" ? "열림" : "닫힘"}`;
+        }
       }
       if (paceBanner) paceBanner.className = `fs-pace-banner ${paceClass}`;
       if (paceHeadline) paceHeadline.textContent = headline;
@@ -9807,6 +9841,16 @@
             speakStep(stepIdx);
           }
         }
+        if (recipeMode && activeRecipe && !brewCompleted) {
+          for (const cue of switchCuesForStep(activeRecipe.steps[stepIdx], stepIdx, activeRecipe.steps)) {
+            const cueKey = `${stepIdx}:${cue.action}:${cue.atSec}`;
+            if (timerSec >= cue.atSec && timerSec < cue.atSec + 5 && !spokenSwitchCues.has(cueKey)) {
+              spokenSwitchCues.add(cueKey);
+              playStepSound("next");
+              speakText(cue.action === "open" ? "지금 스위치를 열어 주세요." : "지금 스위치를 닫아 주세요.");
+            }
+          }
+        }
         evaluateFinalStepLiftOff();
         renderStepCountdown();
         renderSteps();
@@ -9840,6 +9884,7 @@
       brewCompleted = false;
       peakWeightG = 0;
       brewStepActuals = [];
+      spokenSwitchCues.clear();
       brewTelemetrySamples = [];
       brewLastSampleAt = 0;
       telemetryHistory.length = 0;
@@ -10132,6 +10177,7 @@
       brewCompleted = false;
       peakWeightG = 0;
       brewStepActuals = [];
+      spokenSwitchCues.clear();
       brewTelemetrySamples = [];
       brewLastSampleAt = 0;
       setOverlayPhaseUI();
@@ -10185,7 +10231,7 @@
         const pourG = s.pourG != null ? parseFloat(s.pourG) || 0 : Math.max(0, target - prev);
         prev = target;
         const timing = stepTiming(s, idx, steps);
-        return { label: s.label || "푸어", startSec: timing.startSec, pourEndSec: timing.pourEndSec, sec: timing.waitUntilSec, pourG, timingSource: s.timingSource || "estimated" };
+        return { label: s.label || "푸어", startSec: timing.startSec, pourEndSec: timing.pourEndSec, sec: timing.waitUntilSec, pourG, switchAction: s.switchAction || "", switchAtSec: s.switchAtSec ?? timing.startSec, timingSource: s.timingSource || "estimated" };
       });
     }
     function recalcCumTargets() {
@@ -10196,7 +10242,9 @@
         const startSec = Math.max(0, parseInt(st.startSec, 10) || 0);
         const waitUntilSec = Math.max(startSec, parseInt(st.sec, 10) || 0);
         const pourEndSec = Math.max(startSec, Math.min(waitUntilSec, parseInt(st.pourEndSec, 10) || startSec));
-        return { label: (st.label || "푸어").trim(), startSec, pourEndSec, waitUntilSec, sec: waitUntilSec, pourG: p, targetG: sum, actionType: p > 0 ? "pour" : "action", timingSource: st.timingSource || "estimated" };
+        const out = { label: (st.label || "푸어").trim(), startSec, pourEndSec, waitUntilSec, sec: waitUntilSec, pourG: p, targetG: sum, actionType: p > 0 ? "pour" : "action", timingSource: st.timingSource || "estimated" };
+        if (["open","close"].includes(st.switchAction)) { out.switchAction = st.switchAction; out.switchAtSec = Math.max(0, parseInt(st.switchAtSec, 10) || startSec); }
+        return out;
       });
     }
     function renderStepBuilder() {
@@ -10215,6 +10263,8 @@
           ${timeField("pourEndSec", "푸어 끝초", st.pourEndSec)}
           ${timeField("sec", "대기 끝초", st.sec)}
           <label class="step-pour-field"><span>푸어양g</span><input type="number" min="0" step="1" value="${pourVal}" placeholder="0" aria-label="${i + 1}단계 푸어양g" oninput="updateDraftStep(${i}, 'pourG', this.value, true)" onchange="updateDraftStep(${i}, 'pourG', this.value)" /></label>
+          <label class="step-time-field"><span>스위치</span><select aria-label="${i + 1}단계 스위치 동작" onchange="updateDraftStep(${i}, 'switchAction', this.value)"><option value="" ${!st.switchAction ? "selected" : ""}>없음</option><option value="close" ${st.switchAction === "close" ? "selected" : ""}>닫기</option><option value="open" ${st.switchAction === "open" ? "selected" : ""}>열기</option></select></label>
+          ${timeField("switchAtSec", "스위치초", st.switchAtSec ?? st.startSec)}
           <span class="step-cum-badge" id="cumBadge_${i}" title="누적 물량 자동합산">누적 ${runningSum}g</span>
         </div>
       `;
