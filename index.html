@@ -3581,7 +3581,7 @@
         <span class="mode-card-desc">저울 모드</span>
       </button>
     </div>
-    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 2.7.8">v2.7.8</div>
+    <div id="appVersionBadge" style="position:fixed;right:16px;bottom:14px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.55);letter-spacing:0.04em;pointer-events:none;" aria-label="앱 버전 2.8.8">v2.8.8</div>
   </div>
   <script>
     setTimeout(function () {
@@ -4585,7 +4585,7 @@
       }
       return JSON.parse(JSON.stringify(obj));
     }
-    const APP_VERSION = "2.7.8";
+    const APP_VERSION = "2.8.8";
     const KNOWN_BYPASS_RECIPES = {
       "정인성 기본 스페셜티": { bypassG: 70, bypassMinG: 60, bypassMaxG: 80 },
       "정인성 2인분 핫": { bypassG: 195, bypassMinG: 180, bypassMaxG: 210 },
@@ -7062,10 +7062,16 @@
         ...(Array.isArray(brewTelemetrySamples) ? brewTelemetrySamples : []),
         ...(Array.isArray(telemetryHistory) ? telemetryHistory : [])
       ];
-      const pouring = samples.filter(p => p.f >= 0.6);
+      // 스위치 개방·드리퍼 들어올림 순간의 급증은 푸어 유속이 아니므로 제외하고,
+      // 남은 값도 평균 대신 중앙값을 써서 순간 스파이크 하나가 결과를 끌고 가지 않게 한다.
+      const plausible = samples.filter(p => Number.isFinite(p.f) && p.f >= 0 && p.f <= 8);
+      const pouring = plausible.filter(p => p.f >= 0.6).map(p => p.f).sort((a, b) => a - b);
+      const median = pouring.length
+        ? (pouring.length % 2 ? pouring[(pouring.length - 1) / 2] : (pouring[pouring.length / 2 - 1] + pouring[pouring.length / 2]) / 2)
+        : 0;
       return {
-        all: samples.length ? samples.reduce((acc, p) => acc + p.f, 0) / samples.length : 0,
-        pouring: pouring.length ? pouring.reduce((acc, p) => acc + p.f, 0) / pouring.length : 0
+        all: plausible.length ? plausible.reduce((acc, p) => acc + p.f, 0) / plausible.length : 0,
+        pouring: median
       };
     }
     const BREW_TASTE_TAGS = ["신맛", "균형", "쓴맛·떫음", "묽음", "적당", "무거움", "단맛 좋음", "단맛 부족", "향 좋음"];
@@ -9778,14 +9784,24 @@
         brewPhase = "iced_pour";
         speakText("추출된 커피를 얼음컵에 부어 주세요.");
       } else if (brewPhase === "iced_pour") {
-        icedCoffeeG = Math.max(0, weightG);
-        brewPhase = "iced_done";
+        const measuredCoffeeG = Math.max(0, weightG);
         if (!brewReportData) captureBrewReport("아이스 마무리 완료", weightG, 0);
+        if (measuredCoffeeG < 10) {
+          const estimatedG = Math.max(0, finiteNumber(brewReportData.extractedG, 0));
+          const useEstimate = estimatedG > 10 && confirm(`추출액이 ${measuredCoffeeG.toFixed(1)}g으로 측정됐습니다. 얼음컵에 아직 안 부으셨다면 취소를 눌러 먼저 부어주세요.\n\n추정 추출액 약 ${estimatedG.toFixed(0)}g으로 기록할까요?`);
+          if (!useEstimate) { renderIcedPanel(); return; }
+          icedCoffeeG = estimatedG;
+          brewReportData.actualMeasured = false;
+          brewReportData.extractedBasis = "컵 얼음 방식에서 추출액 실측이 없어 투입수에서 잔류수를 뺀 추정값";
+        } else {
+          icedCoffeeG = measuredCoffeeG;
+          brewReportData.actualMeasured = true;
+        }
+        brewPhase = "iced_done";
         brewReportData.cupG = icedCupG;
         brewReportData.iceG = icedIceG;
         brewReportData.extractedG = icedCoffeeG;
         brewReportData.beverageG = icedIceG + icedCoffeeG + Math.max(0, finiteNumber(brewReportData.bypassActualG, 0));
-        brewReportData.actualMeasured = true;
         playStepSound("finish");
         speakText(`총 음료 ${brewReportData.beverageG.toFixed(0)}그램, 아이스 마무리가 완료되었습니다.`);
       }
@@ -11239,7 +11255,7 @@
     let telemetryChart = null;
     const telemetryHistory = [];
     function calcRunningAvgFlow(samples) {
-      const pouring = samples.filter(p => p.f >= 0.3);
+      const pouring = samples.filter(p => p.f >= 0.3 && p.f <= 8);
       if (!pouring.length) return 0;
       return pouring.reduce((acc, p) => acc + p.f, 0) / pouring.length;
     }
@@ -11251,7 +11267,7 @@
       let pouringSum = 0;
       let pouringCnt = 0;
       const vData = telemetryHistory.map(p => {
-        if (p.f >= 0.3) {
+        if (p.f >= 0.3 && p.f <= 8) {
           pouringSum += p.f;
           pouringCnt += 1;
         }
